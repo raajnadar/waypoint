@@ -25,7 +25,7 @@ function setSheetsHidden(hidden: boolean) {
 }
 
 function useDevSheetsHidden() {
-  return useSyncExternalStore(subscribe, () => sheetsHidden)
+  return useSyncExternalStore(subscribe, () => sheetsHidden, () => false)
 }
 
 /** In a release build, always false: the sheets stay on. */
