@@ -37,3 +37,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local working notes
+/PLAN.md
+/docs/
