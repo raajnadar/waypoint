@@ -67,6 +67,82 @@ interface ApiPage {
   extract?: string
 }
 
+interface TitleRewrite {
+  from: string
+  to: string
+}
+
+interface ApiQuery {
+  pages?: ApiPage[]
+  normalized?: TitleRewrite[]
+  redirects?: TitleRewrite[]
+}
+
+/**
+ * Maps each title in the answer back to the title we asked for. The API
+ * answers in arbitrary order and rewrites the titles it normalizes or
+ * redirects, so results can't be matched by position.
+ */
+function requestedTitles(query: ApiQuery | undefined, wikiTitles: string[]) {
+  const requestedFor = new Map<string, string>()
+  for (const title of wikiTitles) requestedFor.set(title, title)
+  for (const entry of query?.normalized ?? []) {
+    requestedFor.set(entry.to, requestedFor.get(entry.from) ?? entry.from)
+  }
+  for (const entry of query?.redirects ?? []) {
+    requestedFor.set(entry.to, requestedFor.get(entry.from) ?? entry.from)
+  }
+  return requestedFor
+}
+
+/**
+ * The remote URL of each page's lead photo, keyed by the requested wiki title.
+ *
+ * For link preview tags. A crawler fetches the photo itself, so this keeps
+ * the remote URL where `fetchEnrichment` returns a `data:` URI. A failure
+ * resolves to an empty map, and the preview goes without a photo.
+ */
+export async function fetchPhotoUrls(
+  wikiTitles: string[],
+): Promise<Record<string, string>> {
+  if (wikiTitles.length === 0) return {}
+
+  const params = new URLSearchParams({
+    action: 'query',
+    prop: 'pageimages',
+    titles: wikiTitles.join('|'),
+    pithumbsize: String(THUMB_WIDTH),
+    redirects: '1',
+    format: 'json',
+    formatversion: '2',
+  })
+
+  try {
+    const response = await fetch(`${ENDPOINT}?${params}`, {
+      headers: WIKIMEDIA_HEADERS,
+    })
+    if (!response.ok) return {}
+
+    const query: ApiQuery | undefined = (await response.json())?.query
+    const requestedFor = requestedTitles(query, wikiTitles)
+
+    return Object.fromEntries(
+      (query?.pages ?? []).flatMap((page) =>
+        page.thumbnail
+          ? [
+              [
+                requestedFor.get(page.title) ?? page.title,
+                page.thumbnail.source,
+              ],
+            ]
+          : [],
+      ),
+    )
+  } catch {
+    return {}
+  }
+}
+
 /**
  * Fetch Wikipedia facts for several trek pages in one request.
  *
@@ -107,18 +183,9 @@ export async function fetchEnrichment(
 
     if (!response.ok) return {}
 
-    const body = await response.json()
-    const pages: ApiPage[] = body?.query?.pages ?? []
-
-    // Map the title the API answered with back to the title we asked for.
-    const requestedFor = new Map<string, string>()
-    for (const title of wikiTitles) requestedFor.set(title, title)
-    for (const entry of body?.query?.normalized ?? []) {
-      requestedFor.set(entry.to, requestedFor.get(entry.from) ?? entry.from)
-    }
-    for (const entry of body?.query?.redirects ?? []) {
-      requestedFor.set(entry.to, requestedFor.get(entry.from) ?? entry.from)
-    }
+    const query: ApiQuery | undefined = (await response.json())?.query
+    const pages = query?.pages ?? []
+    const requestedFor = requestedTitles(query, wikiTitles)
 
     // Together rather than in sequence: six in a row would make the last card
     // wait on the five before it.

@@ -8,6 +8,7 @@ import {
 } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { Motion } from '@rootnative/inertia'
+import { Link, type Href } from 'expo-router'
 import type { EnrichedTrek } from '../data/types'
 import { elevationGain, gradient } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
@@ -32,7 +33,7 @@ interface TrekCardProps {
    * loading" from "no photo" on its own: both are an absent `imageUrl`.
    */
   loading: boolean
-  onPress: () => void
+  href: Href
 }
 
 /** Resting lift of a plate above the sheet, in points. */
@@ -52,7 +53,7 @@ export const PHOTO_HEIGHT = 200
  */
 const SOURCE_ONLY = { type: 'no-animation' } as const
 
-export function TrekCard({ trek, loading, onPress }: TrekCardProps) {
+export function TrekCard({ trek, loading, href }: TrekCardProps) {
   const theme = useTheme()
 
   // Survey of India convention: a peak takes italic, a fort stays roman.
@@ -60,114 +61,119 @@ export function TrekCard({ trek, loading, onPress }: TrekCardProps) {
 
   const photo = trek.enrichment?.imageUrl
 
+  // On web the plate renders as an `<a href>`, so Cmd-click, a new tab and
+  // Copy Link work. `Link` gives the press handler and the `link` role.
   return (
-    <Motion.Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${trek.name}, ${trek.subtitle}`}
-      initial={{ opacity: 0, translateY: 12 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      // A filtered-out plate rises the same 12pt it settled through, so
-      // removal reads as the reverse of the deal.
-      exit={{ opacity: 0, translateY: -12 }}
-      // No `delay`: the `<Stagger>` around the list adds it, so a reordering
-      // filter re-derives every delay instead of reading a stale `index` prop.
-      transition={{
-        opacity: { type: 'timing', duration: 200 },
-        translateY: plate,
-      }}
-      layout="plate"
-      // Only the lift animates. The hard offset shadow belongs to the `<Card>`
-      // below, so a `shadowOffset` key here would drive a shadow with no colour
-      // to paint with.
-      gesture={{ pressed: { translateY: LIFT } }}
-    >
-      <Card
-        variant="elevated"
-        // The elevated variant's own colour, held just off solid so the sheet
-        // reads through it.
-        containerColor={withAlpha(
-          theme.colors.surfaceContainerLow,
-          SURFACE_ALPHA,
-        )}
-        // A hard offset shadow has almost no ground to fall on at night, so a
-        // hairline keeps the card readable there.
-        style={{
-          borderWidth: 1,
-          borderColor: theme.colors.outline,
+    <Link href={href} push asChild>
+      <Motion.Pressable
+        accessibilityLabel={`${trek.name}, ${trek.subtitle}`}
+        initial={{ opacity: 0, translateY: 12 }}
+        animate={{ opacity: 1, translateY: 0 }}
+        // A filtered-out plate rises the same 12pt it settled through, so
+        // removal reads as the reverse of the deal.
+        exit={{ opacity: 0, translateY: -12 }}
+        // No `delay`: the `<Stagger>` around the list adds it, so a reordering
+        // filter re-derives every delay instead of reading a stale `index` prop.
+        transition={{
+          opacity: { type: 'timing', duration: 200 },
+          translateY: plate,
         }}
+        layout="plate"
+        // Only the lift animates. The hard offset shadow belongs to the `<Card>`
+        // below, so a `shadowOffset` key here would drive a shadow with no colour
+        // to paint with.
+        gesture={{ pressed: { translateY: LIFT } }}
       >
-        {/*
+        <Card
+          variant="elevated"
+          // The elevated variant's own colour, held just off solid so the sheet
+          // reads through it.
+          containerColor={withAlpha(
+            theme.colors.surfaceContainerLow,
+            SURFACE_ALPHA,
+          )}
+          // A hard offset shadow has almost no ground to fall on at night, so a
+          // hairline keeps the card readable there.
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.outline,
+          }}
+        >
+          {/*
           Three states, not two: without the skeleton every plate jumps 200pt
           taller the moment Wikipedia answers. `animated={false}` because up to
           six of these pulse at once, which reads as flicker.
         */}
-        {photo ? (
-          <Card.Media height={PHOTO_HEIGHT}>
-            {/*
+          {photo ? (
+            <Card.Media height={PHOTO_HEIGHT}>
+              {/*
               The fade sits on a wrapper: the image's own transition is
               `SOURCE_ONLY`, and the FLIP reads that one.
             */}
-            <Motion.View
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition="fold"
-              style={{ width: '100%', height: '100%' }}
-            >
-              {/*
+              <Motion.View
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition="fold"
+                style={{ width: '100%', height: '100%' }}
+              >
+                {/*
                 `layoutId` pairs this with the detail hero: touching the plate
                 FLIPs this exact image into the next screen.
               */}
-              <Motion.Image
-                layoutId={`trek-photo-${trek.id}`}
-                source={{ uri: photo }}
-                resizeMode="cover"
-                transition={SOURCE_ONLY}
-                style={{ width: '100%', height: '100%' }}
-                accessibilityIgnoresInvertColors
+                <Motion.Image
+                  layoutId={`trek-photo-${trek.id}`}
+                  source={{ uri: photo }}
+                  resizeMode="cover"
+                  transition={SOURCE_ONLY}
+                  style={{ width: '100%', height: '100%' }}
+                  accessibilityIgnoresInvertColors
+                />
+              </Motion.View>
+            </Card.Media>
+          ) : loading ? (
+            <Card.Media height={PHOTO_HEIGHT}>
+              <Skeleton
+                width="100%"
+                height="100%"
+                shape="rectangle"
+                animated={false}
               />
-            </Motion.View>
-          </Card.Media>
-        ) : loading ? (
-          <Card.Media height={PHOTO_HEIGHT}>
-            <Skeleton
-              width="100%"
-              height="100%"
-              shape="rectangle"
-              animated={false}
-            />
-          </Card.Media>
-        ) : null}
+            </Card.Media>
+          ) : null}
 
-        <Card.Content>
-          <Typography
-            variant="labelSmall"
-            color={theme.colors.onSurfaceVariant}
-          >
-            {trek.sheet.toUpperCase()} · {trek.district.toUpperCase()}
-          </Typography>
+          <Card.Content>
+            <Typography
+              variant="labelSmall"
+              color={theme.colors.onSurfaceVariant}
+            >
+              {trek.sheet.toUpperCase()} · {trek.district.toUpperCase()}
+            </Typography>
 
-          <Typography variant={isSummit ? 'headlineSmall' : 'titleLarge'}>
-            {trek.name}
-          </Typography>
+            <Typography variant={isSummit ? 'headlineSmall' : 'titleLarge'}>
+              {trek.name}
+            </Typography>
 
-          <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
-            {trek.subtitle}
-          </Typography>
+            <Typography
+              variant="bodySmall"
+              color={theme.colors.onSurfaceVariant}
+            >
+              {trek.subtitle}
+            </Typography>
 
-          <Row gap="md" py="sm">
-            <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
-            <Stat label="GAIN" value={`${elevationGain(trek)} m`} />
-            <Stat label="GRADIENT" value={`${gradient(trek).toFixed(1)}%`} />
-          </Row>
+            <Row gap="md" py="sm">
+              <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
+              <Stat label="GAIN" value={`${elevationGain(trek)} m`} />
+              <Stat label="GRADIENT" value={`${gradient(trek).toFixed(1)}%`} />
+            </Row>
 
-          <Row gap="sm" wrap>
-            <Tag>{trek.difficulty}</Tag>
-            <Tag>{trek.baseVillage}</Tag>
-          </Row>
-        </Card.Content>
-      </Card>
-    </Motion.Pressable>
+            <Row gap="sm" wrap>
+              <Tag>{trek.difficulty}</Tag>
+              <Tag>{trek.baseVillage}</Tag>
+            </Row>
+          </Card.Content>
+        </Card>
+      </Motion.Pressable>
+    </Link>
   )
 }
 

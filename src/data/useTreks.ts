@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import bundled from '../../public/api/v1/treks.json'
+import { SITE_URL } from './site'
 import type { EnrichedTrek, Trek, TrekEnrichment } from './types'
 import { fetchEnrichment } from './wikipedia'
 
 /** The GitHub Pages copy of `public/api/v1/treks.json`. */
-const TREKS_URL = 'https://raajnadar.github.io/waypoint/api/v1/treks.json'
+const TREKS_URL = `${SITE_URL}/api/v1/treks.json`
 
-const BUNDLED_TREKS = bundled.treks as Trek[]
+/**
+ * The treks in this build. The static export reads these too: one deploy
+ * publishes the JSON and the pages together, so the two never disagree.
+ */
+export const BUNDLED_TREKS = bundled.treks as Trek[]
 
 interface TrekData {
   treks: Trek[]

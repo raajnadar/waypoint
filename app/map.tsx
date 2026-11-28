@@ -1,6 +1,7 @@
 import { AppBar, Column, Layout, Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { router } from 'expo-router'
+import Head from 'expo-router/head'
 import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
 import { SheetIndex, StationSymbol } from '../src/components/SheetIndex'
@@ -10,9 +11,21 @@ import {
   useSheetHeaderHeights,
   useSheetHeaderSurface,
 } from '../src/components/sheetLayout'
+import { pageMetadata, pageTitle } from '../src/data/site'
 import { position } from '../src/data/types'
 import { useTreks } from '../src/data/useTreks'
 import { FACE } from '../src/theme/fonts'
+
+const TITLE = 'Index to sheets'
+
+export function generateMetadata() {
+  return pageMetadata({
+    name: TITLE,
+    description:
+      'Every trek route in the Sahyadri, plotted on the Survey of India 1:50,000 sheet index.',
+    path: '/map',
+  })
+}
 
 /**
  * Every route on one sheet index, so the reader sees where the routes lie
@@ -30,13 +43,16 @@ export default function IndexMapScreen() {
 
   return (
     <Layout edges={['top', 'bottom']} style={PAGE_FILL}>
+      <Head>
+        <title>{pageTitle(TITLE)}</title>
+      </Head>
       <PageScroll
         scroll={scroll}
         contentStyle={contentStyle}
         headerHeights={headerHeights}
         header={
           <AppBar
-            title="Index to sheets"
+            title={TITLE}
             canGoBack
             onBackPress={router.back}
             style={headerSurface}
@@ -60,7 +76,7 @@ export default function IndexMapScreen() {
           treks={treks}
           // `via` stops the detail from growing its photo out of the gallery
           // plate hidden under this screen — see `app/trek/[id].tsx`.
-          onSelect={(trek) => router.push(`/trek/${trek.id}?via=map`)}
+          hrefFor={(trek) => `/trek/${trek.id}?via=map`}
         />
 
         <Row gap="lg" align="center" wrap>

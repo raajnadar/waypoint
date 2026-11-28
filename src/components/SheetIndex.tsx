@@ -2,6 +2,7 @@ import { Column, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { Motion, Stagger } from '@rootnative/inertia'
 import { MotionLine } from '@rootnative/inertia-svg'
+import { Link, type Href } from 'expo-router'
 import { useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg'
@@ -111,10 +112,11 @@ function degrees(value: number) {
 
 interface SheetIndexProps {
   treks: EnrichedTrek[]
-  onSelect: (trek: EnrichedTrek) => void
+  /** The route a station opens, as a link, so web can open it in a new tab. */
+  hrefFor: (trek: EnrichedTrek) => Href
 }
 
-export function SheetIndex({ treks, onSelect }: SheetIndexProps) {
+export function SheetIndex({ treks, hrefFor }: SheetIndexProps) {
   const theme = useTheme()
   const contour = useContour()
   const [frameWidth, setFrameWidth] = useState(0)
@@ -322,7 +324,7 @@ export function SheetIndex({ treks, onSelect }: SheetIndexProps) {
                           frameWidth - GUTTER_LEFT - station.px - STATION / 2,
                       }),
                 }}
-                onPress={() => onSelect(station.trek)}
+                href={hrefFor(station.trek)}
               />
             )
           })}
@@ -338,61 +340,71 @@ interface StationProps {
   side: 'left' | 'right'
   /** Places the symbol's centre on the station. */
   anchor: { top: number; left?: number; right?: number }
-  onPress: () => void
+  href: Href
 }
 
 /**
  * One plotted route: the symbol, the name and the spot height. The name
  * follows the sheet's lettering rule — italic for a peak, roman for a fort.
  */
-function Station({ trek, side, anchor, onPress }: StationProps) {
+function Station({ trek, side, anchor, href }: StationProps) {
   const theme = useTheme()
   const isSummit = trek.features.includes('summit')
 
+  // `Slot` under `Link asChild` throws on an array `style`, so the style here
+  // must stay one object.
   return (
-    <Motion.Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${trek.name}, ${trek.elevationM} metres`}
-      style={{
-        position: 'absolute',
-        ...anchor,
-        height: STATION,
-        flexDirection: side === 'right' ? 'row' : 'row-reverse',
-        alignItems: 'center',
-      }}
-      initial={{ opacity: 0, scale: 0.85 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ opacity: { type: 'timing', duration: 200 }, scale: plate }}
-      gesture={{ pressed: { scale: 0.94 } }}
-    >
-      <View
+    <Link href={href} push asChild>
+      <Motion.Pressable
+        accessibilityLabel={`${trek.name}, ${trek.elevationM} metres`}
         style={{
-          width: STATION,
+          position: 'absolute',
+          ...anchor,
           height: STATION,
+          flexDirection: side === 'right' ? 'row' : 'row-reverse',
           alignItems: 'center',
-          justifyContent: 'center',
         }}
-      >
-        <StationSymbol summit={isSummit} />
-      </View>
-      <Column
-        style={{
-          paddingHorizontal: 4,
-          backgroundColor: withAlpha(theme.colors.surface, INDEX_ALPHA),
+        initial={{ opacity: 0, scale: 0.85 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{
+          opacity: { type: 'timing', duration: 200 },
+          scale: plate,
         }}
+        gesture={{ pressed: { scale: 0.94 } }}
       >
-        <Typography
-          variant="titleSmall"
-          style={isSummit ? { fontFamily: FACE.serifMediumItalic } : undefined}
+        <View
+          style={{
+            width: STATION,
+            height: STATION,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
-          {trek.name}
-        </Typography>
-        <Typography variant="labelSmall" color={theme.colors.onSurfaceVariant}>
-          {trek.elevationM} M
-        </Typography>
-      </Column>
-    </Motion.Pressable>
+          <StationSymbol summit={isSummit} />
+        </View>
+        <Column
+          style={{
+            paddingHorizontal: 4,
+            backgroundColor: withAlpha(theme.colors.surface, INDEX_ALPHA),
+          }}
+        >
+          <Typography
+            variant="titleSmall"
+            style={
+              isSummit ? { fontFamily: FACE.serifMediumItalic } : undefined
+            }
+          >
+            {trek.name}
+          </Typography>
+          <Typography
+            variant="labelSmall"
+            color={theme.colors.onSurfaceVariant}
+          >
+            {trek.elevationM} M
+          </Typography>
+        </Column>
+      </Motion.Pressable>
+    </Link>
   )
 }
 

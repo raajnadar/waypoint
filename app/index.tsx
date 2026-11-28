@@ -8,13 +8,17 @@ import {
 } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { Presence, Stagger } from '@rootnative/inertia'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
+import Head from 'expo-router/head'
 import { useEffect, useMemo, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
 import {
   applyFilter,
   FilterBar,
+  filterFromParams,
+  filterToParams,
   NO_FILTER,
+  type FilterParams,
   type TrekFilter,
 } from '../src/components/FilterBar'
 import { LampToggle } from '../src/components/LampToggle'
@@ -26,8 +30,20 @@ import {
   useSheetHeaderSurface,
 } from '../src/components/sheetLayout'
 import { TrekCard } from '../src/components/TrekCard'
-import { useTreks } from '../src/data/useTreks'
+import { useHydrated } from '../src/components/useHydrated'
+import { pageMetadata, pageTitle } from '../src/data/site'
+import { BUNDLED_TREKS, useTreks } from '../src/data/useTreks'
 import { useFlightDriver } from '../src/dev/flightProbe'
+
+const TITLE = 'Sahyadri Range'
+
+export function generateMetadata() {
+  return pageMetadata({
+    name: TITLE,
+    description: `${BUNDLED_TREKS.length} trek routes in the Sahyadri range of Maharashtra. Filter them by grade and season.`,
+    path: '/',
+  })
+}
 
 /**
  * The gallery: every surveyed route as a plate on the sheet.
@@ -51,9 +67,17 @@ export default function GalleryScreen() {
   // The bar paints nothing until the page moves — see `useSheetHeaderSurface`.
   const headerSurface = useSheetHeaderSurface(scroll.scrollY)
   const { height: windowHeight } = useWindowDimensions()
-  const [filter, setFilter] = useState<TrekFilter>(NO_FILTER)
   const [holdHeight, setHoldHeight] = useState(0)
   const [dealt, setDealt] = useState(false)
+
+  // The URL holds the filter, so a reload keeps it and a link shares it. The
+  // static export renders the full list, so the query waits for hydration.
+  const { grade, season } = useLocalSearchParams<FilterParams>()
+  const hydrated = useHydrated()
+  const filter = useMemo(
+    () => (hydrated ? filterFromParams({ grade, season }) : NO_FILTER),
+    [hydrated, grade, season],
+  )
 
   const visible = useMemo(() => applyFilter(treks, filter), [treks, filter])
   useFlightDriver(treks[0]?.id, !loading && !!treks[0]?.enrichment?.imageUrl)
@@ -65,13 +89,18 @@ export default function GalleryScreen() {
   }, [treks.length])
 
   // Read in the handler, not in render: the offset is a shared value.
+  // `setParams` replaces the history entry, so Back leaves the gallery rather
+  // than stepping back through each chip the reader pressed.
   function handleFilter(next: TrekFilter) {
     setHoldHeight(scroll.scrollY.value + windowHeight)
-    setFilter(next)
+    router.setParams(filterToParams(next))
   }
 
   return (
     <Layout edges={['top']} style={PAGE_FILL}>
+      <Head>
+        <title>{pageTitle(TITLE)}</title>
+      </Head>
       <PageScroll
         scroll={scroll}
         contentStyle={contentStyle}
@@ -80,7 +109,7 @@ export default function GalleryScreen() {
         header={
           <AppBar
             variant="large"
-            title="Sahyadri Range"
+            title={TITLE}
             scrollOffset={scroll.scrollY}
             style={headerSurface}
             // `headerSurface` draws the band. A container of `AppBar`'s own
@@ -134,7 +163,7 @@ export default function GalleryScreen() {
               <TrekCard
                 trek={trek}
                 loading={loading}
-                onPress={() => router.push(`/trek/${trek.id}`)}
+                href={`/trek/${trek.id}`}
               />
             </Stagger>
           ))}

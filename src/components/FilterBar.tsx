@@ -19,6 +19,37 @@ export const NO_FILTER: TrekFilter = { difficulty: null, season: null }
 const DIFFICULTIES: Difficulty[] = ['easy', 'moderate', 'hard']
 const SEASONS: Season[] = ['monsoon', 'winter', 'summer']
 
+/**
+ * The filter as query params. The keys follow the legend captions, so a
+ * shared link reads `?grade=hard`, the same word the reader sees.
+ */
+// A type, not an interface: `useLocalSearchParams` takes only a type that fits
+// a string index signature, and an interface never does.
+export type FilterParams = {
+  grade?: string
+  season?: string
+}
+
+/** The filter a URL asks for. An unknown value leaves its axis unfiltered. */
+export function filterFromParams(params: FilterParams): TrekFilter {
+  return {
+    difficulty: pick(DIFFICULTIES, params.grade),
+    season: pick(SEASONS, params.season),
+  }
+}
+
+/** The query params for a filter. `undefined` drops a key from the URL. */
+export function filterToParams(filter: TrekFilter) {
+  return {
+    grade: filter.difficulty ?? undefined,
+    season: filter.season ?? undefined,
+  }
+}
+
+function pick<T extends string>(values: readonly T[], value?: string) {
+  return values.find((candidate) => candidate === value) ?? null
+}
+
 /** Treks that match the filter. A null field means that axis is unfiltered. */
 export function applyFilter(treks: EnrichedTrek[], filter: TrekFilter) {
   return treks.filter(

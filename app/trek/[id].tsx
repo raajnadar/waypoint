@@ -10,6 +10,8 @@ import {
 import { useTheme } from '@rootnative/core'
 import { Motion, Stagger } from '@rootnative/inertia'
 import { router, useLocalSearchParams } from 'expo-router'
+import Head from 'expo-router/head'
+import type { GenerateMetadataFunction } from 'expo-server'
 import type { ReactNode } from 'react'
 import { Platform, View } from 'react-native'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
@@ -20,10 +22,45 @@ import {
   useSheetHeaderSurface,
 } from '../../src/components/sheetLayout'
 import { PHOTO_HEIGHT } from '../../src/components/TrekCard'
+import { pageMetadata, pageTitle, trekDescription } from '../../src/data/site'
 import { elevationGain, gradient, position } from '../../src/data/types'
-import { useTrek } from '../../src/data/useTreks'
+import { BUNDLED_TREKS, useTrek } from '../../src/data/useTreks'
+import { fetchPhotoUrls } from '../../src/data/wikipedia'
 import { useFlightProbe } from '../../src/dev/flightProbe'
 import { hero, plate } from '../../src/theme/motion'
+
+/**
+ * One HTML file per trek. Without it, GitHub Pages has no file for
+ * `/trek/<id>` and answers a direct load with its 404 page.
+ */
+export function generateStaticParams() {
+  return BUNDLED_TREKS.map((trek) => ({ id: trek.id }))
+}
+
+/**
+ * The export renders every trek page, and each one wants its photo. One
+ * request serves them all, because Wikimedia answers 429 to several at once.
+ */
+let previewPhotos: Promise<Record<string, string>> | undefined
+
+export const generateMetadata: GenerateMetadataFunction = async (
+  _request,
+  { id },
+) => {
+  const trek = BUNDLED_TREKS.find((entry) => entry.id === id)
+  if (!trek) return null
+
+  previewPhotos ??= fetchPhotoUrls(
+    BUNDLED_TREKS.map((entry) => entry.wikiTitle),
+  )
+
+  return pageMetadata({
+    name: trek.name,
+    description: trekDescription(trek),
+    path: `/trek/${trek.id}`,
+    image: (await previewPhotos)[trek.wikiTitle],
+  })
+}
 
 /**
  * One route, opened out to the full sheet.
@@ -53,6 +90,9 @@ export default function TrekDetailScreen() {
   if (!trek) {
     return (
       <Layout edges={['top']} style={PAGE_FILL}>
+        <Head>
+          <title>{pageTitle('Off the sheet')}</title>
+        </Head>
         <PageScroll
           scroll={scroll}
           contentStyle={contentStyle}
@@ -96,6 +136,9 @@ export default function TrekDetailScreen() {
 
   return (
     <Layout edges={['top', 'bottom']} style={PAGE_FILL}>
+      <Head>
+        <title>{pageTitle(trek.name)}</title>
+      </Head>
       <PageScroll
         scroll={scroll}
         contentStyle={contentStyle}
