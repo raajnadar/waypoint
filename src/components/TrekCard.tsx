@@ -79,7 +79,7 @@ export function TrekCard({ trek, loading, onPress }: TrekCardProps) {
       layout="plate"
       // Only the lift animates. The hard offset shadow belongs to the `<Card>`
       // below, so a `shadowOffset` key here would drive a shadow with no colour
-      // to paint with, and react-native-web warns about it on every web start.
+      // to paint with.
       gesture={{ pressed: { translateY: LIFT } }}
     >
       <Card

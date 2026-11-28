@@ -78,7 +78,7 @@ export function useSheetHeaderHeights(
  *
  * Native pins the box with `position: 'absolute'`. Web scrolls the document,
  * so it uses `sticky` with a negative margin of the same height, which takes
- * the box out of the flow. `sticky` is a react-native-web value, so the type
+ * the box out of the flow. `sticky` is a web-only value, so the type
  * needs the cast. Sticky is capped by the containing block, so every box
  * between `#root` and this one must grow with the page — see `app/+html.tsx`.
  *

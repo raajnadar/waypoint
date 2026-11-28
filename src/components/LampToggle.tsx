@@ -64,8 +64,8 @@ function Face({ icon, shown, rotate, label, onPress, overlay }: FaceProps) {
   return (
     <Motion.View
       // The style key alone leaves a hidden overlay touchable on iOS, where it
-      // swallows every press. The prop is native-only because react-native-web
-      // warns that it is deprecated.
+      // swallows every press. On web, the style key is enough, so the prop is
+      // native-only.
       {...Platform.select({ web: null, default: { pointerEvents } })}
       style={[overlay ? StyleSheet.absoluteFill : null, { pointerEvents }]}
       initial={false}
