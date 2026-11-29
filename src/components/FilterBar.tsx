@@ -1,6 +1,6 @@
 import { Chip, Column, Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
-import type { Difficulty, EnrichedTrek, Season } from '../data/types'
+import type { Difficulty, EnrichedTrek, Season, Trek } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 
 /**
@@ -50,12 +50,24 @@ function pick<T extends string>(values: readonly T[], value?: string) {
   return values.find((candidate) => candidate === value) ?? null
 }
 
-/** Treks that match the filter. A null field means that axis is unfiltered. */
+/**
+ * Treks that match the filter. A null field means that axis is unfiltered. A
+ * trek matches a grade when any of its routes has that grade.
+ */
 export function applyFilter(treks: EnrichedTrek[], filter: TrekFilter) {
   return treks.filter(
     (trek) =>
-      (filter.difficulty === null || trek.difficulty === filter.difficulty) &&
+      (filter.difficulty === null ||
+        trek.routes.some((route) => route.difficulty === filter.difficulty)) &&
       (filter.season === null || trek.season.includes(filter.season)),
+  )
+}
+
+/** The first route that matches the grade filter, or the usual route. */
+export function routeForFilter(trek: Trek, filter: TrekFilter) {
+  return (
+    trek.routes.find((route) => route.difficulty === filter.difficulty) ??
+    trek.routes[0]
   )
 }
 
@@ -99,15 +111,18 @@ interface LegendProps<T extends string> {
   values: readonly T[]
   selected: T | null
   onToggle: (value: T) => void
+  /** The chip text for a value. Without it the chip shows the value. */
+  display?: (value: T) => string
 }
 
 /** One axis of the legend: its mono caption and its chips. */
-function Legend<T extends string>({
+export function Legend<T extends string>({
   label,
   color,
   values,
   selected,
   onToggle,
+  display = (value) => value,
 }: LegendProps<T>) {
   const theme = useTheme()
 
@@ -123,7 +138,7 @@ function Legend<T extends string>({
           variant="filter"
           selected={selected === value}
           onPress={() => onToggle(value)}
-          accessibilityLabel={`${label.toLowerCase()} ${value}`}
+          accessibilityLabel={`${label.toLowerCase()} ${display(value)}`}
           // A filter chip paints nothing until it is selected, so the contour
           // runs through an unselected one and its label. This gives it the
           // same veil every other foreground surface carries.
@@ -137,7 +152,7 @@ function Legend<T extends string>({
           // outline. The outline is the chip in this theme, so state it back.
           style={{ borderWidth: 1, borderColor: theme.colors.outline }}
         >
-          {value}
+          {display(value)}
         </Chip>
       ))}
     </Row>

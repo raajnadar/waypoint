@@ -62,8 +62,8 @@ const BAND_ASPECT = 1.35
 
 /**
  * The most bands drawn, whatever the page length. Every ring is an animated
- * SVG node, so a band costs 18 of them. A phone needs about five to reach the
- * bottom of a six-plate gallery. Past the cap a long page carries no ink.
+ * SVG node, so a band costs 18 of them. On a phone, eight bands reach about
+ * the tenth plate of the gallery. Past the cap a long page carries no ink.
  */
 const MAX_BANDS = 8
 

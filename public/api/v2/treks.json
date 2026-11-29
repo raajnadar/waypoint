@@ -1,0 +1,969 @@
+{
+  "$comment": "Summit position and height come from Wikipedia and Wikidata, with OpenStreetMap for a few. Each base height comes from the Copernicus 90 m terrain model at the base village, rounded to 10 m. Route data comes from the sources on each trek, read on 2026-11-30. `verify` names each value that has one source, sources that disagree, or no source.",
+  "region": "Sahyadri · Western Ghats · Maharashtra",
+  "treks": [
+    {
+      "id": "kalsubai",
+      "name": "Kalsubai",
+      "nameMr": "कळसूबाई",
+      "subtitle": "Highest peak in Maharashtra",
+      "wikiTitle": "Kalsubai",
+      "district": "Ahilyanagar",
+      "elevationM": 1646,
+      "lat": 19.6011,
+      "lon": 73.7092,
+      "season": ["winter", "summer"],
+      "features": ["summit", "ladders", "steps", "temple"],
+      "note": "A shrine to the goddess Kalsubai stands on the top. The peak lies inside the Kalsubai-Harishchandragad Wildlife Sanctuary.",
+      "routes": [
+        {
+          "id": "bari",
+          "name": "Bari",
+          "baseVillage": "Bari",
+          "baseLat": 19.613,
+          "baseLon": 73.7304,
+          "baseElevationM": 840,
+          "distanceKm": 6.6,
+          "ascentHours": [3, 4],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "Three or four iron ladders, with chains and rails on the rock. The ladders are slippery in rain.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Kalsubai",
+        "https://www.treksandtrails.org/tours/kalsubai-trek-highest-peak-of-maharashtra",
+        "https://holidify.com/places/bhandardara/kalsubai-peak-sightseeing-4180.html",
+        "https://trekupindia.com/documented-trek/kalsubai-peak-trek"
+      ]
+    },
+    {
+      "id": "harishchandragad",
+      "name": "Harishchandragad",
+      "nameMr": "हरिश्चंद्रगड",
+      "subtitle": "Konkan Kada amphitheatre",
+      "wikiTitle": "Harishchandragad",
+      "district": "Ahilyanagar",
+      "elevationM": 1422,
+      "lat": 19.3882,
+      "lon": 73.7759,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "caves", "temple", "cliff", "ladders", "rock-patch", "cistern", "inscription", "plateau"],
+      "note": "The Harishchandreshwar temple dates to about the 10th century. A third route, Nalichi Vaat, is a technical rope climb and is dangerous in rain.",
+      "routes": [
+        {
+          "id": "pachnai",
+          "name": "Pachnai",
+          "baseVillage": "Pachnai",
+          "baseLat": 19.4139,
+          "baseLon": 73.7822,
+          "baseElevationM": 860,
+          "distanceKm": 5,
+          "ascentHours": [2, 3],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "Signboards mark the trail, and metal ladders with rails help on the rock wall. Don't drink from Saptatirtha pond.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        },
+        {
+          "id": "khireshwar",
+          "name": "Khireshwar (Tolar Khind)",
+          "baseVillage": "Khireshwar",
+          "baseLat": 19.3714,
+          "baseLon": 73.8107,
+          "baseElevationM": 690,
+          "ascentHours": [5, 5],
+          "difficulty": "hard",
+          "water": "seasonal",
+          "note": "A rock patch at about 70 degrees has chains and poles. The forest trail is muddy in rain.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Harishchandragad",
+        "https://www.treksandtrails.org/tours/harishchandragad-trek",
+        "https://bikatadventures.com/Home/Blog/diy-guide-to-harishchandragad-trek"
+      ]
+    },
+    {
+      "id": "ratangad",
+      "name": "Ratangad",
+      "nameMr": "रतनगड",
+      "subtitle": "Needle's Eye fort above Bhandardara",
+      "wikiTitle": "Ratangad",
+      "district": "Ahilyanagar",
+      "elevationM": 1297,
+      "lat": 19.5002,
+      "lon": 73.7022,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "ladders", "steps", "pinnacle", "gate", "caves", "cistern"],
+      "note": "Nedhe, the Needle's Eye, is a rock pinnacle with a hole through it. The fort has four gates, and its caves hold about 20 people.",
+      "routes": [
+        {
+          "id": "ratanwadi",
+          "name": "Ratanwadi",
+          "baseVillage": "Ratanwadi",
+          "baseLat": 19.5159,
+          "baseLon": 73.7233,
+          "baseElevationM": 750,
+          "distanceKm": 5.3,
+          "ascentHours": [3, 4],
+          "difficulty": "moderate",
+          "water": "none",
+          "note": "Iron ladders and rails on the steep rock-cut sections. The path is easy to lose in fog.",
+          "verify": ["ascentHours", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Ratangad",
+        "https://www.treksandtrails.org/tours/ratangad-fort-trek",
+        "https://www.holidify.com/places/ratanwadi/ratangad-fort-trek-sightseeing-5736.html",
+        "https://no.wikiloc.com/hiking-trails/ratangad-fort-trek-ratanvadi-village-to-ratangad-fort-22283152"
+      ]
+    },
+    {
+      "id": "salher",
+      "name": "Salher",
+      "nameMr": "साल्हेर",
+      "subtitle": "Highest fort in the Sahyadri",
+      "wikiTitle": "Salher",
+      "district": "Nashik",
+      "elevationM": 1567,
+      "lat": 20.7224,
+      "lon": 73.9455,
+      "season": ["winter"],
+      "features": ["fort", "steps", "gate", "caves", "temple", "cistern", "lake", "battlefield"],
+      "note": "The Marathas beat a Mughal army here in the Battle of Salher in 1672. A Parshuram temple stands on the top.",
+      "routes": [
+        {
+          "id": "waghambe",
+          "name": "Waghambe",
+          "baseVillage": "Waghambe",
+          "baseLat": 20.7431,
+          "baseLon": 73.9636,
+          "baseElevationM": 840,
+          "ascentHours": [2.5, 3],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "Steep rock-cut steps near the top. There's no lodging at the base.",
+          "verify": ["distanceKm", "ascentHours", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Salher",
+        "https://trekupindia.com/documented-trek/salher-salota-fort-trek-highest-fort-trek-in-maharashtra",
+        "https://www.treksandtrails.org/tours/trek-to-salher-salota-mulher-mora-hargad"
+      ]
+    },
+    {
+      "id": "harihar",
+      "name": "Harihar",
+      "nameMr": "हरिहर",
+      "subtitle": "Rock-cut stair up a sheer face",
+      "wikiTitle": "Harihar fort",
+      "district": "Nashik",
+      "elevationM": 1120,
+      "lat": 19.9061,
+      "lon": 73.4722,
+      "season": ["winter"],
+      "features": ["fort", "steps", "gate", "cistern"],
+      "note": "In 2026 the forest department limited entry to 300 visitors a day, then closed the fort on 19 August. Check the current notice before you go.",
+      "routes": [
+        {
+          "id": "nirgudpada",
+          "name": "Nirgudpada",
+          "baseVillage": "Nirgudpada",
+          "baseLat": 19.8968,
+          "baseLon": 73.4536,
+          "baseElevationM": 640,
+          "distanceKm": 3.5,
+          "ascentHours": [2, 3],
+          "difficulty": "hard",
+          "water": "none",
+          "note": "About 117 very steep rock-cut steps lead to the top. They're slippery when wet.",
+          "verify": ["difficulty", "water"]
+        },
+        {
+          "id": "harshewadi",
+          "name": "Harshewadi",
+          "baseVillage": "Harshewadi",
+          "baseLat": 19.9142,
+          "baseLon": 73.4668,
+          "baseElevationM": 700,
+          "ascentHours": [1, 1],
+          "difficulty": "hard",
+          "water": "none",
+          "note": "The shorter approach. It ends on the same rock-cut steps.",
+          "verify": ["distanceKm", "ascentHours", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Harihar_fort",
+        "https://www.treksandtrails.org/tours/harihar-fort-trek",
+        "https://www.treksandtrails.org/blog/harihar-fort",
+        "https://trekupindia.com/documented-trek/harihar-fort-trek",
+        "https://trekshitiz.com/fort/index.php?slug=harihar",
+        "https://www.freepressjournal.in/pune/nashik-restrictions-at-tourist-spots-following-heavy-rain-harihar-fort-limited-to-300-visitors-daily-heres-all-you-need-to-know",
+        "https://www.freepressjournal.in/pune/nashik-harihar-fort-shut-until-further-notice-due-to-adverse-weather-safety-risks"
+      ]
+    },
+    {
+      "id": "anjaneri",
+      "name": "Anjaneri",
+      "nameMr": "अंजनेरी",
+      "subtitle": "Hanuman's birthplace near Trimbakeshwar",
+      "wikiTitle": "Anjaneri",
+      "district": "Nashik",
+      "elevationM": 1280,
+      "lat": 19.9201,
+      "lon": 73.5699,
+      "season": ["monsoon", "winter", "summer"],
+      "features": ["fort", "temple", "caves", "steps", "pinnacle", "plateau", "lake"],
+      "note": "Tradition holds that Hanuman was born here, and the hill takes its name from his mother, Anjani. Jain caves on the hill date to about the 11th or 12th century.",
+      "routes": [
+        {
+          "id": "anjaneri",
+          "name": "Anjaneri",
+          "baseVillage": "Anjaneri",
+          "baseLat": 19.946,
+          "baseLon": 73.5869,
+          "baseElevationM": 780,
+          "ascentHours": [2, 3],
+          "difficulty": "moderate",
+          "water": "none",
+          "note": "Ask the forest office at the start for permission. Moss makes the rocks slippery in the monsoon.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Anjaneri",
+        "https://trekupindia.com/documented-trek/anjaneri-fort-trek",
+        "https://www.treksandtrails.org/tours/anjaneri-fort-night-trek",
+        "https://www.outlooktraveller.com/destinations/india/anjaneri-fort-trekking-through-myth-and-majesty-in-maharashtras-western-ghats"
+      ]
+    },
+    {
+      "id": "brahmagiri",
+      "name": "Brahmagiri",
+      "nameMr": "ब्रह्मगिरी",
+      "subtitle": "Hill above the Godavari's source",
+      "wikiTitle": "Brahmagiri (Maharashtra)",
+      "district": "Nashik",
+      "elevationM": 1295,
+      "lat": 19.9152,
+      "lon": 73.5236,
+      "season": ["winter", "summer"],
+      "features": ["summit", "fort", "temple", "steps", "caves"],
+      "note": "Tradition places the source of the Godavari here, above Trimbakeshwar. Monkeys live near the top, so keep loose things in your bag.",
+      "routes": [
+        {
+          "id": "trimbakeshwar",
+          "name": "Trimbakeshwar",
+          "baseVillage": "Trimbakeshwar",
+          "baseLat": 19.9354,
+          "baseLon": 73.5302,
+          "baseElevationM": 730,
+          "ascentHours": [1, 2],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "About 700 steps. The last section is cut into a vertical cliff and is slippery in rain.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Brahmagiri_(Maharashtra)",
+        "https://tripoto.com/nashik/trips/trek-to-bramhagiri-trimbakeshwar-nashik-5c84def4990bc",
+        "https://smitashan.blogspot.com/2023/01/brahmagiri-peak-trek-to-origin-of-river.html"
+      ]
+    },
+    {
+      "id": "shivneri",
+      "name": "Shivneri",
+      "nameMr": "शिवनेरी",
+      "subtitle": "Birthplace of Chhatrapati Shivaji Maharaj",
+      "wikiTitle": "Shivneri Fort",
+      "district": "Pune",
+      "elevationM": 1010,
+      "lat": 19.1984,
+      "lon": 73.8596,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "gate", "steps", "rock-patch", "caves", "cistern", "temple"],
+      "note": "Chhatrapati Shivaji Maharaj was born here on 19 February 1630. The fort is open from 7 am to 6 pm, and night treks aren't allowed.",
+      "routes": [
+        {
+          "id": "rajmarg",
+          "name": "Rajmarg",
+          "baseVillage": "Junnar",
+          "baseLat": 19.2095,
+          "baseLon": 73.8772,
+          "baseElevationM": 680,
+          "ascentHours": [1, 1.5],
+          "difficulty": "easy",
+          "water": "all-year",
+          "note": "Steps through seven gates. The Ganga and Yamuna springs on the fort hold water all year.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Shivneri_Fort",
+        "https://trekshitiz.com/fort/index.php?slug=shivneri-fort",
+        "https://www.oocities.org/trekforts/f_shivneri.html",
+        "https://www.punetourism.co.in/shivneri-fort-pune"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "jivdhan",
+      "name": "Jivdhan",
+      "nameMr": "जीवधन",
+      "subtitle": "Pinnacle fort above Naneghat",
+      "wikiTitle": "Jivdhan",
+      "district": "Pune",
+      "elevationM": 1144,
+      "lat": 19.2774,
+      "lon": 73.6867,
+      "season": ["winter"],
+      "features": ["fort", "gate", "steps", "rock-patch", "pinnacle", "cistern", "temple", "caves"],
+      "note": "The fort dates to the Satavahana era and guarded the Naneghat pass. Climbers rappel down the Vanarlingi pinnacle beside it.",
+      "routes": [
+        {
+          "id": "ghatghar",
+          "name": "Ghatghar",
+          "baseVillage": "Ghatghar",
+          "baseLat": 19.2823,
+          "baseLon": 73.6963,
+          "baseElevationM": 760,
+          "ascentHours": [2, 3],
+          "difficulty": "hard",
+          "water": "seasonal",
+          "note": "Rock-cut steps, then a rock patch where some groups use a rope. Drink from the cistern near Kalyan Gate.",
+          "verify": ["distanceKm", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Jivdhan",
+        "https://trekshitiz.com/fort/index.php?slug=jivdhan",
+        "https://trekbook.in/jivdhan-naneghat-trek",
+        "https://holidify.com/places/mumbai/jivdhan-trek-sightseeing-8255.html"
+      ]
+    },
+    {
+      "id": "hadsar",
+      "name": "Hadsar",
+      "nameMr": "हडसर",
+      "subtitle": "Satavahana fort above Manikdoh",
+      "wikiTitle": "Hadsar",
+      "district": "Pune",
+      "elevationM": 1110,
+      "lat": 19.2709,
+      "lon": 73.8028,
+      "season": ["winter"],
+      "features": ["fort", "gate", "steps", "caves", "cistern", "temple", "bastion", "rock-patch"],
+      "note": "Hadsar, also called Parvatgad, guarded the Naneghat trade route. Its entrance gates are tunnels cut into the rock.",
+      "routes": [
+        {
+          "id": "hadsar",
+          "name": "Hadsar",
+          "baseVillage": "Hadsar",
+          "baseLat": 19.2627,
+          "baseLon": 73.809,
+          "baseElevationM": 780,
+          "distanceKm": 2.5,
+          "ascentHours": [1, 3],
+          "difficulty": "moderate",
+          "water": "none",
+          "note": "About 150 steps lead to the main gate. Sources disagree on the cistern water, so carry all of yours.",
+          "verify": ["distanceKm", "ascentHours", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Hadsar",
+        "https://trekshitiz.com/fort/index.php?slug=hadsar",
+        "https://trekgo.in/trips/hadsar-trek",
+        "https://www.holidify.com/places/pune/hadsar-trek-sightseeing-8251.html"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "gorakhgad",
+      "name": "Gorakhgad",
+      "nameMr": "गोरखगड",
+      "subtitle": "Pinnacle fort of Saint Gorakhnath",
+      "wikiTitle": "Gorakhgad",
+      "district": "Thane",
+      "elevationM": 649,
+      "lat": 19.1922,
+      "lon": 73.5408,
+      "season": ["winter", "summer"],
+      "features": ["fort", "caves", "steps", "rock-patch", "pinnacle", "cistern", "temple", "inscription", "gate"],
+      "note": "The fort takes its name from Saint Gorakhnath, who is said to have meditated here. Of its 14 cisterns, only the 3 near the cave hold drinking water.",
+      "routes": [
+        {
+          "id": "dehri",
+          "name": "Dehri",
+          "baseVillage": "Dehri",
+          "baseLat": 19.2052,
+          "baseLon": 73.5325,
+          "baseElevationM": 170,
+          "ascentHours": [2, 2],
+          "difficulty": "hard",
+          "water": "all-year",
+          "note": "A rock patch with fixed hooks, then steep broken steps near the top.",
+          "verify": ["distanceKm", "ascentHours", "difficulty"]
+        },
+        {
+          "id": "khopivli",
+          "name": "Khopivli",
+          "baseVillage": "Khopivli",
+          "baseLat": 19.2045,
+          "baseLon": 73.5497,
+          "baseElevationM": 170,
+          "ascentHours": [2, 2],
+          "difficulty": "hard",
+          "water": "all-year",
+          "note": "It ends on the same rock section as the Dehri route.",
+          "verify": ["distanceKm", "ascentHours", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Gorakhgad",
+        "https://trekshitiz.com/fort/index.php?slug=gorakhgad",
+        "https://trekupindia.com/documented-trek/gorakhgad-fort-trek"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "kalavantin",
+      "name": "Kalavantin Durg",
+      "nameMr": "कलावंतीण दुर्ग",
+      "subtitle": "Rock-cut stairs up a pinnacle",
+      "wikiTitle": "Kalavantin Durg",
+      "district": "Raigad",
+      "elevationM": 686,
+      "lat": 18.9829,
+      "lon": 73.2199,
+      "season": ["winter", "summer"],
+      "features": ["summit", "pinnacle", "steps", "cliff", "rock-patch"],
+      "note": "The last climb is about 60 degrees, on rock-cut steps with no rail on one side. Two trekkers died here, in 2016 and 2018.",
+      "routes": [
+        {
+          "id": "thakurwadi",
+          "name": "Thakurwadi",
+          "baseVillage": "Thakurwadi",
+          "baseLat": 18.9745,
+          "baseLon": 73.2009,
+          "baseElevationM": 60,
+          "ascentHours": [2, 3],
+          "difficulty": "hard",
+          "water": "seasonal",
+          "note": "Register and pay the fee at the base. Entry closes from 5 pm to 6 am. Refill water at Prabalmachi.",
+          "verify": ["distanceKm", "ascentHours", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Kalavantin_Durg",
+        "https://www.treksandtrails.org/blog/trek-to-kalavantin-durg",
+        "https://www.treksandtrails.org/tours/kalavantin-durg-trek-ex-pune",
+        "https://trekupindia.com/documented-trek/kalavantin-durg-trek"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "prabalgad",
+      "name": "Prabalgad",
+      "nameMr": "प्रबळगड",
+      "subtitle": "Forest fort beside Kalavantin",
+      "wikiTitle": "Prabalgad",
+      "district": "Raigad",
+      "elevationM": 730,
+      "lat": 18.9712,
+      "lon": 73.2253,
+      "season": ["winter"],
+      "features": ["fort", "plateau", "forest", "waterfall"],
+      "note": "Prabalgad, also called Muranjan, fell to Chhatrapati Shivaji Maharaj in 1657. Forest covers most of the top.",
+      "routes": [
+        {
+          "id": "thakurwadi",
+          "name": "Thakurwadi",
+          "baseVillage": "Thakurwadi",
+          "baseLat": 18.9745,
+          "baseLon": 73.2009,
+          "baseElevationM": 60,
+          "ascentHours": [3, 4],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "Above the first plateau the path is hard to see, so take a local guide.",
+          "verify": ["distanceKm", "ascentHours", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Prabalgad",
+        "https://www.oocities.org/trekforts/f_prabal.html",
+        "https://www.treksandtrails.org/tours/prabalgad-trek",
+        "https://trekshitiz.com/fort/index.php?slug=prabalgad"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "vikatgad",
+      "name": "Vikatgad",
+      "nameMr": "विकटगड",
+      "subtitle": "Peb fort above Neral",
+      "wikiTitle": "Vikatgad",
+      "district": "Raigad",
+      "elevationM": 640,
+      "lat": 19.029,
+      "lon": 73.2771,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "ladders", "rock-patch", "temple", "caves", "cistern", "gate", "waterfall", "forest"],
+      "note": "Vikatgad is also called Peb. A Datta temple and a cave shrine to Ganesh are on the top.",
+      "routes": [
+        {
+          "id": "fanaswadi",
+          "name": "Fanaswadi",
+          "baseVillage": "Fanaswadi",
+          "baseLat": 19.027,
+          "baseLon": 73.297,
+          "baseElevationM": 80,
+          "ascentHours": [1, 3],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "A rock patch of about 6 m and a ladder near the top. The path is easy to lose, so follow the electric poles.",
+          "verify": ["distanceKm", "ascentHours", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Vikatgad",
+        "https://www.oocities.org/trekforts/f_vikat.html",
+        "https://lbb.in/mumbai/peb-vikatgad-trek-near-mumbai"
+      ]
+    },
+    {
+      "id": "sudhagad",
+      "name": "Sudhagad",
+      "nameMr": "सुधागड",
+      "subtitle": "Once weighed as the capital",
+      "wikiTitle": "Sudhagad",
+      "district": "Raigad",
+      "elevationM": 590,
+      "lat": 18.5404,
+      "lon": 73.3206,
+      "season": ["monsoon", "winter", "summer"],
+      "features": ["fort", "gate", "ladders", "steps", "temple", "lake", "plateau", "bastion", "forest"],
+      "note": "The fort was called Bhorapgad until the Marathas took it in 1657. The Maha Darwaja, the largest of its three gates, stands between two bastions.",
+      "routes": [
+        {
+          "id": "thakurwadi",
+          "name": "Thakurwadi (Pachapur)",
+          "baseVillage": "Thakurwadi",
+          "baseLat": 18.5157,
+          "baseLon": 73.3234,
+          "baseElevationM": 140,
+          "distanceKm": 3.5,
+          "ascentHours": [2, 2.5],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "Two iron ladders on a rock patch. The forest department closes the trek in some monsoons, so check first.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Sudhagad",
+        "https://www.oocities.org/trekforts/f_sudha.html",
+        "https://www.treksandtrails.org/tours/sudhagad-trek",
+        "https://www.outlooktraveller.com/destinations/india/sudhagad-fort-maharashtras-lesser-known-weekend-escape"
+      ]
+    },
+    {
+      "id": "rajmachi",
+      "name": "Rajmachi",
+      "nameMr": "राजमाची",
+      "subtitle": "Twin forts above the Bor Ghat",
+      "wikiTitle": "Rajmachi",
+      "district": "Pune",
+      "elevationM": 770,
+      "lat": 18.8306,
+      "lon": 73.395,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "balekilla", "machi", "lake", "temple", "caves", "waterfall", "cistern", "forest", "steps"],
+      "note": "Two forts, Shrivardhan and Manaranjan, stand on one wide machi. They guarded the Bor Ghat trade route from the Konkan ports to Pune.",
+      "routes": [
+        {
+          "id": "tungarli",
+          "name": "Lonavala (Tungarli)",
+          "baseVillage": "Tungarli",
+          "baseLat": 18.7657,
+          "baseLon": 73.4074,
+          "baseElevationM": 630,
+          "ascentHours": [3, 5],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "A long walk on a mud and gravel track from Tungarli Dam. Keep left at the Valvand fork.",
+          "verify": ["distanceKm", "ascentHours", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Rajmachi",
+        "https://trekshitiz.com/fort/index.php?slug=rajmachi",
+        "https://www.veenaworld.com/blog/rajmachi-trek-maharashtra",
+        "https://www.treksandtrails.org/tours/rajmachi-and-kondhane-caves-trek",
+        "https://holidify.com/places/rajmachi"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "lohagad",
+      "name": "Lohagad",
+      "nameMr": "लोहगड",
+      "subtitle": "Iron fort above Lonavala",
+      "wikiTitle": "Lohagad",
+      "district": "Pune",
+      "elevationM": 1033,
+      "lat": 18.7089,
+      "lon": 73.4767,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "steps", "gate", "caves", "inscription", "cistern"],
+      "note": "The Vinchu Kata spur runs out from the fort like a scorpion's tail. The ASI and the forest department ban overnight stays.",
+      "routes": [
+        {
+          "id": "lohagadwadi",
+          "name": "Lohagadwadi",
+          "baseVillage": "Lohagadwadi",
+          "baseLat": 18.7086,
+          "baseLon": 73.4795,
+          "baseElevationM": 890,
+          "distanceKm": 2,
+          "ascentHours": [0.25, 0.75],
+          "difficulty": "easy",
+          "water": "none",
+          "note": "About 300 stone steps lead to the top. They're slippery in rain.",
+          "verify": ["distanceKm", "ascentHours", "difficulty"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Lohagad",
+        "https://blog.explurger.com/lohagad-trek/",
+        "https://bajajfinserv.in/lohagad-fort-trek"
+      ]
+    },
+    {
+      "id": "visapur",
+      "name": "Visapur",
+      "nameMr": "विसापूर",
+      "subtitle": "Plateau fort beside Lohagad",
+      "wikiTitle": "Visapur Fort",
+      "district": "Pune",
+      "elevationM": 1084,
+      "lat": 18.7217,
+      "lon": 73.4902,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "plateau", "caves", "cistern", "bastion", "waterfall", "lake", "gate"],
+      "note": "Balaji Vishwanath, the first Peshwa, built the fort between 1713 and 1720. In 1818 the British used its cannons to shell Lohagad.",
+      "routes": [
+        {
+          "id": "gaimukh-khind",
+          "name": "Gaimukh Khind",
+          "baseVillage": "Lohagadwadi",
+          "baseLat": 18.7086,
+          "baseLon": 73.4795,
+          "baseElevationM": 890,
+          "ascentHours": [1, 2],
+          "difficulty": "moderate",
+          "water": "none",
+          "note": "The ASI and the forest department ban night treks and camping. Streams rise fast in heavy rain.",
+          "verify": ["distanceKm", "ascentHours", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Visapur_Fort",
+        "https://trekshitiz.com/fort/index.php?slug=visapur",
+        "https://www.treksandtrails.org/tours/visapur-fort-trek",
+        "https://trekupindia.com/documented-trek/visapur-fort-trek"
+      ]
+    },
+    {
+      "id": "tikona",
+      "name": "Tikona",
+      "nameMr": "तिकोना",
+      "subtitle": "Pyramid fort above Pawna lake",
+      "wikiTitle": "Tikona",
+      "district": "Pune",
+      "elevationM": 1091,
+      "lat": 18.6317,
+      "lon": 73.5128,
+      "season": ["monsoon"],
+      "features": ["fort", "steps", "gate", "caves", "temple", "cistern", "lake", "bastion"],
+      "note": "Tikona means triangular. The steps near the top are one person wide, so avoid going in a large group.",
+      "routes": [
+        {
+          "id": "tikona-peth",
+          "name": "Tikona Peth",
+          "baseVillage": "Tikona Peth",
+          "baseLat": 18.6425,
+          "baseLon": 73.5074,
+          "baseElevationM": 780,
+          "distanceKm": 2,
+          "ascentHours": [1, 1.5],
+          "difficulty": "easy",
+          "water": "seasonal",
+          "note": "A few steep sections. Locals drink from the tanks on the top, so don't swim in them.",
+          "verify": ["distanceKm", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Tikona",
+        "https://trekshitiz.com/fort/index.php?slug=tikona",
+        "https://treksandtrails.org/tours/trek-to-tikona-fort",
+        "https://www.trekhievers.com/tours/tikona"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "korigad",
+      "name": "Korigad",
+      "nameMr": "कोरीगड",
+      "subtitle": "Walled fort above Aamby Valley",
+      "wikiTitle": "Korigad",
+      "district": "Pune",
+      "elevationM": 923,
+      "lat": 18.6203,
+      "lon": 73.3861,
+      "season": ["monsoon", "winter", "summer"],
+      "features": ["fort", "steps", "gate", "caves", "temple", "cistern", "lake", "plateau"],
+      "note": "The wall still stands, so you can walk about 2 km around the top. The Korai Devi temple stands beside six cannons.",
+      "routes": [
+        {
+          "id": "peth-shahpur",
+          "name": "Peth Shahpur",
+          "baseVillage": "Peth Shahpur",
+          "baseLat": 18.6302,
+          "baseLon": 73.3835,
+          "baseElevationM": 730,
+          "ascentHours": [0.5, 1.5],
+          "difficulty": "easy",
+          "water": "seasonal",
+          "note": "A stepped path, slippery in rain. Drink from the cistern at the entrance, not from the ponds on the top.",
+          "verify": ["distanceKm", "ascentHours"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Korigad",
+        "https://trekshitiz.com/fort/index.php?slug=korigad",
+        "https://www.treksandtrails.org/tours/korigad-fort-trek"
+      ]
+    },
+    {
+      "id": "sinhagad",
+      "name": "Sinhagad",
+      "nameMr": "सिंहगड",
+      "subtitle": "Kondhana — the lion's fort",
+      "wikiTitle": "Sinhagad",
+      "district": "Pune",
+      "elevationM": 1312,
+      "lat": 18.3657,
+      "lon": 73.7553,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "gate", "memorial", "temple", "cistern", "plateau", "battlefield"],
+      "note": "Tanaji Malusare died here in the 1670 battle to retake the fort, then called Kondhana. His memorial stands on the top.",
+      "routes": [
+        {
+          "id": "atkarwadi",
+          "name": "Atkarwadi",
+          "baseVillage": "Atkarwadi",
+          "baseLat": 18.3802,
+          "baseLon": 73.7675,
+          "baseElevationM": 720,
+          "distanceKm": 2.7,
+          "ascentHours": [1.5, 2],
+          "difficulty": "easy",
+          "water": "seasonal",
+          "note": "Busy on weekends and slippery in rain. Stalls on the top sell bottled water.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        },
+        {
+          "id": "kalyan",
+          "name": "Kalyan Darwaja",
+          "baseVillage": "Kalyan",
+          "baseLat": 18.35,
+          "baseLon": 73.7648,
+          "baseElevationM": 910,
+          "ascentHours": [1.5, 1.5],
+          "difficulty": "easy",
+          "water": "seasonal",
+          "note": "A quieter route to Kalyan Darwaja, on the south side.",
+          "verify": ["distanceKm", "ascentHours", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Sinhagad",
+        "https://punetrekss.blogspot.com/2017/10/sinhgad-fort-kondhana-how-to-reach-to.html",
+        "https://maharashtratourism.gov.in/?p=8211",
+        "https://tripxl.com/blog/sinhgad-trekking/",
+        "https://www.komoot.com/highlight/5462895",
+        "https://www.oocities.org/trekforts/f_sinhgad.html"
+      ]
+    },
+    {
+      "id": "rajgad",
+      "name": "Rajgad",
+      "nameMr": "राजगड",
+      "subtitle": "First capital of the Maratha empire",
+      "wikiTitle": "Rajgad",
+      "district": "Pune",
+      "elevationM": 1376,
+      "lat": 18.246,
+      "lon": 73.6822,
+      "season": ["winter"],
+      "features": ["fort", "balekilla", "machi", "pinnacle", "caves", "cistern", "temple", "gate", "bastion", "rock-patch"],
+      "note": "Chhatrapati Shivaji Maharaj ruled from Rajgad for about 26 years, before Raigad. Its three machis and Balekilla are too much for one short visit.",
+      "routes": [
+        {
+          "id": "gunjavane",
+          "name": "Chor Darwaja (Gunjavane)",
+          "baseVillage": "Gunjavane",
+          "baseLat": 18.2539,
+          "baseLon": 73.7052,
+          "baseElevationM": 720,
+          "distanceKm": 4.5,
+          "ascentHours": [2.5, 3.5],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "The last climb to Chor Darwaja is steep. Rails help on the rock patch.",
+          "verify": ["difficulty", "water"]
+        },
+        {
+          "id": "pali",
+          "name": "Pali Darwaja",
+          "baseVillage": "Pali",
+          "baseLat": 18.258,
+          "baseLon": 73.663,
+          "baseElevationM": 720,
+          "distanceKm": 3.5,
+          "ascentHours": [2, 3],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "The oldest route, with steps near the top.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Rajgad_Fort",
+        "https://www.treksandtrails.org/tours/rajgad-fort-trek-from-pune",
+        "https://trawell.in/maharashtra/pune/rajgad-fort",
+        "https://www.oocities.org/trekforts/f_rajtor.html",
+        "https://trekupindia.com/documented-trek/rajgad-trek",
+        "https://www.holidify.com/places/pune/rajgad-trek-sightseeing-8283.html",
+        "https://indiahikes.com/rajgad-fort-trek"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "torna",
+      "name": "Torna",
+      "nameMr": "तोरणा",
+      "subtitle": "Prachandagad — the first fort taken",
+      "wikiTitle": "Torna_Fort",
+      "district": "Pune",
+      "elevationM": 1403,
+      "lat": 18.2761,
+      "lon": 73.6227,
+      "season": ["winter"],
+      "features": ["fort", "machi", "gate", "bastion", "steps", "rock-patch", "temple", "plateau", "forest"],
+      "note": "Torna is the highest fort in Pune district. An order bans overnight stays, so leave the fort by 5 pm.",
+      "routes": [
+        {
+          "id": "velhe",
+          "name": "Velhe",
+          "baseVillage": "Velhe",
+          "baseLat": 18.2978,
+          "baseLon": 73.6363,
+          "baseElevationM": 710,
+          "distanceKm": 3.4,
+          "ascentHours": [2.5, 3],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "Steep, slippery rock above the plateau. The rails on the rock-cut steps are old and weak.",
+          "verify": ["distanceKm", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Torna_Fort",
+        "https://www.treksandtrails.org/tours/torna-fort-trek",
+        "https://bikatadventures.com/Home/Blog/diy-guide-to-torna-fort-trek",
+        "https://www.oocities.org/trekforts/f_torna.html"
+      ]
+    },
+    {
+      "id": "raigad",
+      "name": "Raigad",
+      "nameMr": "रायगड",
+      "subtitle": "Capital after the 1674 coronation",
+      "wikiTitle": "Raigad Fort",
+      "district": "Raigad",
+      "elevationM": 820,
+      "lat": 18.2354,
+      "lon": 73.4455,
+      "season": ["winter"],
+      "features": ["fort", "steps", "gate", "temple", "memorial", "lake", "cliff", "bastion"],
+      "note": "Chhatrapati Shivaji Maharaj made Raigad his capital after his coronation in 1674. His samadhi, Takmak Tok cliff and Hirakani Buruj are on the fort.",
+      "routes": [
+        {
+          "id": "chitt-darwaja",
+          "name": "Chitt Darwaja steps",
+          "baseVillage": "Pachad",
+          "baseLat": 18.2366,
+          "baseLon": 73.4206,
+          "baseElevationM": 320,
+          "ascentHours": [1, 2],
+          "difficulty": "moderate",
+          "water": "seasonal",
+          "note": "About 1,700 steps, with a rail on one side. Shops sell water at the base and on the top. A ropeway also runs.",
+          "verify": ["distanceKm", "difficulty", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Raigad_Fort",
+        "https://www.treksandtrails.org/tours/raigad-fort-trek",
+        "https://trekkerpedia.com/2016/02/raigad-fort-ropeway-resort-trekking-traveling-guide",
+        "https://whistlingtrails.com/2015/02/trek-to-the-raigad-fort/"
+      ],
+      "verify": ["elevationM"]
+    },
+    {
+      "id": "rohida",
+      "name": "Rohida",
+      "nameMr": "रोहिडा",
+      "subtitle": "Windy fort above Bhor",
+      "wikiTitle": "Rohida fort",
+      "district": "Pune",
+      "elevationM": 1090,
+      "lat": 18.1022,
+      "lon": 73.8208,
+      "season": ["monsoon", "winter"],
+      "features": ["fort", "gate", "bastion", "cistern", "temple", "inscription", "plateau", "waterfall", "lake"],
+      "note": "An inscription on the third gate records a repair by the Adil Shah of Bijapur in 1656. The Bajarwadi village committee arranges stays at the Rohidamalla temple.",
+      "routes": [
+        {
+          "id": "bajarwadi",
+          "name": "Bajarwadi",
+          "baseVillage": "Bajarwadi",
+          "baseLat": 18.092,
+          "baseLon": 73.8252,
+          "baseElevationM": 760,
+          "ascentHours": [1, 1],
+          "difficulty": "easy",
+          "water": "none",
+          "note": "A wide trail with no shade, and strong wind on the ridge.",
+          "verify": ["distanceKm", "water"]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Rohida_fort",
+        "https://treksandtrails.org/tours/rohida-fort-trek",
+        "https://trekupindia.com/documented-trek/rohida-fort-trek"
+      ],
+      "verify": ["elevationM"]
+    }
+  ]
+}

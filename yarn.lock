@@ -1391,6 +1391,11 @@
   resolved "https://registry.yarnpkg.com/@rootnative/core/-/core-0.0.3.tgz#46274d996f17e10592980b7fa414c96625d20dfa"
   integrity sha512-z/yYyNIDD9GotUfACn7fRqvb/7PirMOY6gHP2CKGIskXHlKHElr7WGN5ZDIIc8R33fTWXt8VUhkdgGIiQI+kIg==
 
+"@rootnative/impulse@0.0.0-alpha.3":
+  version "0.0.0-alpha.3"
+  resolved "https://registry.yarnpkg.com/@rootnative/impulse/-/impulse-0.0.0-alpha.3.tgz#28dfc6713bdbdfae88e0798078142d52c67bb03d"
+  integrity sha512-CjhY4EPP3/CcbtnVCgbL46WpF7qSW4v7I1Hs8uFzjtR7ZjpJeXfD0IzW6LNYw4GxvTCgsVqzps6X37KMt8fcrQ==
+
 "@rootnative/inertia-svg@0.0.30":
   version "0.0.30"
   resolved "https://registry.yarnpkg.com/@rootnative/inertia-svg/-/inertia-svg-0.0.30.tgz#bf4f2c0385dfeb5f87c4b319c57c2696c9f5bf24"

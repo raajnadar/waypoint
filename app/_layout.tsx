@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { Platform, View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { FONTS } from '../src/theme/fonts'
 import { ThemeModeProvider } from '../src/theme/mode'
 import { TRANSITIONS } from '../src/theme/motion'
@@ -57,11 +58,15 @@ export default function RootLayout() {
     return <View style={{ flex: 1, backgroundColor: CONTOUR.light.paper }} />
   }
 
+  // The index map zooms with Impulse gestures. Without this root they never
+  // fire, and on web and in a release build nothing warns.
   return (
-    <ThemeModeProvider>
-      <MotionConfig transitions={TRANSITIONS}>
-        <ThemedStack />
-      </MotionConfig>
-    </ThemeModeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeModeProvider>
+        <MotionConfig transitions={TRANSITIONS}>
+          <ThemedStack />
+        </MotionConfig>
+      </ThemeModeProvider>
+    </GestureHandlerRootView>
   )
 }

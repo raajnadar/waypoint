@@ -60,10 +60,15 @@ export async function fetchImageAsDataUri(
  */
 const THUMB_WIDTH = 900
 
+/**
+ * The most intro extracts the API returns for one request. Past this it
+ * leaves the extract off the remaining pages and asks the client to continue.
+ */
+const MAX_EXTRACTS = 20
+
 interface ApiPage {
   title: string
   thumbnail?: { source: string; width: number; height: number }
-  coordinates?: { lat: number; lon: number }[]
   extract?: string
 }
 
@@ -144,15 +149,34 @@ export async function fetchPhotoUrls(
 }
 
 /**
- * Fetch Wikipedia facts for several trek pages in one request.
+ * Fetch Wikipedia facts for every trek page, in batches of `MAX_EXTRACTS`.
  *
- * Returns a map keyed by the requested wiki title. The API answers in
- * arbitrary order and rewrites titles it redirects, so results are matched
- * through the `redirects` / `normalized` tables rather than by position.
- *
- * Enrichment is decorative, so a failure resolves to an empty map.
+ * Returns a map keyed by the requested wiki title. Enrichment is decorative,
+ * so a failed batch leaves its pages out of the map.
  */
 export async function fetchEnrichment(
+  wikiTitles: string[],
+  signal?: AbortSignal,
+): Promise<Record<string, TrekEnrichment>> {
+  const batches = Array.from(
+    { length: Math.ceil(wikiTitles.length / MAX_EXTRACTS) },
+    (_, index) =>
+      wikiTitles.slice(index * MAX_EXTRACTS, (index + 1) * MAX_EXTRACTS),
+  )
+  const results = await Promise.all(
+    batches.map((batch) => fetchEnrichmentBatch(batch, signal)),
+  )
+  return Object.assign({}, ...results)
+}
+
+/**
+ * Wikipedia facts for up to `MAX_EXTRACTS` pages in one request.
+ *
+ * The API answers in arbitrary order and rewrites titles it redirects, so
+ * results are matched through the `redirects` / `normalized` tables rather
+ * than by position.
+ */
+async function fetchEnrichmentBatch(
   wikiTitles: string[],
   signal?: AbortSignal,
 ): Promise<Record<string, TrekEnrichment>> {
@@ -160,7 +184,7 @@ export async function fetchEnrichment(
 
   const params = new URLSearchParams({
     action: 'query',
-    prop: 'pageimages|coordinates|extracts',
+    prop: 'pageimages|extracts',
     titles: wikiTitles.join('|'),
     pithumbsize: String(THUMB_WIDTH),
     exintro: '1',
@@ -187,12 +211,11 @@ export async function fetchEnrichment(
     const pages = query?.pages ?? []
     const requestedFor = requestedTitles(query, wikiTitles)
 
-    // Together rather than in sequence: six in a row would make the last card
-    // wait on the five before it.
+    // Together rather than in sequence: in a row, the last card would wait on
+    // every card before it.
     const entries = await Promise.all(
       pages.map(async (page) => {
         const key = requestedFor.get(page.title) ?? page.title
-        const coordinates = page.coordinates?.[0]
         const source = page.thumbnail?.source
 
         const enrichment: TrekEnrichment = {
@@ -202,8 +225,6 @@ export async function fetchEnrichment(
             : undefined,
           imageWidth: page.thumbnail?.width,
           imageHeight: page.thumbnail?.height,
-          lat: coordinates?.lat,
-          lon: coordinates?.lon,
           extract: page.extract,
         }
 

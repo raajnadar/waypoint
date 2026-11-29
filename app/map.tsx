@@ -22,7 +22,7 @@ export function generateMetadata() {
   return pageMetadata({
     name: TITLE,
     description:
-      'Every trek route in the Sahyadri, plotted on the Survey of India 1:50,000 sheet index.',
+      'Every trek in the Sahyadri, plotted on the Survey of India 1:50,000 sheet index.',
     path: '/map',
   })
 }
@@ -65,11 +65,11 @@ export default function IndexMapScreen() {
         <Column gap="xs">
           <Typography variant="labelSmall" color={theme.colors.primary}>
             SURVEY OF INDIA · 1:50,000 SERIES · {plotted} OF {treks.length}{' '}
-            ROUTES PLOTTED
+            TREKS PLOTTED
           </Typography>
           <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
             Each cell is one sheet, 15′ of latitude by 15′ of longitude. Touch a
-            station to open its route.
+            station to open its trek.
           </Typography>
         </Column>
 
@@ -78,9 +78,8 @@ export default function IndexMapScreen() {
           // `via` stops the detail from growing its photo out of the gallery
           // plate hidden under this screen — see `app/trek/[id].tsx`.
           hrefFor={(trek) => `/trek/${trek.id}?via=map`}
+          footer={<SheetLegend />}
         />
-
-        <SheetLegend />
       </PageScroll>
     </Layout>
   )

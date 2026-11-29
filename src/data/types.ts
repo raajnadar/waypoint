@@ -1,33 +1,55 @@
 export type Difficulty = 'easy' | 'moderate' | 'hard'
 export type Season = 'monsoon' | 'winter' | 'summer'
 
+/**
+ * Drinking water after you leave the base village: all year, only part of
+ * the year, or none, so you carry all of it.
+ */
+export type Water = 'all-year' | 'seasonal' | 'none'
+
+/** One way up a trek, from its base village to the top. */
+export interface Route {
+  /** Unique within its trek. The detail URL carries it as `?route=`. */
+  id: string
+  name: string
+  baseVillage: string
+  baseLat: number
+  baseLon: number
+  /** From the Copernicus 90 m terrain model at the village, to 10 m. */
+  baseElevationM: number
+  /** One way. Absent when no source states it. */
+  distanceKm?: number
+  /** One way, as the range the sources give: `[min, max]`. */
+  ascentHours: [number, number]
+  difficulty: Difficulty
+  water: Water
+  note?: string
+  /** Fields with one source, sources that disagree, or no source. */
+  verify?: string[]
+}
+
 /** A trek as authored in treks.json. Editorial data we own. */
 export interface Trek {
   id: string
   name: string
+  /** The name in Marathi, in Devanagari. */
+  nameMr: string
   subtitle: string
   /** Wikipedia page title used to enrich this entry. */
   wikiTitle: string
-  /** Survey of India sheet number. */
-  sheet: string
   district: string
   elevationM: number
-  /**
-   * Summit position in decimal degrees, from the Wikipedia page. Optional
-   * because the hosted copy can lag the bundled one.
-   */
-  lat?: number
-  lon?: number
-  baseVillage: string
-  baseElevationM: number
-  distanceKm: number
-  ascentHours: number
-  difficulty: Difficulty
+  /** Summit position in decimal degrees. */
+  lat: number
+  lon: number
   season: Season[]
-  waterPoints: number
   features: string[]
   note: string
-  /** Field names still awaiting verification against a local source. */
+  /** The usual route first. Never empty. */
+  routes: Route[]
+  /** Where the route data comes from. */
+  sources: string[]
+  /** Fields with one source, sources that disagree, or no source. */
   verify?: string[]
 }
 
@@ -36,8 +58,6 @@ export interface TrekEnrichment {
   imageUrl?: string
   imageWidth?: number
   imageHeight?: number
-  lat?: number
-  lon?: number
   extract?: string
 }
 
@@ -46,22 +66,43 @@ export interface EnrichedTrek extends Trek {
   enrichment?: TrekEnrichment
 }
 
-/**
- * Where the summit sits. The authored position wins; the Wikipedia one fills
- * in for a record that has none.
- */
-export function position(trek: EnrichedTrek) {
-  const lat = trek.lat ?? trek.enrichment?.lat
-  const lon = trek.lon ?? trek.enrichment?.lon
-  return lat !== undefined && lon !== undefined ? { lat, lon } : undefined
+/** Where the summit sits. */
+export function position(trek: Trek) {
+  return { lat: trek.lat, lon: trek.lon }
+}
+
+/** The route with this id, or the usual route when no route matches. */
+export function routeById(trek: Trek, id: string | undefined) {
+  return trek.routes.find((route) => route.id === id) ?? trek.routes[0]
 }
 
 /** Total climb from the base village to the summit, in metres. */
-export function elevationGain(trek: Trek) {
-  return trek.elevationM - trek.baseElevationM
+export function elevationGain(trek: Trek, route: Route) {
+  return trek.elevationM - route.baseElevationM
 }
 
-/** Average gradient of the ascent, as a percentage. */
-export function gradient(trek: Trek) {
-  return (elevationGain(trek) / (trek.distanceKm * 1000)) * 100
+/**
+ * Average gradient of the ascent, as a percentage. Undefined when no source
+ * gives the distance.
+ */
+export function gradient(trek: Trek, route: Route) {
+  if (route.distanceKm === undefined) return undefined
+  return (elevationGain(trek, route) / (route.distanceKm * 1000)) * 100
+}
+
+/** An ascent range as text: `45 min`, `2–3 h`, `45 min–1.5 h`. */
+export function formatHours([min, max]: [number, number]) {
+  const part = (hours: number) =>
+    hours < 1 ? `${Math.round(hours * 60)} min` : `${hours} h`
+
+  if (min === max) return part(max)
+  if (max < 1) return `${Math.round(min * 60)}–${Math.round(max * 60)} min`
+  if (min < 1) return `${part(min)}–${part(max)}`
+  return `${min}–${max} h`
+}
+
+export const WATER_LABEL: Record<Water, string> = {
+  'all-year': 'all year',
+  seasonal: 'seasonal',
+  none: 'none',
 }

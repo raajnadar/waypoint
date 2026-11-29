@@ -18,12 +18,17 @@ import {
   filterFromParams,
   filterToParams,
   NO_FILTER,
+  routeForFilter,
   type FilterParams,
   type TrekFilter,
 } from '../src/components/FilterBar'
 import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
-import { SheetIndex, SheetLegend } from '../src/components/SheetIndex'
+import {
+  degreeSheets,
+  SheetIndex,
+  SheetLegend,
+} from '../src/components/SheetIndex'
 import {
   isHiddenMeasure,
   MAIN_COLUMN,
@@ -81,7 +86,7 @@ function gridColumns(width: number) {
 export function generateMetadata() {
   return pageMetadata({
     name: TITLE,
-    description: `${BUNDLED_TREKS.length} trek routes in the Sahyadri range of Maharashtra. Filter them by grade and season.`,
+    description: `${BUNDLED_TREKS.length} treks in the Sahyadri range of Maharashtra. Filter them by grade and season.`,
     path: '/',
   })
 }
@@ -97,7 +102,7 @@ export function generateMetadata() {
  * A plain scroller, not `Motion.FlatList`. `Presence` cannot share a list with
  * virtualisation: an exiting card must stay mounted until its exit finishes,
  * while a virtualising list unmounts rows on its own schedule. The dataset is
- * six treks and does not grow.
+ * a few dozen treks, few enough to mount at once.
  *
  * The plates wrap into as many columns as their width allows. From `expanded`
  * up, the index map sits beside them, and a plate and its station light each
@@ -164,6 +169,7 @@ export default function GalleryScreen() {
   )
 
   const visible = useMemo(() => applyFilter(treks, filter), [treks, filter])
+  const sheets = useMemo(() => degreeSheets(treks).join(', '), [treks])
 
   // The cascade belongs to the first deal only. A plate that a filter brings
   // back arrives at once, or the last one waits 350ms behind the others.
@@ -221,8 +227,8 @@ export default function GalleryScreen() {
             <Column gap="lg">
               <Typography variant="labelSmall" color={theme.colors.primary}>
                 {loading
-                  ? 'SURVEY OF INDIA · SHEET 47 E · FETCHING PLATES…'
-                  : `SURVEY OF INDIA · SHEET 47 E · ${visible.length} OF ${treks.length} ROUTES SHOWN`}
+                  ? `SURVEY OF INDIA · SHEETS ${sheets} · FETCHING PLATES…`
+                  : `SURVEY OF INDIA · SHEETS ${sheets} · ${visible.length} OF ${treks.length} TREKS SHOWN`}
               </Typography>
 
               <FilterBar filter={filter} onChange={handleFilter} />
@@ -246,24 +252,37 @@ export default function GalleryScreen() {
               style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
             >
               <Presence>
-                {visible.map((trek, index) => (
-                  <Stagger
-                    key={trek.id}
-                    interval={0}
-                    delay={dealt ? 0 : Math.min(index, 6) * 60}
-                  >
-                    <TrekCard
-                      trek={trek}
-                      loading={loading}
-                      href={`/trek/${trek.id}`}
-                      width={plateWidth}
-                      animateLayout={focused && gridReady}
-                      onExitEnd={plateLeft}
-                      lit={trek.id === litId}
-                      onHover={(hovered) => setLitId(hovered ? trek.id : null)}
-                    />
-                  </Stagger>
-                ))}
+                {visible.map((trek, index) => {
+                  // A grade filter can pick a route other than the usual
+                  // one. The link carries it, so the detail opens on it.
+                  const route = routeForFilter(trek, filter)
+                  const href =
+                    route === trek.routes[0]
+                      ? `/trek/${trek.id}`
+                      : `/trek/${trek.id}?route=${route.id}`
+
+                  return (
+                    <Stagger
+                      key={trek.id}
+                      interval={0}
+                      delay={dealt ? 0 : Math.min(index, 6) * 60}
+                    >
+                      <TrekCard
+                        trek={trek}
+                        route={route}
+                        loading={loading}
+                        href={href}
+                        width={plateWidth}
+                        animateLayout={focused && gridReady}
+                        onExitEnd={plateLeft}
+                        lit={trek.id === litId}
+                        onHover={(hovered) =>
+                          setLitId(hovered ? trek.id : null)
+                        }
+                      />
+                    </Stagger>
+                  )
+                })}
               </Presence>
             </View>
 
@@ -272,7 +291,7 @@ export default function GalleryScreen() {
                 variant="bodyMedium"
                 color={theme.colors.onSurfaceVariant}
               >
-                No surveyed route matches this legend.
+                No surveyed trek matches this legend.
               </Typography>
             ) : null}
           </View>
@@ -326,8 +345,8 @@ function MapPanel({ treks, litId, onLight, top, maxHeight }: MapPanelProps) {
         maxHeight={maxHeight}
         litId={litId}
         onLight={onLight}
+        footer={<SheetLegend />}
       />
-      <SheetLegend />
     </View>
   )
 }

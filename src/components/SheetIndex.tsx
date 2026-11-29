@@ -1,11 +1,39 @@
-import { Row, Typography } from '@rootnative/components'
+import { IconButton, Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
-import { Motion, Stagger } from '@rootnative/inertia'
+import {
+  GestureDetector,
+  useDoubleTap,
+  useGestures,
+  usePan,
+  usePinch,
+  type PanEvent,
+  type PinchEvent,
+} from '@rootnative/impulse'
+import {
+  Motion,
+  Stagger,
+  useAnimator,
+  useMotionValue,
+  type SharedValue,
+} from '@rootnative/inertia'
 import { MotionLine } from '@rootnative/inertia-svg'
+import { Animated, useAnimatedStyle } from '@rootnative/inertia/reanimated'
 import type { Href } from 'expo-router'
-import { useState } from 'react'
-import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
-import Svg, { Circle, G, Polygon, Rect } from 'react-native-svg'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react'
+import {
+  Platform,
+  View,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from 'react-native'
+import Svg, { Circle, G, Line, Polygon, Rect } from 'react-native-svg'
 import { position, type EnrichedTrek } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { FACE } from '../theme/fonts'
@@ -16,13 +44,17 @@ import { LinkPressable } from './LinkPressable'
 import { isHiddenMeasure } from './sheetLayout'
 
 /**
- * The index to sheets: every route plotted on the graticule of the Survey of
+ * The index to sheets: every trek plotted on the graticule of the Survey of
  * India 1:50,000 series, one cell per sheet.
  *
  * The frame draws itself line by line on `ink`, and the stations settle onto it
  * on `plate` once the pen is done, north to south. A station is a real control,
  * so it is a `Motion.Pressable` laid over the SVG rather than an SVG shape: it
  * gets a 44pt target, a role and a label on every platform.
+ *
+ * The reader can zoom in on a crowded cluster: a pinch or a double tap on a
+ * touch screen, a trackpad pinch on the web, or the buttons under the frame.
+ * Names keep their size, so a deeper zoom has room for more of them.
  */
 
 /** One 1:50,000 sheet covers 15′ of latitude by 15′ of longitude. */
@@ -84,12 +116,44 @@ const STACK_CLEAR = SYMBOL / 2 + 2
 /**
  * How much each overlap counts against a place for a name, for each point of
  * overlap. A spill past the map edge counts 1: it only crowds the margin.
- * Covering another name or a symbol hides data, so it counts more. A sheet
- * number counts less: a name's ground hides it cleanly, and the reader loses
- * only a corner label.
+ * Covering another name, a symbol or a degree figure hides data, so it counts
+ * more. A sheet number counts less: a name's ground hides it cleanly, and the
+ * reader loses only a corner label.
  */
 const COVER_WEIGHT = 3
 const CELL_LABEL_WEIGHT = 0.25
+
+/**
+ * A trek at least this many degrees from its nearest neighbour, north to
+ * south or east to west, sits off the frame. A mark at the edge points to it,
+ * as a survey sheet points to a place past its neatline. Without this, one far
+ * trek stretches the frame by rows of empty sheets and shrinks the rest.
+ */
+const OFF_SHEET_GAP = 0.5
+
+/** How far inside the frame edge an off-sheet mark sits, in points. */
+const EDGE_INSET = SYMBOL / 2 + 2
+
+/** The deepest zoom, as a multiple of the whole sheet. */
+const MAX_ZOOM = 4
+
+/** How much one button press or one double tap zooms in or out. */
+const ZOOM_STEP = 2
+
+/** How much a trackpad pinch zooms for each pixel of wheel travel. */
+const WHEEL_RATE = 0.01
+
+/** How long a trackpad pinch rests before the names move, in ms. */
+const WHEEL_SETTLE = 150
+
+/** Room above and below the latitude figures, so the end ones show in full. */
+const FIGURE_PAD = 8
+
+/** Half the height of a degree figure, so it centres on its line. */
+const FIGURE_HALF_HEIGHT = 7
+
+/** Half the width of a longitude figure, which centres on its meridian. */
+const LONGITUDE_HALF = 30
 
 /**
  * How opaque the frame and the station names sit over the sheet. Denser than
@@ -123,6 +187,58 @@ function sheetBounds(points: { lat: number; lon: number }[]): Bounds | null {
   }
 }
 
+/**
+ * The lowest and highest value of the largest group, where a gap of
+ * `OFF_SHEET_GAP` or more splits two groups.
+ */
+function mainRange(values: number[]): [number, number] {
+  const sorted = [...values].sort((a, b) => a - b)
+  let best = { start: 0, end: 0 }
+  let start = 0
+  for (let index = 1; index <= sorted.length; index++) {
+    const split =
+      index === sorted.length ||
+      sorted[index] - sorted[index - 1] >= OFF_SHEET_GAP
+    if (!split) continue
+    if (index - start > best.end - best.start) best = { start, end: index }
+    start = index
+  }
+  return [sorted[best.start], sorted[best.end - 1]]
+}
+
+function clamp(value: number, low: number, high: number) {
+  return Math.min(Math.max(value, low), high)
+}
+
+/**
+ * The nearest offset of the zoomed sheet that still fills the frame. `size` is
+ * the width or the height of the frame, and the sheet is `size * zoom` long.
+ */
+function clampOffset(offset: number, size: number, zoom: number) {
+  'worklet'
+  return Math.min(0, Math.max(size - size * zoom, offset))
+}
+
+/** The frame and the map inside it, fitted to the width and to `maxHeight`. */
+function frameSize(bounds: Bounds, available: number, maxHeight?: number) {
+  const { north, south, west, east } = bounds
+  // A degree of longitude is shorter than a degree of latitude away from the
+  // equator, so the frame is taller than the plain ratio of the two spans.
+  const middle = (((north + south) / 2) * Math.PI) / 180
+  const aspect = (north - south) / ((east - west) * Math.cos(middle))
+  const fitHeight =
+    maxHeight === undefined
+      ? Infinity
+      : (maxHeight - GUTTER_TOP) / aspect + GUTTER_LEFT + GUTTER_RIGHT
+  const frameWidth = Math.min(
+    available,
+    MAX_FRAME_WIDTH,
+    Math.max(fitHeight, MIN_FRAME_WIDTH),
+  )
+  const mapWidth = frameWidth - GUTTER_LEFT - GUTTER_RIGHT
+  return { frameWidth, mapWidth, mapHeight: mapWidth * aspect }
+}
+
 /** Every sheet edge from `from` to `to`, both ends included. */
 function edges(from: number, to: number) {
   const count = Math.round(Math.abs(to - from) / CELL)
@@ -143,6 +259,29 @@ export function sheetNumber(lat: number, lon: number) {
   const column = Math.floor((lon - Math.floor(lon)) / CELL)
   const row = 3 - Math.floor((lat - Math.floor(lat)) / CELL)
   return `${letter}/${column * 4 + row + 1}`
+}
+
+/**
+ * The number of the 4° sheet that holds a point, such as `47`. The series
+ * counts nine 4° sheets down each 4° column of longitude, so this holds only
+ * from 72° E to 80° E, which covers the Sahyadri.
+ */
+function degreeSheetNumber(lat: number, lon: number) {
+  return 51 + 9 * (Math.floor(lon / 4) - 18) - Math.floor(lat / 4)
+}
+
+/** The full number of the sheet that holds a point, as `47 E/10`. */
+export function sheetName(lat: number, lon: number) {
+  return `${degreeSheetNumber(lat, lon)} ${sheetNumber(lat, lon)}`
+}
+
+/** The 1° sheets that hold these points, as `47 E`, in number order. */
+export function degreeSheets(points: { lat: number; lon: number }[]) {
+  const names = points.map(
+    ({ lat, lon }) =>
+      `${degreeSheetNumber(lat, lon)} ${sheetNumber(lat, lon)[0]}`,
+  )
+  return [...new Set(names)].sort()
 }
 
 interface Size {
@@ -168,6 +307,19 @@ interface PlottedStation {
   px: number
   py: number
   size: Size
+  /** The higher station keeps its name when two names collide. */
+  elevation: number
+}
+
+/** Something a name should not cover, and how much covering it costs. */
+interface Obstacle {
+  box: Box
+  weight: number
+}
+
+interface PlacedLabel extends LabelPlacement {
+  /** True when every place covers a name or a symbol. */
+  hidden: boolean
 }
 
 function overlap(a: Box, b: Box) {
@@ -220,12 +372,16 @@ const MAX_LABEL_PASSES = 8
  *
  * A station in the east third of the map tries the west side first, because
  * a name to its east runs off the frame.
+ *
+ * Last, the highest station first, each name takes the cheapest place that
+ * covers no name or symbol and stays on the map. A name with no such place is
+ * hidden. Two names on top of each other read as neither.
  */
 function placeLabels(
   stations: PlottedStation[],
   map: Size,
-  cellLabels: Box[],
-): Map<string, LabelPlacement> {
+  obstacles: Obstacle[],
+): Map<string, PlacedLabel> {
   const symbols = stations.map((station) => ({
     x: station.px - SYMBOL / 2 - 2,
     y: station.py - SYMBOL / 2 - 2,
@@ -247,8 +403,8 @@ function placeLabels(
         symbols.forEach((symbol, other) => {
           if (other !== index) cost += overlap(box, symbol) * COVER_WEIGHT
         })
-        for (const cell of cellLabels) {
-          cost += overlap(box, cell) * CELL_LABEL_WEIGHT
+        for (const obstacle of obstacles) {
+          cost += overlap(box, obstacle.box) * obstacle.weight
         }
         // Breaks a tie in list order, and never outweighs a real overlap.
         cost += rank * 0.01
@@ -289,20 +445,53 @@ function placeLabels(
     if (!moved) break
   }
 
-  return new Map(
-    stations.map((station, index) => [
-      station.key,
-      options[index][chosen[index]].placement,
-    ]),
+  const hard = obstacles.filter((obstacle) => obstacle.weight >= COVER_WEIGHT)
+  const inRoom = (box: Box) => overlap(box, frame) === box.width * box.height
+
+  const shown: Box[] = []
+  const placed = new Map<string, PlacedLabel>()
+  const byHeight = [...stations.keys()].sort(
+    (a, b) => stations[b].elevation - stations[a].elevation,
   )
+  for (const index of byHeight) {
+    const isFree = (box: Box) =>
+      inRoom(box) &&
+      !shown.some((other) => overlap(box, other) > 0) &&
+      !symbols.some(
+        (symbol, other) => other !== index && overlap(box, symbol) > 0,
+      ) &&
+      !hard.some((obstacle) => overlap(box, obstacle.box) > 0)
+
+    const settled = options[index][chosen[index]]
+    const free = [
+      settled,
+      ...[...options[index]].sort((a, b) => a.cost - b.cost),
+    ].find((option) => isFree(option.box))
+
+    if (free) shown.push(free.box)
+    placed.set(stations[index].key, {
+      ...(free ?? settled).placement,
+      hidden: !free,
+    })
+  }
+
+  return placed
 }
 
 /**
  * The size of a name before it is measured. The static export can't measure
  * text, so its first render places the names from this.
  */
-function estimateLabel(trek: EnrichedTrek): Size {
-  return { width: trek.name.length * 8 + 8, height: 36 }
+function estimateLabel(trek: EnrichedTrek, detail?: string): Size {
+  const figures = Math.max(spotHeight(trek).length, detail?.length ?? 0) * 7
+  return {
+    width: Math.max(trek.name.length * 8, figures) + 8,
+    height: detail ? 52 : 36,
+  }
+}
+
+function spotHeight(trek: EnrichedTrek) {
+  return `${trek.elevationM} M`
 }
 
 /** `73.25` as `73°15′`. */
@@ -314,17 +503,19 @@ function degrees(value: number) {
 
 interface SheetIndexProps {
   treks: EnrichedTrek[]
-  /** The route a station opens, as a link, so web can open it in a new tab. */
+  /** The trek a station opens, as a link, so web can open it in a new tab. */
   hrefFor: (trek: EnrichedTrek) => Href
   /**
    * The tallest the frame may get, in points. The area is tall and narrow, so
    * a side panel that must stay in the window caps the frame by height.
    */
   maxHeight?: number
-  /** The id of the route to mark, such as the plate under the pointer. */
+  /** The id of the trek to mark, such as the plate under the pointer. */
   litId?: string | null
-  /** Called with a route id when the pointer enters a station, null on leave. */
+  /** Called with a trek id when the pointer enters a station, null on leave. */
   onLight?: (id: string | null) => void
+  /** Shown under the frame, beside the zoom buttons. The legend goes here. */
+  footer?: ReactNode
 }
 
 export function SheetIndex({
@@ -333,11 +524,99 @@ export function SheetIndex({
   maxHeight,
   litId = null,
   onLight,
+  footer,
 }: SheetIndexProps) {
   const theme = useTheme()
   const contour = useContour()
+  const animate = useAnimator()
   const [available, setAvailable] = useState(0)
   const [labelSizes, setLabelSizes] = useState<Record<string, Size>>({})
+  // A hidden name shows while its station is lit. A screen with no plates
+  // passes no `litId`, so the pointer on the station lights it here.
+  const [hoverId, setHoverId] = useState<string | null>(null)
+  const shownId = litId ?? hoverId
+
+  // The live zoom and pan run on the UI thread. `layoutZoom` is the zoom the
+  // names and the graticule were laid out for, and it follows the live zoom
+  // each time a gesture or a button settles.
+  const [layoutZoom, setLayoutZoom] = useState(1)
+  const panX = useMotionValue(0)
+  const panY = useMotionValue(0)
+  const viewport = useMotionValue({ width: 0, height: 0 })
+  const lastZoom = useMotionValue(1)
+  const viewportRef = useRef<ComponentRef<typeof View>>(null)
+
+  const handlePinchBegin = useCallback(
+    (event: PinchEvent) => {
+      'worklet'
+      lastZoom.value = event.scale
+    },
+    [lastZoom],
+  )
+  // Holds the point between the fingers still while the sheet grows.
+  const handlePinchUpdate = useCallback(
+    (event: PinchEvent) => {
+      'worklet'
+      const ratio = event.scale / lastZoom.value
+      lastZoom.value = event.scale
+      const { x, y } = event.focal
+      const { width, height } = viewport.value
+      panX.value = clampOffset(x - (x - panX.value) * ratio, width, event.scale)
+      panY.value = clampOffset(
+        y - (y - panY.value) * ratio,
+        height,
+        event.scale,
+      )
+    },
+    [lastZoom, panX, panY, viewport],
+  )
+  const pinch = usePinch({
+    min: 1,
+    max: MAX_ZOOM,
+    onBegin: handlePinchBegin,
+    onUpdate: handlePinchUpdate,
+    onPinchEnd: (event) => setLayoutZoom(event.scale),
+  })
+  const zoom = pinch.scale
+
+  const handlePanUpdate = useCallback(
+    (event: PanEvent) => {
+      'worklet'
+      const { width, height } = viewport.value
+      panX.value = clampOffset(panX.value + event.change.x, width, zoom.value)
+      panY.value = clampOffset(panY.value + event.change.y, height, zoom.value)
+    },
+    [panX, panY, viewport, zoom],
+  )
+  // Off at the whole sheet, so one finger on the map still scrolls the page.
+  const pan = usePan({ enabled: layoutZoom > 1, onUpdate: handlePanUpdate })
+  const doubleTap = useDoubleTap({
+    maxDelay: 300,
+    onDoubleTap: (event) =>
+      zoomAbout(
+        event.x,
+        event.y,
+        zoom.value < MAX_ZOOM ? zoom.value * ZOOM_STEP : 1,
+      ),
+  })
+  const moves = useGestures([pinch, pan], { mode: 'simultaneous' })
+  const gestures = useGestures([doubleTap, moves], { mode: 'exclusive' })
+
+  /** Zoom to `target` about a point of the frame, on the `fold` token. */
+  function zoomAbout(x: number, y: number, target: number) {
+    const next = clamp(target, 1, MAX_ZOOM)
+    const ratio = next / zoom.value
+    const { width, height } = viewport.value
+    animate(zoom, next, 'fold')
+    animate(panX, clampOffset(x - (x - panX.value) * ratio, width, next), 'fold')
+    animate(panY, clampOffset(y - (y - panY.value) * ratio, height, next), 'fold')
+    setLayoutZoom(next)
+  }
+
+  function handleLight(id: string | null) {
+    setHoverId(id)
+    onLight?.(id)
+  }
 
   function handleLayout(event: LayoutChangeEvent) {
     if (isHiddenMeasure(event)) return
@@ -360,33 +639,70 @@ export function SheetIndex({
     )
   }
 
-  const plotted = treks.flatMap((trek) => {
-    const at = position(trek)
-    return at ? [{ trek, ...at }] : []
-  })
-  const bounds = sheetBounds(plotted)
+  const plotted = treks.map((trek) => ({ trek, ...position(trek) }))
+  const [latLow, latHigh] = mainRange(plotted.map((point) => point.lat))
+  const [lonLow, lonHigh] = mainRange(plotted.map((point) => point.lon))
+  const onSheet = ({ lat, lon }: { lat: number; lon: number }) =>
+    lat >= latLow && lat <= latHigh && lon >= lonLow && lon <= lonHigh
+  const bounds = sheetBounds(plotted.filter(onSheet))
+  const frame =
+    bounds && available > 0 ? frameSize(bounds, available, maxHeight) : null
 
-  if (!bounds || available <= 0) {
+  // A new frame size keeps the zoom, so the pan must still fill the frame.
+  const mapWidth = frame?.mapWidth ?? 0
+  const mapHeight = frame?.mapHeight ?? 0
+  useEffect(() => {
+    viewport.value = { width: mapWidth, height: mapHeight }
+    panX.value = clampOffset(panX.value, mapWidth, zoom.value)
+    panY.value = clampOffset(panY.value, mapHeight, zoom.value)
+  }, [viewport, panX, panY, zoom, mapWidth, mapHeight])
+
+  // A trackpad pinch arrives as a wheel event with `ctrlKey`, which the
+  // gesture handler never sees. A plain wheel still scrolls the page.
+  const ready = frame !== null
+  useEffect(() => {
+    const node = viewportRef.current as unknown as HTMLElement | null
+    if (Platform.OS !== 'web' || !ready || !node?.addEventListener) return
+    const element = node
+    let settle: ReturnType<typeof setTimeout> | undefined
+
+    function handleWheel(event: WheelEvent) {
+      if (!event.ctrlKey) return
+      event.preventDefault()
+      const box = element.getBoundingClientRect()
+      const x = event.clientX - box.left
+      const y = event.clientY - box.top
+      const next = clamp(
+        zoom.value * Math.exp(-event.deltaY * WHEEL_RATE),
+        1,
+        MAX_ZOOM,
+      )
+      const ratio = next / zoom.value
+      zoom.value = next
+      panX.value = clampOffset(x - (x - panX.value) * ratio, box.width, next)
+      panY.value = clampOffset(y - (y - panY.value) * ratio, box.height, next)
+      clearTimeout(settle)
+      settle = setTimeout(() => setLayoutZoom(zoom.value), WHEEL_SETTLE)
+    }
+
+    element.addEventListener('wheel', handleWheel, { passive: false })
+    return () => {
+      element.removeEventListener('wheel', handleWheel)
+      clearTimeout(settle)
+    }
+  }, [ready, zoom, panX, panY])
+
+  if (!bounds || !frame) {
     return <View style={{ width: '100%' }} onLayout={handleLayout} />
   }
 
   const { north, south, west, east } = bounds
-  // A degree of longitude is shorter than a degree of latitude away from the
-  // equator, so the frame is taller than the plain ratio of the two spans.
-  const middle = (((north + south) / 2) * Math.PI) / 180
-  const aspect = (north - south) / ((east - west) * Math.cos(middle))
-  const fitHeight =
-    maxHeight === undefined
-      ? Infinity
-      : (maxHeight - GUTTER_TOP) / aspect + GUTTER_LEFT + GUTTER_RIGHT
-  const frameWidth = Math.min(
-    available,
-    MAX_FRAME_WIDTH,
-    Math.max(fitHeight, MIN_FRAME_WIDTH),
-  )
-  const mapWidth = frameWidth - GUTTER_LEFT - GUTTER_RIGHT
-  const mapHeight = mapWidth * aspect
+  const { frameWidth } = frame
+  const sheetWidth = mapWidth * layoutZoom
+  const sheetHeight = mapHeight * layoutZoom
 
+  // Positions on the whole sheet, at zoom 1. The UI thread multiplies them by
+  // the live zoom.
   const x = (lon: number) => ((lon - west) / (east - west)) * mapWidth
   const y = (lat: number) => ((north - lat) / (north - south)) * mapHeight
 
@@ -400,18 +716,18 @@ export function SheetIndex({
   const lines = [
     ...meridians.map((lon) => ({
       key: `m${lon}`,
-      x1: x(lon),
+      x1: x(lon) * layoutZoom,
       y1: 0,
-      x2: x(lon),
-      y2: mapHeight,
+      x2: x(lon) * layoutZoom,
+      y2: sheetHeight,
       major: major(lon, [west, east]),
     })),
     ...parallels.map((lat) => ({
       key: `p${lat}`,
       x1: 0,
-      y1: y(lat),
-      x2: mapWidth,
-      y2: y(lat),
+      y1: y(lat) * layoutZoom,
+      x2: sheetWidth,
+      y2: y(lat) * layoutZoom,
       major: major(lat, [north, south]),
     })),
   ]
@@ -420,20 +736,48 @@ export function SheetIndex({
   const cells = meridians.slice(0, -1).flatMap((lon) =>
     parallels.slice(0, -1).map((lat) => ({
       key: `${lat}:${lon}`,
-      left: x(lon),
-      top: y(lat),
+      left: x(lon) * layoutZoom,
+      top: y(lat) * layoutZoom,
       number: sheetNumber(lat - CELL / 2, lon + CELL / 2),
     })),
   )
 
   const stations = plotted
-    .map((point) => ({
-      ...point,
-      key: point.trek.id,
-      px: x(point.lon),
-      py: y(point.lat),
-      size: labelSizes[labelKey(point.trek)] ?? estimateLabel(point.trek),
-    }))
+    .map((point) => {
+      const trueX = x(point.lon)
+      const trueY = y(point.lat)
+      if (onSheet(point)) {
+        return {
+          ...point,
+          key: point.trek.id,
+          px: trueX,
+          py: trueY,
+          elevation: point.trek.elevationM,
+          offSheet: undefined,
+          size:
+            labelSizes[labelKey(point.trek)] ?? estimateLabel(point.trek),
+        }
+      }
+
+      const px = clamp(trueX, EDGE_INSET, mapWidth - EDGE_INSET)
+      const py = clamp(trueY, EDGE_INSET, mapHeight - EDGE_INSET)
+      const offSheet = {
+        angle: (Math.atan2(trueY - py, trueX - px) * 180) / Math.PI,
+        direction: compass(trueX - px, trueY - py),
+        sheet: sheetName(point.lat, point.lon),
+      }
+      return {
+        ...point,
+        key: point.trek.id,
+        px,
+        py,
+        elevation: point.trek.elevationM,
+        offSheet,
+        size:
+          labelSizes[labelKey(point.trek, offSheet.sheet)] ??
+          estimateLabel(point.trek, offSheet.sheet),
+      }
+    })
     .sort((a, b) => b.lat - a.lat)
 
   // The mono figures run about 7pt to a character.
@@ -443,18 +787,24 @@ export function SheetIndex({
     width: cell.number.length * 7,
     height: 14,
   }))
+  // Names are placed on the sheet at the layout zoom. They keep their size,
+  // so a deeper zoom has room for more of them.
   const placements = placeLabels(
-    stations,
-    { width: mapWidth, height: mapHeight },
-    cellLabels,
+    stations.map((station) => ({
+      ...station,
+      px: station.px * layoutZoom,
+      py: station.py * layoutZoom,
+    })),
+    { width: sheetWidth, height: sheetHeight },
+    cellLabels.map((box) => ({ box, weight: CELL_LABEL_WEIGHT })),
   )
   const unmeasured = stations.filter(
-    (station) => !labelSizes[labelKey(station.trek)],
+    (station) => !labelSizes[labelKey(station.trek, station.offSheet?.sheet)],
   )
 
   return (
     <View
-      style={{ width: '100%', alignItems: 'center' }}
+      style={{ width: '100%', alignItems: 'center', gap: 8 }}
       onLayout={handleLayout}
     >
       <View
@@ -462,170 +812,419 @@ export function SheetIndex({
         accessibilityLabel={`Index to sheets, ${degrees(south)} to ${degrees(north)} north, ${degrees(west)} to ${degrees(east)} east`}
       >
         <View
-          style={{
-            position: 'absolute',
-            left: GUTTER_LEFT,
-            top: GUTTER_TOP,
-            width: mapWidth,
-            height: mapHeight,
-            backgroundColor: withAlpha(theme.colors.surface, INDEX_ALPHA),
-          }}
+          style={[LATITUDE_GUTTER, { height: mapHeight + 2 * FIGURE_PAD }]}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <Svg width={mapWidth} height={mapHeight}>
-            {lines.map((line, index) => {
-              const length = Math.ceil(
-                Math.hypot(line.x2 - line.x1, line.y2 - line.y1),
-              )
-              const paint = lampStroke(
-                line.major ? contour.ink : contour.grid,
-              )
-
-              return (
-                <G
-                  // Not keyed by size: a new line draws itself again, and the
-                  // frame follows the window height beside the plates.
-                  key={line.key}
-                  {...paint.group}
-                >
-                  <MotionLine
-                    x1={line.x1}
-                    y1={line.y1}
-                    x2={line.x2}
-                    y2={line.y2}
-                    {...paint.shape}
-                    strokeWidth={line.major ? 1.4 : 0.8}
-                    strokeDasharray={[length]}
-                    strokeDashoffset={length}
-                    animate={{
-                      x1: line.x1,
-                      y1: line.y1,
-                      x2: line.x2,
-                      y2: line.y2,
-                      strokeDasharray: [length],
-                      strokeDashoffset: 0,
-                      ...paint.shape,
-                    }}
-                    transition={{
-                      ...SNAP_GEOMETRY,
-                      strokeDashoffset: withDelay(ink, index * LINE_INTERVAL),
-                      stroke: 'lamp',
-                    }}
-                  />
-                </G>
-              )
-            })}
-          </Svg>
-
-          <Motion.View
-            style={{ position: 'absolute', inset: 0 }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ type: 'timing', duration: 400, delay: drawn }}
-          >
-            {cells.map((cell) => (
+          {parallels.map((lat) => (
+            <Figure key={lat} axis="y" at={y(lat)} zoom={zoom} offset={panY}>
               <Typography
-                key={cell.key}
                 variant="labelSmall"
                 color={theme.colors.onSurfaceVariant}
-                style={{
-                  position: 'absolute',
-                  left: cell.left + 4,
-                  top: cell.top + 3,
-                }}
+                style={{ textAlign: 'right' }}
               >
-                {cell.number}
+                {degrees(lat)}
               </Typography>
-            ))}
-          </Motion.View>
+            </Figure>
+          ))}
         </View>
 
         <View
-          style={{ position: 'absolute', inset: 0 }}
+          style={[LONGITUDE_GUTTER, { width: mapWidth + 2 * LONGITUDE_HALF }]}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
           {meridians.map((lon) => (
-            <Typography
-              key={lon}
-              variant="labelSmall"
-              color={theme.colors.onSurfaceVariant}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: GUTTER_LEFT + x(lon) - 30,
-                width: 60,
-                textAlign: 'center',
-              }}
-            >
-              {degrees(lon)}
-            </Typography>
-          ))}
-          {parallels.map((lat) => (
-            <Typography
-              key={lat}
-              variant="labelSmall"
-              color={theme.colors.onSurfaceVariant}
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: GUTTER_TOP + y(lat) - 7,
-                width: GUTTER_LEFT - 6,
-                textAlign: 'right',
-              }}
-            >
-              {degrees(lat)}
-            </Typography>
+            <Figure key={lon} axis="x" at={x(lon)} zoom={zoom} offset={panX}>
+              <Typography
+                variant="labelSmall"
+                color={theme.colors.onSurfaceVariant}
+                style={{ textAlign: 'center' }}
+              >
+                {degrees(lon)}
+              </Typography>
+            </Figure>
           ))}
         </View>
 
-        <Stagger interval={STATION_INTERVAL} delay={drawn}>
-          {stations.map((station) => {
-            const placement = placements.get(station.key)
-
-            return (
-              <Station
-                key={station.key}
-                trek={station.trek}
-                center={{
-                  left: GUTTER_LEFT + station.px,
-                  top: GUTTER_TOP + station.py,
-                }}
-                label={placement && { ...placement, ...station.size }}
-                href={hrefFor(station.trek)}
-                lit={station.trek.id === litId}
-                onLight={onLight}
-              />
-            )
-          })}
-        </Stagger>
-
-        {/*
-          Each name is measured here once, unseen, so `placeLabels` works from
-          its real size. The stations wait for the frame to draw, so the names
-          have their places long before they show.
-        */}
-        {unmeasured.length > 0 ? (
+        <GestureDetector
+          gesture={gestures.gesture}
+          // Web only. At the whole sheet the browser keeps the vertical swipe,
+          // so the page scrolls over the map. Zoomed in, the map takes it.
+          touchAction={layoutZoom > 1 ? 'none' : 'pan-y'}
+        >
           <View
-            style={MEASURE_LAYER}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
+            ref={viewportRef}
+            style={{
+              position: 'absolute',
+              left: GUTTER_LEFT,
+              top: GUTTER_TOP,
+              width: mapWidth,
+              height: mapHeight,
+              overflow: 'hidden',
+              backgroundColor: withAlpha(theme.colors.surface, INDEX_ALPHA),
+            }}
           >
-            {unmeasured.map((station) => (
-              <View
-                key={station.key}
-                onLayout={(event) =>
-                  handleLabelLayout(labelKey(station.trek), event)
-                }
+            <ZoomLayer
+              zoom={zoom}
+              panX={panX}
+              panY={panY}
+              drawnAt={layoutZoom}
+              width={sheetWidth}
+              height={sheetHeight}
+            >
+              <Svg width={sheetWidth} height={sheetHeight}>
+                {lines.map((line, index) => {
+                  const length = Math.ceil(
+                    Math.hypot(line.x2 - line.x1, line.y2 - line.y1),
+                  )
+                  const paint = lampStroke(
+                    line.major ? contour.ink : contour.grid,
+                  )
+
+                  return (
+                    <G
+                      // Not keyed by size: a new line draws itself again, and
+                      // the frame follows the window height and the zoom.
+                      key={line.key}
+                      {...paint.group}
+                    >
+                      <MotionLine
+                        x1={line.x1}
+                        y1={line.y1}
+                        x2={line.x2}
+                        y2={line.y2}
+                        {...paint.shape}
+                        strokeWidth={line.major ? 1.4 : 0.8}
+                        strokeDasharray={[length]}
+                        strokeDashoffset={length}
+                        animate={{
+                          x1: line.x1,
+                          y1: line.y1,
+                          x2: line.x2,
+                          y2: line.y2,
+                          strokeDasharray: [length],
+                          strokeDashoffset: 0,
+                          ...paint.shape,
+                        }}
+                        transition={{
+                          ...SNAP_GEOMETRY,
+                          strokeDashoffset: withDelay(
+                            ink,
+                            index * LINE_INTERVAL,
+                          ),
+                          stroke: 'lamp',
+                        }}
+                      />
+                    </G>
+                  )
+                })}
+              </Svg>
+
+              <Motion.View
+                style={{ position: 'absolute', inset: 0 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ type: 'timing', duration: 400, delay: drawn }}
               >
-                <StationLabel trek={station.trek} lit={false} />
+                {cells.map((cell) => (
+                  <Typography
+                    key={cell.key}
+                    variant="labelSmall"
+                    color={theme.colors.onSurfaceVariant}
+                    style={{
+                      position: 'absolute',
+                      left: cell.left + 4,
+                      top: cell.top + 3,
+                    }}
+                  >
+                    {cell.number}
+                  </Typography>
+                ))}
+              </Motion.View>
+            </ZoomLayer>
+
+            {/*
+              Zoomed in, the neatline scrolls away with the sheet, so the frame
+              edge gets a line of its own.
+            */}
+            {layoutZoom > 1 ? (
+              <View
+                style={[NEATLINE, { borderColor: contour.ink }]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              />
+            ) : null}
+
+            <Stagger interval={STATION_INTERVAL} delay={drawn}>
+              {stations.map((station) => {
+                const placement = placements.get(station.key)
+                const lit = station.trek.id === shownId
+
+                return (
+                  <StationMark
+                    key={station.key}
+                    x={station.px}
+                    y={station.py}
+                    zoom={zoom}
+                    panX={panX}
+                    panY={panY}
+                    lit={lit}
+                  >
+                    <Station
+                      trek={station.trek}
+                      label={placement && { ...placement, ...station.size }}
+                      offSheet={station.offSheet}
+                      href={hrefFor(station.trek)}
+                      lit={lit}
+                      onLight={handleLight}
+                    />
+                  </StationMark>
+                )
+              })}
+            </Stagger>
+
+            {/*
+              Each name is measured here once, unseen, so `placeLabels` works
+              from its real size. The stations wait for the frame to draw, so
+              the names have their places long before they show.
+            */}
+            {unmeasured.length > 0 ? (
+              <View
+                style={MEASURE_LAYER}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                {unmeasured.map((station) => (
+                  <View
+                    key={station.key}
+                    onLayout={(event) =>
+                      handleLabelLayout(
+                        labelKey(station.trek, station.offSheet?.sheet),
+                        event,
+                      )
+                    }
+                  >
+                    <StationLabel
+                      trek={station.trek}
+                      detail={station.offSheet?.sheet}
+                      lit={false}
+                    />
+                  </View>
+                ))}
               </View>
-            ))}
+            ) : null}
           </View>
-        ) : null}
+        </GestureDetector>
       </View>
+
+      <Row
+        justify="space-between"
+        align="center"
+        gap="sm"
+        wrap
+        style={{ width: frameWidth }}
+      >
+        {footer}
+        {/*
+          A pinch is invisible to a screen reader and out of reach of a mouse
+          or a keyboard, so the buttons do everything the fingers do.
+        */}
+        <Row gap="xs">
+          <IconButton
+            icon="magnify-minus-outline"
+            variant="outlined"
+            accessibilityLabel="Zoom out"
+            disabled={layoutZoom <= 1}
+            onPress={() =>
+              zoomAbout(mapWidth / 2, mapHeight / 2, zoom.value / ZOOM_STEP)
+            }
+          />
+          <IconButton
+            icon="magnify-plus-outline"
+            variant="outlined"
+            accessibilityLabel="Zoom in"
+            disabled={layoutZoom >= MAX_ZOOM}
+            onPress={() =>
+              zoomAbout(mapWidth / 2, mapHeight / 2, zoom.value * ZOOM_STEP)
+            }
+          />
+          <IconButton
+            icon="fit-to-screen-outline"
+            variant="outlined"
+            accessibilityLabel="Show the whole sheet"
+            disabled={layoutZoom <= 1}
+            onPress={() => zoomAbout(0, 0, 1)}
+          />
+        </Row>
+      </Row>
     </View>
+  )
+}
+
+const LATITUDE_GUTTER: ViewStyle = {
+  position: 'absolute',
+  left: 0,
+  top: GUTTER_TOP - FIGURE_PAD,
+  width: GUTTER_LEFT,
+  overflow: 'hidden',
+}
+
+const LONGITUDE_GUTTER: ViewStyle = {
+  position: 'absolute',
+  left: GUTTER_LEFT - LONGITUDE_HALF,
+  top: 0,
+  height: GUTTER_TOP,
+  overflow: 'hidden',
+}
+
+const NEATLINE: ViewStyle = {
+  position: 'absolute',
+  inset: 0,
+  borderWidth: 1.4,
+  pointerEvents: 'none',
+}
+
+const STATION_BOX: ViewStyle = {
+  position: 'absolute',
+  left: 0,
+  top: 0,
+  width: STATION,
+  height: STATION,
+}
+
+interface ZoomLayerProps {
+  zoom: SharedValue<number>
+  panX: SharedValue<number>
+  panY: SharedValue<number>
+  /** The zoom the layer was drawn at. */
+  drawnAt: number
+  width: number
+  height: number
+  children: ReactNode
+}
+
+/**
+ * The graticule and the sheet numbers, drawn at the layout zoom. While a
+ * gesture runs, a transform carries the layer to the live zoom. It is drawn
+ * again when the zoom settles, so the lines are sharp at rest.
+ */
+function ZoomLayer({
+  zoom,
+  panX,
+  panY,
+  drawnAt,
+  width,
+  height,
+  children,
+}: ZoomLayerProps) {
+  // The scale runs about the centre of the layer, so the translate moves the
+  // centre back to where a scale about the top left corner puts it.
+  const style = useAnimatedStyle(() => {
+    const scale = zoom.value / drawnAt
+    return {
+      transform: [
+        { translateX: panX.value - (width / 2) * (1 - scale) },
+        { translateY: panY.value - (height / 2) * (1 - scale) },
+        { scale },
+      ],
+    }
+  })
+
+  return (
+    <Animated.View
+      style={[
+        { position: 'absolute', left: 0, top: 0, width, height },
+        { pointerEvents: 'none' },
+        style,
+      ]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {children}
+    </Animated.View>
+  )
+}
+
+interface FigureProps {
+  axis: 'x' | 'y'
+  /** Where the figure's line falls on the whole sheet, at zoom 1. */
+  at: number
+  zoom: SharedValue<number>
+  /** The pan along the same axis. */
+  offset: SharedValue<number>
+  children: ReactNode
+}
+
+/** A degree figure in a gutter. It stays beside its line as the sheet moves. */
+function Figure({ axis, at, zoom, offset, children }: FigureProps) {
+  const style = useAnimatedStyle(() => {
+    const along = at * zoom.value + offset.value
+    return axis === 'x'
+      ? { transform: [{ translateX: along }] }
+      : { transform: [{ translateY: FIGURE_PAD + along - FIGURE_HALF_HEIGHT }] }
+  })
+
+  return (
+    <Animated.View
+      style={[axis === 'x' ? LONGITUDE_FIGURE : LATITUDE_FIGURE, style]}
+    >
+      {children}
+    </Animated.View>
+  )
+}
+
+const LATITUDE_FIGURE: ViewStyle = {
+  position: 'absolute',
+  left: 0,
+  top: 0,
+  width: GUTTER_LEFT - 6,
+}
+
+const LONGITUDE_FIGURE: ViewStyle = {
+  position: 'absolute',
+  left: 0,
+  top: 0,
+  width: 2 * LONGITUDE_HALF,
+}
+
+interface StationMarkProps {
+  /** The station's point on the whole sheet, at zoom 1. */
+  x: number
+  y: number
+  zoom: SharedValue<number>
+  panX: SharedValue<number>
+  panY: SharedValue<number>
+  /** A lit station sits above the names it covers. */
+  lit: boolean
+  children: ReactNode
+}
+
+/**
+ * The 44pt box of a station, kept on its point as the sheet zooms and pans.
+ * Android hit-tests only inside a parent's bounds, so the box itself moves,
+ * not a child inside a box of zero size.
+ */
+function StationMark({
+  x,
+  y,
+  zoom,
+  panX,
+  panY,
+  lit,
+  children,
+}: StationMarkProps) {
+  const style = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: x * zoom.value + panX.value - STATION / 2 },
+      { translateY: y * zoom.value + panY.value - STATION / 2 },
+    ],
+  }))
+
+  return (
+    <Animated.View style={[STATION_BOX, { zIndex: lit ? 1 : 0 }, style]}>
+      {children}
+    </Animated.View>
   )
 }
 
@@ -639,39 +1238,64 @@ const MEASURE_LAYER: ViewStyle = {
 }
 
 /** Two names with the same text and lettering have the same size. */
-function labelKey(trek: EnrichedTrek) {
-  return `${trek.name}|${trek.elevationM}|${trek.features.includes('summit')}`
+function labelKey(trek: EnrichedTrek, detail?: string) {
+  return `${trek.name}|${trek.elevationM}|${detail ?? ''}|${trek.features.includes('summit')}`
+}
+
+/** The way from the frame to an off-sheet trek, as `north` or `south-west`. */
+function compass(dx: number, dy: number) {
+  const northSouth = dy < -1 ? 'north' : dy > 1 ? 'south' : ''
+  const eastWest = dx > 1 ? 'east' : dx < -1 ? 'west' : ''
+  return [northSouth, eastWest].filter(Boolean).join('-')
+}
+
+interface OffSheet {
+  /** The way to the trek, in degrees clockwise from east. */
+  angle: number
+  direction: string
+  /** The sheet that holds the trek, as `46 H/14`. */
+  sheet: string
 }
 
 interface StationProps {
   trek: EnrichedTrek
-  /** The station's position in the frame. */
-  center: { left: number; top: number }
-  label?: LabelPlacement & Size
+  label?: PlacedLabel & Size
+  /** Set when the trek lies past the frame edge. */
+  offSheet?: OffSheet
   href: Href
   lit: boolean
   onLight?: (id: string | null) => void
 }
 
 /**
- * One plotted route: the symbol, the name and the spot height.
+ * One plotted trek: the symbol, the name and the spot height.
  *
  * The control is the 44pt box around the symbol. The name hangs outside it,
  * wherever `placeLabels` put it. On web the name is inside the link, so it
  * takes a click too. Native hit-tests only inside the box, so there the
  * symbol is the target.
+ *
+ * A name with no free place shows only while the station is lit. Its
+ * `StationMark` lifts it above the names it covers.
  */
-function Station({ trek, center, label, href, lit, onLight }: StationProps) {
+function Station({
+  trek,
+  label,
+  offSheet,
+  href,
+  lit,
+  onLight,
+}: StationProps) {
   const isSummit = trek.features.includes('summit')
+  const accessibilityLabel = offSheet
+    ? `${trek.name}, ${trek.elevationM} metres, off the sheet to the ${offSheet.direction}, on sheet ${offSheet.sheet}`
+    : `${trek.name}, ${trek.elevationM} metres`
 
   return (
     <LinkPressable
       href={href}
-      accessibilityLabel={`${trek.name}, ${trek.elevationM} metres`}
+      accessibilityLabel={accessibilityLabel}
       style={{
-        position: 'absolute',
-        left: center.left - STATION / 2,
-        top: center.top - STATION / 2,
         width: STATION,
         height: STATION,
         alignItems: 'center',
@@ -697,10 +1321,14 @@ function Station({ trek, center, label, href, lit, onLight }: StationProps) {
           animate={{ scale: lit ? LIT_SCALE : 1 }}
           transition="press"
         >
-          <StationSymbol summit={isSummit} />
+          {offSheet ? (
+            <OffSheetSymbol angle={offSheet.angle} />
+          ) : (
+            <StationSymbol summit={isSummit} />
+          )}
         </Motion.View>
       </Stagger>
-      {label ? (
+      {label && (!label.hidden || lit) ? (
         <View
           style={{
             position: 'absolute',
@@ -709,7 +1337,12 @@ function Station({ trek, center, label, href, lit, onLight }: StationProps) {
             width: label.width,
           }}
         >
-          <StationLabel trek={trek} lit={lit} align={label.align} />
+          <StationLabel
+            trek={trek}
+            detail={offSheet?.sheet}
+            lit={lit}
+            align={label.align}
+          />
         </View>
       ) : null}
     </LinkPressable>
@@ -722,10 +1355,13 @@ function Station({ trek, center, label, href, lit, onLight }: StationProps) {
  */
 function StationLabel({
   trek,
+  detail,
   lit,
   align = 'flex-start',
 }: {
   trek: EnrichedTrek
+  /** A line under the spot height, such as the sheet of an off-sheet trek. */
+  detail?: string
   lit: boolean
   align?: LabelPlacement['align']
 }) {
@@ -753,9 +1389,38 @@ function StationLabel({
         variant="labelSmall"
         color={theme.colors.onSurfaceVariant}
       >
-        {trek.elevationM} M
+        {spotHeight(trek)}
       </Typography>
+      {detail ? (
+        <Typography
+          variant="labelSmall"
+          color={theme.colors.onSurfaceVariant}
+        >
+          {detail}
+        </Typography>
+      ) : null}
     </View>
+  )
+}
+
+/** The mark for a trek past the frame edge: an arrow that points to it. */
+function OffSheetSymbol({ angle }: { angle: number }) {
+  const contour = useContour()
+
+  return (
+    <Svg width={SYMBOL} height={SYMBOL} viewBox="0 0 18 18">
+      <G transform={`rotate(${angle} 9 9)`}>
+        <Line
+          x1={2}
+          y1={9}
+          x2={11}
+          y2={9}
+          stroke={contour.line}
+          strokeWidth={1.5}
+        />
+        <Polygon points="16,9 10,4.5 10,13.5" fill={contour.line} />
+      </G>
+    </Svg>
   )
 }
 

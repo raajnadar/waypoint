@@ -1,5 +1,5 @@
 import type { Metadata } from 'expo-server'
-import type { Trek } from './types'
+import { formatHours, type Trek } from './types'
 
 export const SITE_NAME = 'Waypoint'
 
@@ -10,9 +10,13 @@ export function pageTitle(name: string) {
   return `${name} · ${SITE_NAME}`
 }
 
-/** The one-line summary a search result or a link preview shows for a trek. */
+/**
+ * The one-line summary a search result or a link preview shows for a trek.
+ * It describes the usual route.
+ */
 export function trekDescription(trek: Trek) {
-  return `${trek.subtitle}. ${trek.elevationM} m, ${trek.difficulty} grade, ${trek.distanceKm} km from ${trek.baseVillage}.`
+  const [route] = trek.routes
+  return `${trek.subtitle}. ${trek.elevationM} m, ${route.difficulty} grade, ${formatHours(route.ascentHours)} up from ${route.baseVillage}.`
 }
 
 interface PageMetadataInput {

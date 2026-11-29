@@ -15,7 +15,9 @@ import Head from 'expo-router/head'
 import type { GenerateMetadataFunction } from 'expo-server'
 import type { ReactNode } from 'react'
 import { Platform, View, type ViewStyle } from 'react-native'
+import { Legend } from '../../src/components/FilterBar'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
+import { sheetName } from '../../src/components/SheetIndex'
 import {
   MAIN_COLUMN,
   PAGE_FILL,
@@ -28,12 +30,17 @@ import {
   useWideSheet,
 } from '../../src/components/sheetLayout'
 import { PHOTO_HEIGHT } from '../../src/components/TrekCard'
+import { useHydrated } from '../../src/components/useHydrated'
 import { pageMetadata, pageTitle, trekDescription } from '../../src/data/site'
 import {
   elevationGain,
+  formatHours,
   gradient,
   position,
+  routeById,
+  WATER_LABEL,
   type EnrichedTrek,
+  type Route,
 } from '../../src/data/types'
 import { BUNDLED_TREKS, useTrek } from '../../src/data/useTreks'
 import { fetchPhotoUrls } from '../../src/data/wikipedia'
@@ -86,8 +93,15 @@ export const generateMetadata: GenerateMetadataFunction = async (
  */
 export default function TrekDetailScreen() {
   const theme = useTheme()
-  const { id, via } = useLocalSearchParams<{ id: string; via?: string }>()
+  const {
+    id,
+    via,
+    route: routeId,
+  } = useLocalSearchParams<{ id: string; via?: string; route?: string }>()
   const { trek, loading } = useTrek(id)
+  // The static export renders the usual route, so the query waits for
+  // hydration, the same as the gallery filter.
+  const hydrated = useHydrated()
   const wide = useWideSheet()
   const contentStyle = useSheetContentStyle(20, DETAIL_MAX_WIDTH)
   const barInset = useSheetBarInset(contentStyle)
@@ -122,7 +136,7 @@ export default function TrekDetailScreen() {
             variant="bodyMedium"
             color={theme.colors.onSurfaceVariant}
           >
-            {loading ? 'Locating the plate…' : 'No route carries this number.'}
+            {loading ? 'Locating the plate…' : 'No trek carries this number.'}
           </Typography>
         </PageScroll>
       </Layout>
@@ -130,6 +144,15 @@ export default function TrekDetailScreen() {
   }
 
   const photo = trek.enrichment?.imageUrl
+  const route = routeById(trek, hydrated ? routeId : undefined)
+  const usualRouteId = trek.routes[0].id
+
+  // `setParams` replaces the history entry, so Back leaves the trek rather
+  // than stepping back through each route the reader picked. The usual route
+  // keeps the plain URL.
+  function selectRoute(next: string) {
+    router.setParams({ route: next === usualRouteId ? undefined : next })
+  }
 
   // From the index map, the gallery is still mounted under the map on native,
   // so its plate is a live FLIP source. The photo would fly out from a card
@@ -196,13 +219,15 @@ export default function TrekDetailScreen() {
         {wide ? (
           <WideBody
             trek={trek}
+            route={route}
+            onRoute={selectRoute}
             hero={heroImage}
             stickyTop={headerHeights.collapsed + contentStyle.padding}
           />
         ) : (
           <>
             {heroImage}
-            <CompactBody trek={trek} />
+            <CompactBody trek={trek} route={route} onRoute={selectRoute} />
           </>
         )}
       </PageScroll>
@@ -265,10 +290,17 @@ function Rise({ children }: { children: ReactNode }) {
   )
 }
 
+interface BodyProps {
+  trek: EnrichedTrek
+  /** The route whose figures the page shows. */
+  route: Route
+  onRoute: (id: string) => void
+}
+
 /** The phone layout: one column, in reading order. */
-function CompactBody({ trek }: { trek: EnrichedTrek }) {
+function CompactBody({ trek, route, onRoute }: BodyProps) {
   const extract = trek.enrichment?.extract
-  const rows = chunk(facts(trek), FACTS_PER_ROW)
+  const rows = chunk(facts(trek, route), FACTS_PER_ROW)
 
   // `Stagger` gives each block its own delay, in reading order. The first
   // block waits for the hero to cover most of its flight.
@@ -284,6 +316,8 @@ function CompactBody({ trek }: { trek: EnrichedTrek }) {
 
       <Rise>
         <Column gap="md">
+          <RoutePicker trek={trek} route={route} onRoute={onRoute} />
+
           {rows.map((row) => (
             <Row key={row[0].label} gap="lg" wrap>
               {row.map((fact) => (
@@ -292,6 +326,7 @@ function CompactBody({ trek }: { trek: EnrichedTrek }) {
             </Row>
           ))}
 
+          <RouteNote route={route} />
           <GridReference trek={trek} />
         </Column>
       </Rise>
@@ -313,8 +348,7 @@ function CompactBody({ trek }: { trek: EnrichedTrek }) {
   )
 }
 
-interface WideBodyProps {
-  trek: EnrichedTrek
+interface WideBodyProps extends BodyProps {
   hero: ReactNode
   /** Where the fact panel sticks, from the top of the window. */
   stickyTop: number
@@ -325,7 +359,7 @@ interface WideBodyProps {
  * panel on the right that stays in view. The panel rises first, because the
  * facts are what a reader compares between routes.
  */
-function WideBody({ trek, hero, stickyTop }: WideBodyProps) {
+function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
   const extract = trek.enrichment?.extract
 
   return (
@@ -350,7 +384,7 @@ function WideBody({ trek, hero, stickyTop }: WideBodyProps) {
       >
         <Stagger interval={0} delay={RISE_DELAY}>
           <Rise>
-            <FactPanel trek={trek} />
+            <FactPanel trek={trek} route={route} onRoute={onRoute} />
           </Rise>
         </Stagger>
       </View>
@@ -359,7 +393,7 @@ function WideBody({ trek, hero, stickyTop }: WideBodyProps) {
 }
 
 /** The facts on a plate of their own, the same as a gallery plate. */
-function FactPanel({ trek }: { trek: EnrichedTrek }) {
+function FactPanel({ trek, route, onRoute }: BodyProps) {
   const theme = useTheme()
 
   return (
@@ -375,13 +409,15 @@ function FactPanel({ trek }: { trek: EnrichedTrek }) {
         <Column gap="md">
           <SheetHeading trek={trek} />
           <Divider />
+          <RoutePicker trek={trek} route={route} onRoute={onRoute} />
           <View style={FACT_GRID}>
-            {facts(trek).map((fact) => (
+            {facts(trek, route).map((fact) => (
               <View key={fact.label} style={FACT_CELL}>
                 <Field {...fact} />
               </View>
             ))}
           </View>
+          <RouteNote route={route} />
           <GridReference trek={trek} />
         </Column>
       </Card.Content>
@@ -395,10 +431,44 @@ function SheetHeading({ trek }: { trek: EnrichedTrek }) {
   return (
     <Column gap="xs">
       <Typography variant="labelSmall" color={theme.colors.primary}>
-        {trek.sheet.toUpperCase()} · {trek.district.toUpperCase()}
+        {sheetName(trek.lat, trek.lon)} · {trek.district.toUpperCase()}
       </Typography>
+      <Typography variant="titleMedium">{trek.nameMr}</Typography>
       <Typography variant="bodyLarge">{trek.subtitle}</Typography>
     </Column>
+  )
+}
+
+/**
+ * A chip for each way up, when a trek has more than one. Pressing the
+ * selected chip keeps it: a trek always shows one route.
+ */
+function RoutePicker({ trek, route, onRoute }: BodyProps) {
+  const theme = useTheme()
+  if (trek.routes.length < 2) return null
+
+  const names = new Map(trek.routes.map((entry) => [entry.id, entry.name]))
+
+  return (
+    <Legend
+      label="ROUTE"
+      color={theme.colors.onSurfaceVariant}
+      values={trek.routes.map((entry) => entry.id)}
+      selected={route.id}
+      onToggle={onRoute}
+      display={(id) => names.get(id) ?? id}
+    />
+  )
+}
+
+function RouteNote({ route }: { route: Route }) {
+  const theme = useTheme()
+  if (!route.note) return null
+
+  return (
+    <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
+      {route.note}
+    </Typography>
   )
 }
 
@@ -429,16 +499,28 @@ interface Fact {
   value: string
 }
 
-function facts(trek: EnrichedTrek): Fact[] {
+/** Shown for a figure that no source gives. */
+const UNKNOWN = '—'
+
+function facts(trek: EnrichedTrek, route: Route): Fact[] {
+  const slope = gradient(trek, route)
+
   return [
     { label: 'HEIGHT', value: `${trek.elevationM} m` },
-    { label: 'GAIN', value: `${elevationGain(trek)} m` },
-    { label: 'GRADIENT', value: `${gradient(trek).toFixed(1)}%` },
-    { label: 'DISTANCE', value: `${trek.distanceKm} km` },
-    { label: 'ASCENT', value: `${trek.ascentHours} h` },
-    { label: 'WATER', value: `${trek.waterPoints} points` },
-    { label: 'BASE', value: trek.baseVillage },
-    { label: 'GRADE', value: trek.difficulty },
+    { label: 'GAIN', value: `${elevationGain(trek, route)} m` },
+    {
+      label: 'GRADIENT',
+      value: slope === undefined ? UNKNOWN : `${slope.toFixed(1)}%`,
+    },
+    {
+      label: 'DISTANCE',
+      value:
+        route.distanceKm === undefined ? UNKNOWN : `${route.distanceKm} km`,
+    },
+    { label: 'ASCENT', value: formatHours(route.ascentHours) },
+    { label: 'WATER', value: WATER_LABEL[route.water] },
+    { label: 'BASE', value: route.baseVillage },
+    { label: 'GRADE', value: route.difficulty },
     { label: 'SEASON', value: trek.season.join(', ') },
   ]
 }

@@ -31,6 +31,7 @@ Then press `i` for iOS, `a` for Android, or `w` for web. To open the app on a ph
 - `@rootnative/core` — theme system with Material Design 3 tokens
 - `@rootnative/components` — UI components (Button, Card, Typography, and more)
 - `@rootnative/inertia` — the animation layer
+- `@rootnative/impulse` — gesture hooks: pinch, pan and double tap zoom the index map
 - `ThemeProvider` already wired up in the root layout
 - A custom "Survey" theme, with Spectral and IBM Plex Mono faces
 
@@ -40,50 +41,72 @@ The trek records are one JSON file in this repo, served by the same GitHub
 Pages deployment as the web app:
 
 ```
-public/api/v1/treks.json
-https://raajnadar.github.io/waypoint/api/v1/treks.json
+public/api/v2/treks.json
+https://raajnadar.github.io/waypoint/api/v2/treks.json
 ```
 
 Expo copies `public/` into the web export as is, so a push that edits the
 file publishes it with the site. The app fetches the hosted file on start.
 `src/data/useTreks.ts` also imports the same file at build time, so the list
 renders at once and the app has a fallback when the fetch fails. There is one
-copy. Photos, coordinates and extracts are not in the file. The app fetches
-them from Wikipedia with each trek's `wikiTitle`.
+copy. Photos and extracts aren't in the file. The app fetches them from
+Wikipedia with each trek's `wikiTitle`.
+
+`public/api/v1/treks.json` is the old shape, with one route for each trek.
+Builds from before v2 read it, so don't edit or delete it.
 
 GitHub Pages sends `cache-control: max-age=600`, so an edit can take 10
 minutes to reach a device.
 
-### The record shape
+### The trek record
 
-| Field            | Type                                       | Meaning                                                    |
-| ---------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| `id`             | string, lower case, `a-z 0-9 -`            | Stable key. The app routes to `/trek/<id>`.                |
-| `name`           | string                                     | Display name.                                              |
-| `subtitle`       | string                                     | One line under the name.                                   |
-| `wikiTitle`      | string                                     | Wikipedia page title. The app fetches the photo with it.   |
-| `sheet`          | string                                     | Survey of India sheet number.                              |
-| `district`       | string                                     | District of Maharashtra.                                   |
-| `elevationM`     | number                                     | Summit elevation, metres.                                  |
-| `baseVillage`    | string                                     | Where the ascent starts.                                   |
-| `baseElevationM` | number                                     | Elevation of the base village, metres. Below `elevationM`. |
-| `distanceKm`     | number                                     | Ascent distance, one way.                                  |
-| `ascentHours`    | number                                     | Time up, hours.                                            |
-| `difficulty`     | `easy` \| `moderate` \| `hard`             | Grade. The app filters on it.                              |
-| `season`         | array of `monsoon` \| `winter` \| `summer` | Best seasons. At least one. The app filters on it.         |
-| `waterPoints`    | number                                     | Water sources on the route.                                |
-| `features`       | array of string                            | Free tags. `summit` sets the name in italic.               |
-| `note`           | string                                     | One or two sentences for the detail screen.                |
-| `verify`         | array of field names, optional             | Fields that still wait for a local source.                 |
+| Field        | Type                                       | Meaning                                                 |
+| ------------ | ------------------------------------------ | ------------------------------------------------------- |
+| `id`         | string, lower case, `a-z 0-9 -`            | Stable key. The app routes to `/trek/<id>`.             |
+| `name`       | string                                     | Display name.                                           |
+| `nameMr`     | string                                     | The name in Marathi, in Devanagari.                     |
+| `subtitle`   | string                                     | One line under the name.                                |
+| `wikiTitle`  | string                                     | Wikipedia page title. The app fetches the photo with it. |
+| `district`   | string                                     | District of Maharashtra.                                |
+| `elevationM` | number                                     | Summit elevation, metres.                               |
+| `lat`, `lon` | number                                     | Summit position. The app gets the sheet number from it. |
+| `season`     | array of `monsoon` \| `winter` \| `summer` | Best seasons. At least one. The app filters on it.      |
+| `features`   | array of string                            | Tags. `summit` sets the name in italic.                 |
+| `note`       | string                                     | One or two sentences for the detail screen.             |
+| `routes`     | array of routes, at least one              | Ways up. The usual route comes first.                   |
+| `sources`    | array of URLs                              | Where the route data comes from.                        |
+| `verify`     | array of field names, optional             | Trek fields that need a second source.                  |
 
-The TypeScript type is `Trek` in `src/data/types.ts`. A field added to the
-JSON must be added there too.
+### The route record
+
+| Field              | Type                           | Meaning                                                         |
+| ------------------ | ------------------------------ | --------------------------------------------------------------- |
+| `id`               | string, lower case             | Unique in its trek. The detail URL carries it as `?route=`.     |
+| `name`             | string                         | Route name, such as `Pachnai` or `Chor Darwaja (Gunjavane)`.    |
+| `baseVillage`      | string                         | Where the ascent starts.                                        |
+| `baseLat`, `baseLon` | number                       | Position of the base village.                                   |
+| `baseElevationM`   | number                         | Base height, metres, from the terrain model. Below `elevationM`. |
+| `distanceKm`       | number, optional               | One way. Leave it out when no source gives it.                  |
+| `ascentHours`      | `[min, max]`                   | Time up, hours, as the sources give it.                         |
+| `difficulty`       | `easy` \| `moderate` \| `hard` | Grade. The grade filter matches any route.                      |
+| `water`            | `all-year` \| `seasonal` \| `none` | Drinking water after the base village.                      |
+| `note`             | string, optional               | A fact a hiker needs: ladders, a permit, a closure.             |
+| `verify`           | array of field names, optional | Route fields with one source, sources that disagree, or none.   |
+
+The grades follow one rule:
+
+- `easy`: a clear path or steps, under about 2 hours up, nothing exposed.
+- `moderate`: about 2 to 4 hours, or short rock where hands help.
+- `hard`: over about 4 hours, exposed rock-cut steps, ladders on exposed rock, or a guide or rope for most hikers.
+
+The TypeScript types are `Trek` and `Route` in `src/data/types.ts`. A field
+added to the JSON must be added there too.
 
 ### Edit a record
 
-1. Edit `public/api/v1/treks.json`.
-2. Keep the field names and types in the table. Nothing checks them.
-3. Remove a field from `verify` only when a local source confirms the value.
+1. Edit `public/api/v2/treks.json`.
+2. Keep the field names and types in the tables. Nothing checks them.
+3. Remove a field from `verify` only when a second source confirms the value.
 4. Push to `main`. The deploy publishes the file with the site, and the app
    reads the new data on the next start. A native build needs no new release.
 
@@ -98,7 +121,7 @@ src/
 ├── data/             # Trek types, the data fetch, the Wikipedia fetch
 └── theme/            # Survey theme, fonts, colour mode
 assets/               # App icons, splash screen, demo QR code
-public/api/v1/        # treks.json, served with the web export
+public/api/v2/        # treks.json, served with the web export (v1 for old builds)
 app.json              # Expo config
 package.json
 tsconfig.json

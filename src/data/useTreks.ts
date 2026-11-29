@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import bundled from '../../public/api/v1/treks.json'
+import bundled from '../../public/api/v2/treks.json'
 import { SITE_URL } from './site'
 import type { EnrichedTrek, Trek, TrekEnrichment } from './types'
 import { fetchEnrichment } from './wikipedia'
 
-/** The GitHub Pages copy of `public/api/v1/treks.json`. */
-const TREKS_URL = `${SITE_URL}/api/v1/treks.json`
+/**
+ * The GitHub Pages copy of `public/api/v2/treks.json`. v2 moved the trail
+ * fields into `routes`. A build that shipped with v1 still reads v1, so that
+ * file stays as it is.
+ */
+const TREKS_URL = `${SITE_URL}/api/v2/treks.json`
 
 /**
  * The treks in this build. The static export reads these too: one deploy
@@ -18,6 +22,16 @@ interface TrekData {
   enrichment: Record<string, TrekEnrichment>
 }
 
+/** True when every record has at least one route, as the screens assume. */
+function hasRoutes(treks: unknown): treks is Trek[] {
+  return (
+    Array.isArray(treks) &&
+    treks.every(
+      (trek) => Array.isArray(trek?.routes) && trek.routes.length > 0,
+    )
+  )
+}
+
 /**
  * The hosted file, so an edit pushed to `main` reaches a native build without
  * a new release. A failed or malformed answer resolves to the bundled copy.
@@ -28,7 +42,7 @@ async function fetchTreks(signal?: AbortSignal): Promise<Trek[]> {
     if (!response.ok) return BUNDLED_TREKS
 
     const body = await response.json()
-    return Array.isArray(body?.treks) ? (body.treks as Trek[]) : BUNDLED_TREKS
+    return hasRoutes(body?.treks) ? body.treks : BUNDLED_TREKS
   } catch {
     return BUNDLED_TREKS
   }
@@ -68,7 +82,7 @@ interface TreksState {
 }
 
 /**
- * Every trek, merged with Wikipedia photos and coordinates once they arrive.
+ * Every trek, merged with Wikipedia photos and extracts once they arrive.
  * The list renders at once from the bundled dataset, so a slow or failed
  * network never blocks the screen.
  */

@@ -9,11 +9,12 @@ import {
 import { useTheme } from '@rootnative/core'
 import { Motion, usePresence } from '@rootnative/inertia'
 import type { Href } from 'expo-router'
-import type { EnrichedTrek } from '../data/types'
-import { elevationGain, gradient } from '../data/types'
+import type { EnrichedTrek, Route } from '../data/types'
+import { elevationGain, formatHours } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { plate } from '../theme/motion'
 import { LinkPressable } from './LinkPressable'
+import { sheetName } from './SheetIndex'
 
 /**
  * One trek, as a plate pasted onto the sheet.
@@ -29,6 +30,8 @@ import { LinkPressable } from './LinkPressable'
 
 interface TrekCardProps {
   trek: EnrichedTrek
+  /** The route whose figures the plate shows. */
+  route: Route
   /**
    * True until the Wikipedia fetch settles. The card cannot tell "still
    * loading" from "no photo" on its own: both are an absent `imageUrl`.
@@ -83,6 +86,7 @@ const FADE = { type: 'timing', duration: 200 } as const
 
 export function TrekCard({
   trek,
+  route,
   loading,
   href,
   width,
@@ -155,8 +159,8 @@ export function TrekCard({
       >
         {/*
         Three states, not two: without the skeleton every plate jumps 200pt
-        taller the moment Wikipedia answers. `animated={false}` because up to
-        six of these pulse at once, which reads as flicker.
+        taller the moment Wikipedia answers. `animated={false}` because every
+        plate on the screen would pulse at once, which reads as flicker.
       */}
         {photo ? (
           <Card.Media height={PHOTO_HEIGHT}>
@@ -200,11 +204,17 @@ export function TrekCard({
             variant="labelSmall"
             color={theme.colors.onSurfaceVariant}
           >
-            {trek.sheet.toUpperCase()} · {trek.district.toUpperCase()}
+            {sheetName(trek.lat, trek.lon)} · {trek.district.toUpperCase()}
           </Typography>
 
           <Typography variant={isSummit ? 'headlineSmall' : 'titleLarge'}>
-            {trek.name}
+            {trek.name}{' '}
+            <Typography
+              variant="titleSmall"
+              color={theme.colors.onSurfaceVariant}
+            >
+              {trek.nameMr}
+            </Typography>
           </Typography>
 
           <Typography
@@ -214,15 +224,22 @@ export function TrekCard({
             {trek.subtitle}
           </Typography>
 
+          {/*
+            Time, not gradient: half the routes have no sourced distance, and
+            a plate with a blank figure reads as a printing fault.
+          */}
           <Row gap="md" py="sm">
             <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
-            <Stat label="GAIN" value={`${elevationGain(trek)} m`} />
-            <Stat label="GRADIENT" value={`${gradient(trek).toFixed(1)}%`} />
+            <Stat label="GAIN" value={`${elevationGain(trek, route)} m`} />
+            <Stat label="ASCENT" value={formatHours(route.ascentHours)} />
           </Row>
 
           <Row gap="sm" wrap>
-            <Tag>{trek.difficulty}</Tag>
-            <Tag>{trek.baseVillage}</Tag>
+            <Tag>{route.difficulty}</Tag>
+            <Tag>{route.baseVillage}</Tag>
+            {trek.routes.length > 1 ? (
+              <Tag>{`${trek.routes.length} routes`}</Tag>
+            ) : null}
           </Row>
         </Card.Content>
       </Card>
