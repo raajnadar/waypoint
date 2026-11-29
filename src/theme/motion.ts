@@ -58,6 +58,9 @@ export const hero = {
   easing: cubicBezier(0.2, 0, 0, 1),
 } satisfies TransitionConfig
 
+/** The curve of `lamp`, as CSS, so `lampCss` can use it too. */
+const LAMP_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)'
+
 /**
  * The lamp coming on. Timing, because nothing moves — the sheet only changes
  * colour, and a spring would wobble a value that crosses between two colours.
@@ -66,10 +69,18 @@ export const hero = {
 const lamp = {
   type: 'timing',
   duration: 520,
-  easing: cubicBezier(0.4, 0, 0.2, 1),
+  easing: cubicBezier(LAMP_EASING),
 } satisfies TransitionConfig
 
 export const TRANSITIONS = { plate, ink, fold, press, lamp, hero }
+
+/**
+ * `lamp` as a CSS `transition` value, for a colour on web that only CSS can
+ * fade.
+ */
+export function lampCss(property: string) {
+  return `${property} ${lamp.duration}ms ${LAMP_EASING}`
+}
 
 /** Narrows `transition="…"` to these six names, so a typo fails to compile. */
 declare module '@rootnative/inertia' {

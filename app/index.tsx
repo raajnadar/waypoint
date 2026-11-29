@@ -6,12 +6,12 @@ import {
   Row,
   Typography,
 } from '@rootnative/components'
-import { useTheme } from '@rootnative/core'
+import { useTheme, useWindowDimensions } from '@rootnative/core'
 import { Presence, Stagger } from '@rootnative/inertia'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
-import { useEffect, useMemo, useState } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { useEffect, useMemo, useReducer, useState } from 'react'
+import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
 import {
   applyFilter,
   FilterBar,
@@ -23,19 +23,60 @@ import {
 } from '../src/components/FilterBar'
 import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
+import { SheetIndex, SheetLegend } from '../src/components/SheetIndex'
 import {
+  isHiddenMeasure,
+  MAIN_COLUMN,
   PAGE_FILL,
+  SPLIT_ROW,
+  stickyColumnStyle,
+  useSheetBarInset,
   useSheetContentStyle,
   useSheetHeaderHeights,
   useSheetHeaderSurface,
+  useWideSheet,
 } from '../src/components/sheetLayout'
 import { TrekCard } from '../src/components/TrekCard'
 import { useHydrated } from '../src/components/useHydrated'
 import { pageMetadata, pageTitle } from '../src/data/site'
+import type { EnrichedTrek } from '../src/data/types'
 import { BUNDLED_TREKS, useTreks } from '../src/data/useTreks'
-import { useFlightDriver } from '../src/dev/flightProbe'
 
 const TITLE = 'Sahyadri Range'
+
+/** The column cap from `expanded` up, where the map sits beside the plates. */
+const GALLERY_MAX_WIDTH = 1440
+
+/** The narrowest a plate gets before the grid drops a column, in points. */
+const MIN_PLATE_WIDTH = 300
+
+const MAX_COLUMNS = 3
+
+/** The gap between two plates, and between the legend and the plates. */
+const GAP = 24
+
+const MAP_PANEL_WIDTH = 380
+
+/**
+ * The height of the map panel that is not the map: the caption, the legend
+ * and the gaps between them, with some room to spare.
+ */
+const MAP_PANEL_CHROME = 96
+
+const LIST_COLUMN: ViewStyle = { ...MAIN_COLUMN, gap: GAP }
+
+const GRID_COLUMN: ViewStyle = { gap: GAP }
+const GRID_ROWS: ViewStyle = {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: GAP,
+}
+
+/** How many plates fit side by side in a list of this width. */
+function gridColumns(width: number) {
+  const fit = Math.floor((width + GAP) / (MIN_PLATE_WIDTH + GAP))
+  return Math.min(Math.max(fit, 1), MAX_COLUMNS)
+}
 
 export function generateMetadata() {
   return pageMetadata({
@@ -57,18 +98,61 @@ export function generateMetadata() {
  * virtualisation: an exiting card must stay mounted until its exit finishes,
  * while a virtualising list unmounts rows on its own schedule. The dataset is
  * six treks and does not grow.
+ *
+ * The plates wrap into as many columns as their width allows. From `expanded`
+ * up, the index map sits beside them, and a plate and its station light each
+ * other under the pointer. The row that holds the map panel is there at every
+ * width, so a resize past `expanded` moves the plates on their `layout`
+ * transition rather than mounting them again.
  */
 export default function GalleryScreen() {
   const theme = useTheme()
   const { treks, loading } = useTreks()
   const scroll = usePageScroll()
-  const contentStyle = useSheetContentStyle(24)
+  const wide = useWideSheet()
+  const contentStyle = useSheetContentStyle(GAP, GALLERY_MAX_WIDTH)
+  const barInset = useSheetBarInset(contentStyle)
   const headerHeights = useSheetHeaderHeights('large')
   // The bar paints nothing until the page moves — see `useSheetHeaderSurface`.
   const headerSurface = useSheetHeaderSurface(scroll.scrollY)
   const { height: windowHeight } = useWindowDimensions()
   const [holdHeight, setHoldHeight] = useState(0)
   const [dealt, setDealt] = useState(false)
+  const [gridWidth, setGridWidth] = useState(0)
+  const [gridReady, setGridReady] = useState(false)
+  const [litId, setLitId] = useState<string | null>(null)
+
+  // From the measured list, not the window: the window width on web includes
+  // the scroll bar, and a plate a few points too wide wraps the row.
+  const columns = gridColumns(gridWidth)
+  const plateWidth =
+    columns > 1
+      ? Math.floor((gridWidth - (columns - 1) * GAP) / columns)
+      : undefined
+
+  function handleGridLayout(event: LayoutChangeEvent) {
+    if (isHiddenMeasure(event)) return
+    setGridWidth(event.nativeEvent.layout.width)
+  }
+
+  // The grid renders one column until its first measure. If the plates moved
+  // on `layout` then, they would fly from that column into the grid on each
+  // load. So they snap to the first measure, and move only after it.
+  //
+  // The same applies to a return to this screen on web. Below another screen
+  // the plates have no size, so `layout` would grow each one from the corner
+  // of the window. The plates snap in the update that shows the screen, and
+  // `layout` comes back in the next one.
+  const focused = useIsFocused()
+  useEffect(() => {
+    setGridReady(focused && gridWidth > 0)
+  }, [focused, gridWidth])
+
+  // When an exit ends, `Presence` removes the plate, and the plates after it
+  // close the gap. On web, `layout` moves a plate only when the plate renders
+  // again, and the removal renders only `Presence`. This update renders the
+  // gallery in the same commit, so the plates glide and do not jump.
+  const [, plateLeft] = useReducer((count: number) => count + 1, 0)
 
   // The URL holds the filter, so a reload keeps it and a link shares it. The
   // static export renders the full list, so the query waits for hydration.
@@ -80,7 +164,6 @@ export default function GalleryScreen() {
   )
 
   const visible = useMemo(() => applyFilter(treks, filter), [treks, filter])
-  useFlightDriver(treks[0]?.id, !loading && !!treks[0]?.enrichment?.imageUrl)
 
   // The cascade belongs to the first deal only. A plate that a filter brings
   // back arrives at once, or the last one waits 350ms behind the others.
@@ -111,7 +194,7 @@ export default function GalleryScreen() {
             variant="large"
             title={TITLE}
             scrollOffset={scroll.scrollY}
-            style={headerSurface}
+            style={[headerSurface, barInset]}
             // `headerSurface` draws the band. A container of `AppBar`'s own
             // underneath it would put a solid colour behind the fade.
             containerColor="transparent"
@@ -119,65 +202,132 @@ export default function GalleryScreen() {
             // faces, where `actions` builds only icon and text buttons.
             trailing={
               <Row gap="xs" align="center">
-                <IconButton
-                  icon="map-outline"
-                  variant="outlined"
-                  accessibilityLabel="Open the index to sheets"
-                  onPress={() => router.push('/map')}
-                />
+                {wide ? null : (
+                  <IconButton
+                    icon="map-outline"
+                    variant="outlined"
+                    accessibilityLabel="Open the index to sheets"
+                    onPress={() => router.push('/map')}
+                  />
+                )}
                 <LampToggle />
               </Row>
             }
           />
         }
       >
-        <Column gap="lg">
-          <Typography variant="labelSmall" color={theme.colors.primary}>
-            {loading
-              ? 'SURVEY OF INDIA · SHEET 47 E · FETCHING PLATES…'
-              : `SURVEY OF INDIA · SHEET 47 E · ${visible.length} OF ${treks.length} ROUTES SHOWN`}
-          </Typography>
+        <View style={SPLIT_ROW}>
+          <View style={LIST_COLUMN}>
+            <Column gap="lg">
+              <Typography variant="labelSmall" color={theme.colors.primary}>
+                {loading
+                  ? 'SURVEY OF INDIA · SHEET 47 E · FETCHING PLATES…'
+                  : `SURVEY OF INDIA · SHEET 47 E · ${visible.length} OF ${treks.length} ROUTES SHOWN`}
+              </Typography>
 
-          <FilterBar filter={filter} onChange={handleFilter} />
-        </Column>
+              <FilterBar filter={filter} onChange={handleFilter} />
+            </Column>
 
-        {/*
-          `Presence` keeps a filtered-out card mounted until its `exit` plays,
-          and every child carries a key so `layout` knows a card moved rather
-          than remounted.
+            {/*
+              `Presence` keeps a filtered-out card mounted until its `exit`
+              plays, and every child carries a key so `layout` knows a card
+              moved rather than remounted.
 
-          The two cannot wrap each other: both read only their direct children.
-          `Presence` outside sees one keyless `<Stagger>` and renders nothing;
-          `Stagger` outside gives the whole `<Presence>` delay 0 and every card
-          lands together. So one `Stagger` per card carries that card's own
-          position, with `delay` rather than `interval` — its position term is
-          always 0. The cap holds the cascade to six cards.
-        */}
-        <Presence>
-          {visible.map((trek, index) => (
-            <Stagger
-              key={trek.id}
-              interval={0}
-              delay={dealt ? 0 : Math.min(index, 6) * 60}
+              The two cannot wrap each other: both read only their direct
+              children. `Presence` outside sees one keyless `<Stagger>` and
+              renders nothing; `Stagger` outside gives the whole `<Presence>`
+              delay 0 and every card lands together. So one `Stagger` per card
+              carries that card's own position, with `delay` rather than
+              `interval` — its position term is always 0. The cap holds the
+              cascade to six cards.
+            */}
+            <View
+              onLayout={handleGridLayout}
+              style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
             >
-              <TrekCard
-                trek={trek}
-                loading={loading}
-                href={`/trek/${trek.id}`}
-              />
-            </Stagger>
-          ))}
-        </Presence>
+              <Presence>
+                {visible.map((trek, index) => (
+                  <Stagger
+                    key={trek.id}
+                    interval={0}
+                    delay={dealt ? 0 : Math.min(index, 6) * 60}
+                  >
+                    <TrekCard
+                      trek={trek}
+                      loading={loading}
+                      href={`/trek/${trek.id}`}
+                      width={plateWidth}
+                      animateLayout={focused && gridReady}
+                      onExitEnd={plateLeft}
+                      lit={trek.id === litId}
+                      onHover={(hovered) => setLitId(hovered ? trek.id : null)}
+                    />
+                  </Stagger>
+                ))}
+              </Presence>
+            </View>
 
-        {visible.length === 0 ? (
-          <Typography
-            variant="bodyMedium"
-            color={theme.colors.onSurfaceVariant}
-          >
-            No surveyed route matches this legend.
-          </Typography>
-        ) : null}
+            {visible.length === 0 ? (
+              <Typography
+                variant="bodyMedium"
+                color={theme.colors.onSurfaceVariant}
+              >
+                No surveyed route matches this legend.
+              </Typography>
+            ) : null}
+          </View>
+
+          {wide ? (
+            <MapPanel
+              treks={treks}
+              litId={litId}
+              onLight={setLitId}
+              top={headerHeights.collapsed + contentStyle.padding}
+              // At rest the page starts under the expanded bar, so the panel
+              // must fit below that, not below the collapsed bar.
+              maxHeight={
+                windowHeight -
+                headerHeights.expanded -
+                2 * contentStyle.padding -
+                MAP_PANEL_CHROME
+              }
+            />
+          ) : null}
+        </View>
       </PageScroll>
     </Layout>
+  )
+}
+
+interface MapPanelProps {
+  treks: EnrichedTrek[]
+  litId: string | null
+  onLight: (id: string | null) => void
+  /** Where the panel sticks, from the top of the window. */
+  top: number
+  /** The tallest the map may get, so the whole panel fits the window. */
+  maxHeight: number
+}
+
+/** The index to sheets beside the plates, on a wide window. */
+function MapPanel({ treks, litId, onLight, top, maxHeight }: MapPanelProps) {
+  const theme = useTheme()
+
+  return (
+    <View style={[{ width: MAP_PANEL_WIDTH, gap: 12 }, stickyColumnStyle(top)]}>
+      <Typography variant="labelSmall" color={theme.colors.primary}>
+        INDEX TO SHEETS · 1:50,000
+      </Typography>
+      <SheetIndex
+        treks={treks}
+        // The reader touched a station, not a plate, so the photo fades in
+        // place rather than flying out of a plate — see `app/trek/[id].tsx`.
+        hrefFor={(trek) => `/trek/${trek.id}?via=map`}
+        maxHeight={maxHeight}
+        litId={litId}
+        onLight={onLight}
+      />
+      <SheetLegend />
+    </View>
   )
 }

@@ -4,6 +4,7 @@ import { memo } from 'react'
 import Svg, { Ellipse, G } from 'react-native-svg'
 import { useContour } from '../theme/mode'
 import { ink, ringDelay, withDelay } from '../theme/motion'
+import { lampStroke } from './lampStroke'
 
 /**
  * The contour texture that makes a surface read as a map sheet.
@@ -15,7 +16,8 @@ import { ink, ringDelay, withDelay } from '../theme/motion'
  * dash as long as the outline, offset out of view, animated back to zero. The
  * ink colour animates too, on its own `lamp` transition. The two must stay on
  * separate per-property transitions: they run on different schedules, and only
- * the colour is allowed to replay.
+ * the colour is allowed to replay. On web the colour comes from the group
+ * around the rings: see `lampStroke`.
  */
 
 /**
@@ -112,6 +114,7 @@ export const ContourField = memo(function ContourField({
   opacity = 1,
 }: ContourFieldProps) {
   const contour = useContour()
+  const paint = lampStroke(contour.line)
 
   const { bandHeight, bands } = bandLayout(width, height)
   const bandIndices = Array.from({ length: bands }, (_, index) => index)
@@ -156,6 +159,7 @@ export const ContourField = memo(function ContourField({
               <G
                 key={`${band}-${peakIndex}`}
                 transform={`rotate(${rotate} ${cx} ${cy})`}
+                {...paint.group}
               >
                 {Array.from({ length: peak.rings }, (_, ringIndex) => {
                   // Rings crowd near the summit and open out downslope, the
@@ -176,14 +180,14 @@ export const ContourField = memo(function ContourField({
                       ry={ry}
                       // The mount seed for the animated `stroke` below: a key
                       // only animates when it is present at mount.
-                      stroke={contour.line}
+                      {...paint.shape}
                       strokeWidth={ringIndex === peak.rings - 1 ? 1.1 : 0.7}
                       fill="none"
                       strokeDasharray={[length]}
                       strokeDashoffset={length}
                       animate={{
                         strokeDashoffset: 0,
-                        stroke: contour.line,
+                        ...paint.shape,
                       }}
                       transition={{
                         strokeDashoffset: withDelay(

@@ -1,12 +1,13 @@
-import { AppBar, Column, Layout, Row, Typography } from '@rootnative/components'
+import { AppBar, Column, Layout, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { router } from 'expo-router'
 import Head from 'expo-router/head'
 import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
-import { SheetIndex, StationSymbol } from '../src/components/SheetIndex'
+import { SheetIndex, SheetLegend } from '../src/components/SheetIndex'
 import {
   PAGE_FILL,
+  useSheetBarInset,
   useSheetContentStyle,
   useSheetHeaderHeights,
   useSheetHeaderSurface,
@@ -14,7 +15,6 @@ import {
 import { pageMetadata, pageTitle } from '../src/data/site'
 import { position } from '../src/data/types'
 import { useTreks } from '../src/data/useTreks'
-import { FACE } from '../src/theme/fonts'
 
 const TITLE = 'Index to sheets'
 
@@ -36,13 +36,14 @@ export default function IndexMapScreen() {
   const { treks } = useTreks()
   const scroll = usePageScroll()
   const contentStyle = useSheetContentStyle(20)
+  const barInset = useSheetBarInset(contentStyle)
   const headerHeights = useSheetHeaderHeights('small')
   const headerSurface = useSheetHeaderSurface(scroll.scrollY)
 
   const plotted = treks.filter((trek) => position(trek)).length
 
   return (
-    <Layout edges={['top', 'bottom']} style={PAGE_FILL}>
+    <Layout edges={['top']} style={PAGE_FILL}>
       <Head>
         <title>{pageTitle(TITLE)}</title>
       </Head>
@@ -55,7 +56,7 @@ export default function IndexMapScreen() {
             title={TITLE}
             canGoBack
             onBackPress={router.back}
-            style={headerSurface}
+            style={[headerSurface, barInset]}
             containerColor="transparent"
             trailing={<LampToggle />}
           />
@@ -79,25 +80,8 @@ export default function IndexMapScreen() {
           hrefFor={(trek) => `/trek/${trek.id}?via=map`}
         />
 
-        <Row gap="lg" align="center" wrap>
-          <LegendEntry summit label="Summit" />
-          <LegendEntry summit={false} label="Fort" />
-        </Row>
+        <SheetLegend />
       </PageScroll>
     </Layout>
-  )
-}
-
-function LegendEntry({ summit, label }: { summit: boolean; label: string }) {
-  return (
-    <Row gap="xs" align="center">
-      <StationSymbol summit={summit} />
-      <Typography
-        variant="titleSmall"
-        style={summit ? { fontFamily: FACE.serifMediumItalic } : undefined}
-      >
-        {label}
-      </Typography>
-    </Row>
   )
 }

@@ -1,9 +1,28 @@
-import { useBreakpointValue, useTheme } from '@rootnative/core'
+import {
+  useBreakpointValue,
+  useTheme,
+  useWindowDimensions,
+} from '@rootnative/core'
 import { useColorTransition, useTransform } from '@rootnative/inertia'
 import type { SharedValue } from '@rootnative/inertia/reanimated'
 import { useMemo } from 'react'
 import { HEADER_ALPHA, withAlpha } from '../theme/color'
-import { Platform, type ViewStyle } from 'react-native'
+import {
+  Platform,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from 'react-native'
+
+/**
+ * True for a measure that a screen must not store. On web, the stack keeps the
+ * screen below the top one mounted, with `display: none`, so each `onLayout`
+ * there reports a size of 0. A screen that stored it laid out for a width of 0,
+ * and on each return it drew the sheet again and moved the plates in from the
+ * corner of the window.
+ */
+export function isHiddenMeasure(event: LayoutChangeEvent) {
+  return event.nativeEvent.layout.width === 0
+}
 
 /**
  * How wide the reading column may get. A survey sheet is a fixed size: on a
@@ -16,23 +35,94 @@ export const SHEET_MAX_WIDTH = 720
  * `contentContainerStyle`, so the scroll bar stays at the window edge while
  * the plates sit in a centred column.
  *
+ * `wideMaxWidth` replaces the column cap from the `expanded` breakpoint up,
+ * for a screen that lays two columns side by side there.
+ *
  * The margin must come from `useBreakpointValue`, which is hydration-safe.
- * `useWindowDimensions()` reads `width: 0` on the static export, and React 19
- * adopts a server style on a mismatch, so a wide window keeps the phone margin.
+ * `useWindowDimensions()` from `react-native` reads `width: 0` on the static
+ * export, and React 19 adopts a server style on a mismatch, so a wide window
+ * keeps the phone margin.
  */
-export function useSheetContentStyle(gap: number): SheetContentStyle {
+export function useSheetContentStyle(
+  gap: number,
+  wideMaxWidth = SHEET_MAX_WIDTH,
+): SheetContentStyle {
   const padding = useBreakpointValue({ compact: 20, medium: 32 })
+  const maxWidth = useBreakpointValue({
+    compact: SHEET_MAX_WIDTH,
+    expanded: wideMaxWidth,
+  })
 
   return {
     padding,
     gap,
     width: '100%' as const,
-    maxWidth: SHEET_MAX_WIDTH,
+    maxWidth,
     alignSelf: 'center' as const,
   }
 }
 
-/** What `useSheetContentStyle` returns. `padding` is read back by callers. */
+/**
+ * True from the `expanded` breakpoint up, where a screen shows two columns.
+ * It is false for the first render of the static export — see
+ * `useSheetContentStyle`.
+ */
+export function useWideSheet() {
+  return useBreakpointValue({ compact: false, expanded: true })
+}
+
+/**
+ * Pads the `AppBar` so its edge lines up with the content column. The bar
+ * spans the window, and the column is centred, so on a wide window the title
+ * sat far to the left of the plates.
+ *
+ * The bar already insets its icons by `horizontalPadding`, which is the phone
+ * margin in the Survey theme. So a phone gets no padding and does not change.
+ */
+export function useSheetBarInset({
+  padding,
+  maxWidth,
+}: SheetContentStyle): ViewStyle | undefined {
+  const theme = useTheme()
+  const { width } = useWindowDimensions()
+  const barPadding = theme.topAppBar?.horizontalPadding ?? 4
+  const gutter = Math.max((width - maxWidth) / 2, 0) + padding
+  const inset = Math.round(gutter - barPadding)
+
+  return inset > 0 ? { paddingHorizontal: inset } : undefined
+}
+
+/**
+ * The row that holds the two columns of a wide sheet. `flex-start`, because a
+ * side column sticks only if it is shorter than the row.
+ */
+export const SPLIT_ROW: ViewStyle = {
+  flexDirection: 'row',
+  alignItems: 'flex-start',
+  gap: 32,
+}
+
+/** The column of a `SPLIT_ROW` that takes the width the side column leaves. */
+export const MAIN_COLUMN: ViewStyle = { flex: 1, minWidth: 0 }
+
+/**
+ * Keeps a side column in view while the page scrolls past it, on web. Native
+ * scrolls a `ScrollView`, where `sticky` does not exist, so the column scrolls
+ * with the page there.
+ *
+ * The parent row must set `alignItems: 'flex-start'`. A stretched column is as
+ * tall as the row, so it has no room to stick in.
+ */
+export function stickyColumnStyle(top: number): ViewStyle | undefined {
+  return Platform.OS === 'web'
+    ? ({ position: 'sticky', top } as unknown as ViewStyle)
+    : undefined
+}
+
+/**
+ * What `useSheetContentStyle` returns. Callers read back `padding` and
+ * `maxWidth`.
+ */
 export type SheetContentStyle = {
   padding: number
   gap: number

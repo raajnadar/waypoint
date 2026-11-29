@@ -1,16 +1,19 @@
-import { Column, Typography } from '@rootnative/components'
+import { Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { Motion, Stagger } from '@rootnative/inertia'
 import { MotionLine } from '@rootnative/inertia-svg'
-import { Link, type Href } from 'expo-router'
+import type { Href } from 'expo-router'
 import { useState } from 'react'
-import { View, type LayoutChangeEvent } from 'react-native'
-import Svg, { Circle, Polygon, Rect } from 'react-native-svg'
+import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
+import Svg, { Circle, G, Polygon, Rect } from 'react-native-svg'
 import { position, type EnrichedTrek } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { FACE } from '../theme/fonts'
 import { useContour } from '../theme/mode'
 import { ink, plate, withDelay } from '../theme/motion'
+import { lampStroke } from './lampStroke'
+import { LinkPressable } from './LinkPressable'
+import { isHiddenMeasure } from './sheetLayout'
 
 /**
  * The index to sheets: every route plotted on the graticule of the Survey of
@@ -37,8 +40,31 @@ const GUTTER_RIGHT = 24
  */
 const MAX_FRAME_WIDTH = 440
 
+/**
+ * The narrowest a `maxHeight` can make the frame, in points. A narrower map
+ * has no room beside Harishchandragad for its own name. On a short window the
+ * frame then runs a little past `maxHeight`.
+ */
+const MIN_FRAME_WIDTH = 260
+
+/** How much a station symbol grows while its route is lit. */
+const LIT_SCALE = 1.4
+
 /** Gap between two lines of the graticule starting to draw, in ms. */
 const LINE_INTERVAL = 50
+
+/**
+ * A new frame size moves a drawn line at once. `MotionLine` reads its static
+ * props only at mount, so the geometry goes through `animate` on these.
+ */
+const SNAP = { type: 'no-animation' } as const
+const SNAP_GEOMETRY = {
+  x1: SNAP,
+  y1: SNAP,
+  x2: SNAP,
+  y2: SNAP,
+  strokeDasharray: SNAP,
+}
 
 /** Gap between two stations settling, in ms. */
 const STATION_INTERVAL = 70
@@ -46,8 +72,24 @@ const STATION_INTERVAL = 70
 /** The touch target of a station, in points. */
 const STATION = 44
 
-/** How far a label reaches past its symbol, near enough, in points. */
-const LABEL_ROOM = 120
+/** The drawn size of a station symbol, in points. */
+const SYMBOL = 18
+
+/** The gap from a station to a name beside it: half the touch target. */
+const SIDE_CLEAR = STATION / 2
+
+/** The gap from a station to a name above or below it. */
+const STACK_CLEAR = SYMBOL / 2 + 2
+
+/**
+ * How much each overlap counts against a place for a name, for each point of
+ * overlap. A spill past the map edge counts 1: it only crowds the margin.
+ * Covering another name or a symbol hides data, so it counts more. A sheet
+ * number counts less: a name's ground hides it cleanly, and the reader loses
+ * only a corner label.
+ */
+const COVER_WEIGHT = 3
+const CELL_LABEL_WEIGHT = 0.25
 
 /**
  * How opaque the frame and the station names sit over the sheet. Denser than
@@ -103,6 +145,166 @@ export function sheetNumber(lat: number, lon: number) {
   return `${letter}/${column * 4 + row + 1}`
 }
 
+interface Size {
+  width: number
+  height: number
+}
+
+interface Box extends Size {
+  x: number
+  y: number
+}
+
+/** Where a name sits: its top-left corner, as an offset from its station. */
+interface LabelPlacement {
+  x: number
+  y: number
+  /** How the two lines align, so they hug the symbol. */
+  align: 'flex-start' | 'flex-end'
+}
+
+interface PlottedStation {
+  key: string
+  px: number
+  py: number
+  size: Size
+}
+
+function overlap(a: Box, b: Box) {
+  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+  const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+  return width > 0 && height > 0 ? width * height : 0
+}
+
+/** The places a name can take, best first. */
+function labelCandidates(
+  { width, height }: Size,
+  preferLeft: boolean,
+): LabelPlacement[] {
+  const at = (x: number, y: number, align: LabelPlacement['align']) => ({
+    x,
+    y,
+    align,
+  })
+  const above = -STACK_CLEAR - height
+  const right = at(SIDE_CLEAR, -height / 2, 'flex-start')
+  const left = at(-SIDE_CLEAR - width, -height / 2, 'flex-end')
+  const aboveRight = at(-SYMBOL / 2, above, 'flex-start')
+  const belowRight = at(-SYMBOL / 2, STACK_CLEAR, 'flex-start')
+  const aboveLeft = at(SYMBOL / 2 - width, above, 'flex-end')
+  const belowLeft = at(SYMBOL / 2 - width, STACK_CLEAR, 'flex-end')
+  const aboveMiddle = at(-width / 2, above, 'flex-start')
+  const belowMiddle = at(-width / 2, STACK_CLEAR, 'flex-start')
+
+  return [
+    ...(preferLeft
+      ? [left, right, aboveLeft, belowLeft, aboveRight, belowRight]
+      : [right, left, aboveRight, belowRight, aboveLeft, belowLeft]),
+    aboveMiddle,
+    belowMiddle,
+  ]
+}
+
+/** Enough passes for a cluster of names to settle. Each pass moves fewer. */
+const MAX_LABEL_PASSES = 8
+
+/**
+ * A place for each name, so that no name covers another name or a station
+ * symbol, and no name leaves the map. A name with no free place takes the
+ * place that covers the least.
+ *
+ * The first pass runs north to south, and each name avoids the names before
+ * it. Then each name moves to its best place given all the others, until no
+ * name moves. One pass is not enough for a cluster: a name placed early can
+ * take the only free place of a name after it.
+ *
+ * A station in the east third of the map tries the west side first, because
+ * a name to its east runs off the frame.
+ */
+function placeLabels(
+  stations: PlottedStation[],
+  map: Size,
+  cellLabels: Box[],
+): Map<string, LabelPlacement> {
+  const symbols = stations.map((station) => ({
+    x: station.px - SYMBOL / 2 - 2,
+    y: station.py - SYMBOL / 2 - 2,
+    width: SYMBOL + 4,
+    height: SYMBOL + 4,
+  }))
+  const frame = { x: 0, y: 0, ...map }
+
+  // The part of each option's cost that the other names don't change.
+  const options = stations.map((station, index) =>
+    labelCandidates(station.size, station.px > map.width * 0.6).map(
+      (placement, rank) => {
+        const box = {
+          x: station.px + placement.x,
+          y: station.py + placement.y,
+          ...station.size,
+        }
+        let cost = box.width * box.height - overlap(box, frame)
+        symbols.forEach((symbol, other) => {
+          if (other !== index) cost += overlap(box, symbol) * COVER_WEIGHT
+        })
+        for (const cell of cellLabels) {
+          cost += overlap(box, cell) * CELL_LABEL_WEIGHT
+        }
+        // Breaks a tie in list order, and never outweighs a real overlap.
+        cost += rank * 0.01
+        return { placement, box, cost }
+      },
+    ),
+  )
+
+  const chosen: number[] = stations.map(() => -1)
+  const costOf = (index: number, option: number) => {
+    const { box, cost } = options[index][option]
+    let total = cost
+    chosen.forEach((pick, other) => {
+      if (other !== index && pick >= 0) {
+        total += overlap(box, options[other][pick].box) * COVER_WEIGHT
+      }
+    })
+    return total
+  }
+
+  for (let pass = 0; pass < MAX_LABEL_PASSES; pass++) {
+    let moved = false
+    for (const index of stations.keys()) {
+      let best = chosen[index]
+      let bestCost = best >= 0 ? costOf(index, best) : Infinity
+      for (const option of options[index].keys()) {
+        const cost = costOf(index, option)
+        if (cost < bestCost) {
+          best = option
+          bestCost = cost
+        }
+      }
+      if (best !== chosen[index]) {
+        chosen[index] = best
+        moved = true
+      }
+    }
+    if (!moved) break
+  }
+
+  return new Map(
+    stations.map((station, index) => [
+      station.key,
+      options[index][chosen[index]].placement,
+    ]),
+  )
+}
+
+/**
+ * The size of a name before it is measured. The static export can't measure
+ * text, so its first render places the names from this.
+ */
+function estimateLabel(trek: EnrichedTrek): Size {
+  return { width: trek.name.length * 8 + 8, height: 36 }
+}
+
 /** `73.25` as `73°15′`. */
 function degrees(value: number) {
   const whole = Math.floor(value)
@@ -114,15 +316,48 @@ interface SheetIndexProps {
   treks: EnrichedTrek[]
   /** The route a station opens, as a link, so web can open it in a new tab. */
   hrefFor: (trek: EnrichedTrek) => Href
+  /**
+   * The tallest the frame may get, in points. The area is tall and narrow, so
+   * a side panel that must stay in the window caps the frame by height.
+   */
+  maxHeight?: number
+  /** The id of the route to mark, such as the plate under the pointer. */
+  litId?: string | null
+  /** Called with a route id when the pointer enters a station, null on leave. */
+  onLight?: (id: string | null) => void
 }
 
-export function SheetIndex({ treks, hrefFor }: SheetIndexProps) {
+export function SheetIndex({
+  treks,
+  hrefFor,
+  maxHeight,
+  litId = null,
+  onLight,
+}: SheetIndexProps) {
   const theme = useTheme()
   const contour = useContour()
-  const [frameWidth, setFrameWidth] = useState(0)
+  const [available, setAvailable] = useState(0)
+  const [labelSizes, setLabelSizes] = useState<Record<string, Size>>({})
 
   function handleLayout(event: LayoutChangeEvent) {
-    setFrameWidth(Math.min(event.nativeEvent.layout.width, MAX_FRAME_WIDTH))
+    if (isHiddenMeasure(event)) return
+    setAvailable(event.nativeEvent.layout.width)
+  }
+
+  function handleLabelLayout(key: string, event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout
+    // On web the measure layer reports a size of 0 as it unmounts, after the
+    // real size is stored.
+    if (width === 0 || height === 0) return
+    // A box a fraction narrower than its text wraps the text. Web reports
+    // whole pixels, rounded down, so the width gets one more point.
+    const size = { width: Math.ceil(width) + 1, height: Math.ceil(height) }
+    setLabelSizes((current) =>
+      current[key]?.width === size.width &&
+      current[key]?.height === size.height
+        ? current
+        : { ...current, [key]: size },
+    )
   }
 
   const plotted = treks.flatMap((trek) => {
@@ -131,17 +366,26 @@ export function SheetIndex({ treks, hrefFor }: SheetIndexProps) {
   })
   const bounds = sheetBounds(plotted)
 
-  if (!bounds || frameWidth <= 0) {
+  if (!bounds || available <= 0) {
     return <View style={{ width: '100%' }} onLayout={handleLayout} />
   }
 
   const { north, south, west, east } = bounds
-  const mapWidth = frameWidth - GUTTER_LEFT - GUTTER_RIGHT
   // A degree of longitude is shorter than a degree of latitude away from the
   // equator, so the frame is taller than the plain ratio of the two spans.
   const middle = (((north + south) / 2) * Math.PI) / 180
-  const mapHeight =
-    (mapWidth * (north - south)) / ((east - west) * Math.cos(middle))
+  const aspect = (north - south) / ((east - west) * Math.cos(middle))
+  const fitHeight =
+    maxHeight === undefined
+      ? Infinity
+      : (maxHeight - GUTTER_TOP) / aspect + GUTTER_LEFT + GUTTER_RIGHT
+  const frameWidth = Math.min(
+    available,
+    MAX_FRAME_WIDTH,
+    Math.max(fitHeight, MIN_FRAME_WIDTH),
+  )
+  const mapWidth = frameWidth - GUTTER_LEFT - GUTTER_RIGHT
+  const mapHeight = mapWidth * aspect
 
   const x = (lon: number) => ((lon - west) / (east - west)) * mapWidth
   const y = (lat: number) => ((north - lat) / (north - south)) * mapHeight
@@ -183,8 +427,30 @@ export function SheetIndex({ treks, hrefFor }: SheetIndexProps) {
   )
 
   const stations = plotted
-    .map((point) => ({ ...point, px: x(point.lon), py: y(point.lat) }))
+    .map((point) => ({
+      ...point,
+      key: point.trek.id,
+      px: x(point.lon),
+      py: y(point.lat),
+      size: labelSizes[labelKey(point.trek)] ?? estimateLabel(point.trek),
+    }))
     .sort((a, b) => b.lat - a.lat)
+
+  // The mono figures run about 7pt to a character.
+  const cellLabels = cells.map((cell) => ({
+    x: cell.left + 4,
+    y: cell.top + 3,
+    width: cell.number.length * 7,
+    height: 14,
+  }))
+  const placements = placeLabels(
+    stations,
+    { width: mapWidth, height: mapHeight },
+    cellLabels,
+  )
+  const unmeasured = stations.filter(
+    (station) => !labelSizes[labelKey(station.trek)],
+  )
 
   return (
     <View
@@ -212,27 +478,42 @@ export function SheetIndex({ treks, hrefFor }: SheetIndexProps) {
               const length = Math.ceil(
                 Math.hypot(line.x2 - line.x1, line.y2 - line.y1),
               )
-              const stroke = line.major ? contour.ink : contour.grid
+              const paint = lampStroke(
+                line.major ? contour.ink : contour.grid,
+              )
 
               return (
-                <MotionLine
-                  // The dash length locks at mount, so a new frame size is a
-                  // new line.
-                  key={`${line.key}:${length}`}
-                  x1={line.x1}
-                  y1={line.y1}
-                  x2={line.x2}
-                  y2={line.y2}
-                  stroke={stroke}
-                  strokeWidth={line.major ? 1.4 : 0.8}
-                  strokeDasharray={[length]}
-                  strokeDashoffset={length}
-                  animate={{ strokeDashoffset: 0, stroke }}
-                  transition={{
-                    strokeDashoffset: withDelay(ink, index * LINE_INTERVAL),
-                    stroke: 'lamp',
-                  }}
-                />
+                <G
+                  // Not keyed by size: a new line draws itself again, and the
+                  // frame follows the window height beside the plates.
+                  key={line.key}
+                  {...paint.group}
+                >
+                  <MotionLine
+                    x1={line.x1}
+                    y1={line.y1}
+                    x2={line.x2}
+                    y2={line.y2}
+                    {...paint.shape}
+                    strokeWidth={line.major ? 1.4 : 0.8}
+                    strokeDasharray={[length]}
+                    strokeDashoffset={length}
+                    animate={{
+                      x1: line.x1,
+                      y1: line.y1,
+                      x2: line.x2,
+                      y2: line.y2,
+                      strokeDasharray: [length],
+                      strokeDashoffset: 0,
+                      ...paint.shape,
+                    }}
+                    transition={{
+                      ...SNAP_GEOMETRY,
+                      strokeDashoffset: withDelay(ink, index * LINE_INTERVAL),
+                      stroke: 'lamp',
+                    }}
+                  />
+                </G>
               )
             })}
           </Svg>
@@ -301,110 +582,204 @@ export function SheetIndex({ treks, hrefFor }: SheetIndexProps) {
 
         <Stagger interval={STATION_INTERVAL} delay={drawn}>
           {stations.map((station) => {
-            const crowded = stations.some(
-              (other) =>
-                other.px > station.px &&
-                other.px - station.px < LABEL_ROOM &&
-                Math.abs(other.py - station.py) < STATION,
-            )
-            const side =
-              station.px > mapWidth * 0.6 || crowded ? 'left' : 'right'
+            const placement = placements.get(station.key)
 
             return (
               <Station
-                key={station.trek.id}
+                key={station.key}
                 trek={station.trek}
-                side={side}
-                anchor={{
-                  top: GUTTER_TOP + station.py - STATION / 2,
-                  ...(side === 'right'
-                    ? { left: GUTTER_LEFT + station.px - STATION / 2 }
-                    : {
-                        right:
-                          frameWidth - GUTTER_LEFT - station.px - STATION / 2,
-                      }),
+                center={{
+                  left: GUTTER_LEFT + station.px,
+                  top: GUTTER_TOP + station.py,
                 }}
+                label={placement && { ...placement, ...station.size }}
                 href={hrefFor(station.trek)}
+                lit={station.trek.id === litId}
+                onLight={onLight}
               />
             )
           })}
         </Stagger>
+
+        {/*
+          Each name is measured here once, unseen, so `placeLabels` works from
+          its real size. The stations wait for the frame to draw, so the names
+          have their places long before they show.
+        */}
+        {unmeasured.length > 0 ? (
+          <View
+            style={MEASURE_LAYER}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {unmeasured.map((station) => (
+              <View
+                key={station.key}
+                onLayout={(event) =>
+                  handleLabelLayout(labelKey(station.trek), event)
+                }
+              >
+                <StationLabel trek={station.trek} lit={false} />
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
     </View>
   )
 }
 
+const MEASURE_LAYER: ViewStyle = {
+  position: 'absolute',
+  left: 0,
+  top: 0,
+  opacity: 0,
+  pointerEvents: 'none',
+  alignItems: 'flex-start',
+}
+
+/** Two names with the same text and lettering have the same size. */
+function labelKey(trek: EnrichedTrek) {
+  return `${trek.name}|${trek.elevationM}|${trek.features.includes('summit')}`
+}
+
 interface StationProps {
   trek: EnrichedTrek
-  /** Which side of the symbol the name sits on. */
-  side: 'left' | 'right'
-  /** Places the symbol's centre on the station. */
-  anchor: { top: number; left?: number; right?: number }
+  /** The station's position in the frame. */
+  center: { left: number; top: number }
+  label?: LabelPlacement & Size
   href: Href
+  lit: boolean
+  onLight?: (id: string | null) => void
 }
 
 /**
- * One plotted route: the symbol, the name and the spot height. The name
- * follows the sheet's lettering rule — italic for a peak, roman for a fort.
+ * One plotted route: the symbol, the name and the spot height.
+ *
+ * The control is the 44pt box around the symbol. The name hangs outside it,
+ * wherever `placeLabels` put it. On web the name is inside the link, so it
+ * takes a click too. Native hit-tests only inside the box, so there the
+ * symbol is the target.
  */
-function Station({ trek, side, anchor, href }: StationProps) {
-  const theme = useTheme()
+function Station({ trek, center, label, href, lit, onLight }: StationProps) {
   const isSummit = trek.features.includes('summit')
 
-  // `Slot` under `Link asChild` throws on an array `style`, so the style here
-  // must stay one object.
   return (
-    <Link href={href} push asChild>
-      <Motion.Pressable
-        accessibilityLabel={`${trek.name}, ${trek.elevationM} metres`}
-        style={{
-          position: 'absolute',
-          ...anchor,
-          height: STATION,
-          flexDirection: side === 'right' ? 'row' : 'row-reverse',
-          alignItems: 'center',
-        }}
-        initial={{ opacity: 0, scale: 0.85 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{
-          opacity: { type: 'timing', duration: 200 },
-          scale: plate,
-        }}
-        gesture={{ pressed: { scale: 0.94 } }}
-      >
-        <View
-          style={{
-            width: STATION,
-            height: STATION,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+    <LinkPressable
+      href={href}
+      accessibilityLabel={`${trek.name}, ${trek.elevationM} metres`}
+      style={{
+        position: 'absolute',
+        left: center.left - STATION / 2,
+        top: center.top - STATION / 2,
+        width: STATION,
+        height: STATION,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+      initial={{ opacity: 0, scale: 0.85 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{
+        opacity: { type: 'timing', duration: 200 },
+        scale: plate,
+      }}
+      gesture={{ pressed: { scale: 0.94 } }}
+      onHoverIn={onLight ? () => onLight(trek.id) : undefined}
+      onHoverOut={onLight ? () => onLight(null) : undefined}
+    >
+      {/*
+        The outer `Stagger` holds each station until the frame is drawn, and
+        it delays every later `animate` change in the subtree too. This one
+        gives the symbol a delay of 0, so it answers the pointer at once.
+      */}
+      <Stagger interval={0}>
+        <Motion.View
+          animate={{ scale: lit ? LIT_SCALE : 1 }}
+          transition="press"
         >
           <StationSymbol summit={isSummit} />
-        </View>
-        <Column
+        </Motion.View>
+      </Stagger>
+      {label ? (
+        <View
           style={{
-            paddingHorizontal: 4,
-            backgroundColor: withAlpha(theme.colors.surface, INDEX_ALPHA),
+            position: 'absolute',
+            left: STATION / 2 + label.x,
+            top: STATION / 2 + label.y,
+            width: label.width,
           }}
         >
-          <Typography
-            variant="titleSmall"
-            style={
-              isSummit ? { fontFamily: FACE.serifMediumItalic } : undefined
-            }
-          >
-            {trek.name}
-          </Typography>
-          <Typography
-            variant="labelSmall"
-            color={theme.colors.onSurfaceVariant}
-          >
-            {trek.elevationM} M
-          </Typography>
-        </Column>
-      </Motion.Pressable>
-    </Link>
+          <StationLabel trek={trek} lit={lit} align={label.align} />
+        </View>
+      ) : null}
+    </LinkPressable>
+  )
+}
+
+/**
+ * A station's name and spot height. The name follows the sheet's lettering
+ * rule — italic for a peak, roman for a fort.
+ */
+function StationLabel({
+  trek,
+  lit,
+  align = 'flex-start',
+}: {
+  trek: EnrichedTrek
+  lit: boolean
+  align?: LabelPlacement['align']
+}) {
+  const theme = useTheme()
+  const isSummit = trek.features.includes('summit')
+  const ground = lit ? theme.colors.secondaryContainer : theme.colors.surface
+
+  // No `numberOfLines`: on web it clips the text, so the measure layer reads a
+  // width of 0.
+  return (
+    <View
+      style={{
+        alignItems: align,
+        paddingHorizontal: 4,
+        backgroundColor: withAlpha(ground, INDEX_ALPHA),
+      }}
+    >
+      <Typography
+        variant="titleSmall"
+        style={isSummit ? { fontFamily: FACE.serifMediumItalic } : undefined}
+      >
+        {trek.name}
+      </Typography>
+      <Typography
+        variant="labelSmall"
+        color={theme.colors.onSurfaceVariant}
+      >
+        {trek.elevationM} M
+      </Typography>
+    </View>
+  )
+}
+
+/** The key to the two station symbols. */
+export function SheetLegend() {
+  return (
+    <Row gap="lg" align="center" wrap>
+      <LegendEntry summit label="Summit" />
+      <LegendEntry summit={false} label="Fort" />
+    </Row>
+  )
+}
+
+function LegendEntry({ summit, label }: { summit: boolean; label: string }) {
+  return (
+    <Row gap="xs" align="center">
+      <StationSymbol summit={summit} />
+      <Typography
+        variant="titleSmall"
+        style={summit ? { fontFamily: FACE.serifMediumItalic } : undefined}
+      >
+        {label}
+      </Typography>
+    </Row>
   )
 }
 
@@ -418,7 +793,7 @@ export function StationSymbol({ summit }: { summit: boolean }) {
   const paper = withAlpha(theme.colors.surface, SURFACE_ALPHA)
 
   return (
-    <Svg width={18} height={18} viewBox="0 0 18 18">
+    <Svg width={SYMBOL} height={SYMBOL} viewBox="0 0 18 18">
       {summit ? (
         <>
           <Polygon

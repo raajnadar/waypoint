@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { Platform, View, type LayoutChangeEvent } from 'react-native'
 import { SheetBackdrop, type SheetContent } from './Sheet'
 import {
+  isHiddenMeasure,
   sheetHeaderBoxStyle,
   type SheetContentStyle,
   type SheetHeaderHeights,
@@ -166,6 +167,7 @@ export function PageScroll({
   }
 
   function handleLayout(event: LayoutChangeEvent) {
+    if (isHiddenMeasure(event)) return
     const { width, height } = event.nativeEvent.layout
     handleContentSize(width, height)
   }

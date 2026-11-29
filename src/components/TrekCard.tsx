@@ -7,20 +7,21 @@ import {
   Typography,
 } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
-import { Motion } from '@rootnative/inertia'
-import { Link, type Href } from 'expo-router'
+import { Motion, usePresence } from '@rootnative/inertia'
+import type { Href } from 'expo-router'
 import type { EnrichedTrek } from '../data/types'
 import { elevationGain, gradient } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { plate } from '../theme/motion'
+import { LinkPressable } from './LinkPressable'
 
 /**
  * One trek, as a plate pasted onto the sheet.
  *
  * On mount the plate settles onto the desk, on press it sinks, and `layout`
- * and `exit` carry the filter — all on the same `plate` token, so a card
- * leaves the way it arrived. The stagger belongs to the `<Stagger>` in the
- * gallery, not here.
+ * and `exit` carry the filter. The arrival, the press and the move use the
+ * `plate` token. The exit rises on `FADE`, so the plates after it move
+ * sooner. The stagger belongs to the `<Stagger>` in the gallery, not here.
  *
  * Press feedback is not a Material state layer. The surface itself moves,
  * which is what a printed card would do.
@@ -34,10 +35,29 @@ interface TrekCardProps {
    */
   loading: boolean
   href: Href
+  /** A fixed width for a grid cell. Without it the plate fills its column. */
+  width?: number
+  /** True while the reader points at this route's station on the map. */
+  lit?: boolean
+  /** Called when the pointer enters or leaves the plate. Web only. */
+  onHover?: (hovered: boolean) => void
+  /**
+   * False to snap to a new place or size. True moves the plate there on
+   * `plate`.
+   */
+  animateLayout?: boolean
+  /**
+   * Called when the exit of the plate ends, in the same update in which
+   * `<Presence>` removes the plate.
+   */
+  onExitEnd?: () => void
 }
 
 /** Resting lift of a plate above the sheet, in points. */
 const LIFT = 3
+
+/** How far a plate rises off the sheet under the pointer, in points. */
+const HOVER_RISE = 2
 
 /**
  * The photo height on the plate and on the detail hero. One height for both,
@@ -53,127 +73,160 @@ export const PHOTO_HEIGHT = 200
  */
 const SOURCE_ONLY = { type: 'no-animation' } as const
 
-export function TrekCard({ trek, loading, href }: TrekCardProps) {
+/**
+ * The fade of a plate, in and out. The exit rise uses it too. `<Presence>`
+ * removes a plate only when every exit key comes to rest, and the `plate`
+ * spring comes to rest long after the plate fades out. On the spring, the gap
+ * stayed empty for about 600ms before the plates after it moved.
+ */
+const FADE = { type: 'timing', duration: 200 } as const
+
+export function TrekCard({
+  trek,
+  loading,
+  href,
+  width,
+  lit = false,
+  onHover,
+  animateLayout = true,
+  onExitEnd,
+}: TrekCardProps) {
   const theme = useTheme()
+  const presence = usePresence()
+  const leaving = presence?.isPresent === false
 
   // Survey of India convention: a peak takes italic, a fort stays roman.
   const isSummit = trek.features.includes('summit')
 
   const photo = trek.enrichment?.imageUrl
 
-  // On web the plate renders as an `<a href>`, so Cmd-click, a new tab and
-  // Copy Link work. `Link` gives the press handler and the `link` role.
   return (
-    <Link href={href} push asChild>
-      <Motion.Pressable
-        accessibilityLabel={`${trek.name}, ${trek.subtitle}`}
-        initial={{ opacity: 0, translateY: 12 }}
-        animate={{ opacity: 1, translateY: 0 }}
-        // A filtered-out plate rises the same 12pt it settled through, so
-        // removal reads as the reverse of the deal.
-        exit={{ opacity: 0, translateY: -12 }}
-        // No `delay`: the `<Stagger>` around the list adds it, so a reordering
-        // filter re-derives every delay instead of reading a stale `index` prop.
-        transition={{
-          opacity: { type: 'timing', duration: 200 },
-          translateY: plate,
+    <LinkPressable
+      href={href}
+      accessibilityLabel={`${trek.name}, ${trek.subtitle}`}
+      initial={{ opacity: 0, translateY: 12 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      // A filtered-out plate rises the same 12pt it settled through, so
+      // removal reads as the reverse of the deal.
+      exit={{ opacity: 0, translateY: -12 }}
+      // No `delay`: the `<Stagger>` around the list adds it, so a reordering
+      // filter re-derives every delay instead of reading a stale `index` prop.
+      transition={{
+        opacity: FADE,
+        translateY: leaving ? FADE : plate,
+      }}
+      layout={animateLayout ? 'plate' : undefined}
+      onAnimationEnd={
+        onExitEnd
+          ? () => {
+              if (leaving) onExitEnd()
+            }
+          : undefined
+      }
+      // Only the lift animates. The hard offset shadow belongs to the `<Card>`
+      // below, so a `shadowOffset` key here would drive a shadow with no colour
+      // to paint with. The press layer wins over the hover layer, so a
+      // pressed plate sinks even under the pointer.
+      gesture={{
+        hovered: { translateY: -HOVER_RISE },
+        pressed: { translateY: LIFT },
+      }}
+      // The `gesture` layer composes these with its own hover handlers.
+      onHoverIn={onHover ? () => onHover(true) : undefined}
+      onHoverOut={onHover ? () => onHover(false) : undefined}
+      style={width === undefined ? undefined : { width }}
+    >
+      <Card
+        variant="elevated"
+        // The elevated variant's own colour, held just off solid so the sheet
+        // reads through it.
+        containerColor={withAlpha(
+          theme.colors.surfaceContainerLow,
+          SURFACE_ALPHA,
+        )}
+        // A hard offset shadow has almost no ground to fall on at night, so a
+        // hairline keeps the card readable there. `flexGrow` makes the plates
+        // in one grid row the same height.
+        style={{
+          flexGrow: 1,
+          borderWidth: 1,
+          borderColor: lit ? theme.colors.primary : theme.colors.outline,
         }}
-        layout="plate"
-        // Only the lift animates. The hard offset shadow belongs to the `<Card>`
-        // below, so a `shadowOffset` key here would drive a shadow with no colour
-        // to paint with.
-        gesture={{ pressed: { translateY: LIFT } }}
       >
-        <Card
-          variant="elevated"
-          // The elevated variant's own colour, held just off solid so the sheet
-          // reads through it.
-          containerColor={withAlpha(
-            theme.colors.surfaceContainerLow,
-            SURFACE_ALPHA,
-          )}
-          // A hard offset shadow has almost no ground to fall on at night, so a
-          // hairline keeps the card readable there.
-          style={{
-            borderWidth: 1,
-            borderColor: theme.colors.outline,
-          }}
-        >
-          {/*
-          Three states, not two: without the skeleton every plate jumps 200pt
-          taller the moment Wikipedia answers. `animated={false}` because up to
-          six of these pulse at once, which reads as flicker.
-        */}
-          {photo ? (
-            <Card.Media height={PHOTO_HEIGHT}>
+        {/*
+        Three states, not two: without the skeleton every plate jumps 200pt
+        taller the moment Wikipedia answers. `animated={false}` because up to
+        six of these pulse at once, which reads as flicker.
+      */}
+        {photo ? (
+          <Card.Media height={PHOTO_HEIGHT}>
+            {/*
+            The fade sits on a wrapper: the image's own transition is
+            `SOURCE_ONLY`, and the FLIP reads that one.
+          */}
+            <Motion.View
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition="fold"
+              style={{ width: '100%', height: '100%' }}
+            >
               {/*
-              The fade sits on a wrapper: the image's own transition is
-              `SOURCE_ONLY`, and the FLIP reads that one.
+              `layoutId` pairs this with the detail hero: touching the plate
+              FLIPs this exact image into the next screen.
             */}
-              <Motion.View
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition="fold"
+              <Motion.Image
+                layoutId={`trek-photo-${trek.id}`}
+                source={{ uri: photo }}
+                resizeMode="cover"
+                transition={SOURCE_ONLY}
                 style={{ width: '100%', height: '100%' }}
-              >
-                {/*
-                `layoutId` pairs this with the detail hero: touching the plate
-                FLIPs this exact image into the next screen.
-              */}
-                <Motion.Image
-                  layoutId={`trek-photo-${trek.id}`}
-                  source={{ uri: photo }}
-                  resizeMode="cover"
-                  transition={SOURCE_ONLY}
-                  style={{ width: '100%', height: '100%' }}
-                  accessibilityIgnoresInvertColors
-                />
-              </Motion.View>
-            </Card.Media>
-          ) : loading ? (
-            <Card.Media height={PHOTO_HEIGHT}>
-              <Skeleton
-                width="100%"
-                height="100%"
-                shape="rectangle"
-                animated={false}
+                accessibilityIgnoresInvertColors
               />
-            </Card.Media>
-          ) : null}
+            </Motion.View>
+          </Card.Media>
+        ) : loading ? (
+          <Card.Media height={PHOTO_HEIGHT}>
+            <Skeleton
+              width="100%"
+              height="100%"
+              shape="rectangle"
+              animated={false}
+            />
+          </Card.Media>
+        ) : null}
 
-          <Card.Content>
-            <Typography
-              variant="labelSmall"
-              color={theme.colors.onSurfaceVariant}
-            >
-              {trek.sheet.toUpperCase()} · {trek.district.toUpperCase()}
-            </Typography>
+        <Card.Content>
+          <Typography
+            variant="labelSmall"
+            color={theme.colors.onSurfaceVariant}
+          >
+            {trek.sheet.toUpperCase()} · {trek.district.toUpperCase()}
+          </Typography>
 
-            <Typography variant={isSummit ? 'headlineSmall' : 'titleLarge'}>
-              {trek.name}
-            </Typography>
+          <Typography variant={isSummit ? 'headlineSmall' : 'titleLarge'}>
+            {trek.name}
+          </Typography>
 
-            <Typography
-              variant="bodySmall"
-              color={theme.colors.onSurfaceVariant}
-            >
-              {trek.subtitle}
-            </Typography>
+          <Typography
+            variant="bodySmall"
+            color={theme.colors.onSurfaceVariant}
+          >
+            {trek.subtitle}
+          </Typography>
 
-            <Row gap="md" py="sm">
-              <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
-              <Stat label="GAIN" value={`${elevationGain(trek)} m`} />
-              <Stat label="GRADIENT" value={`${gradient(trek).toFixed(1)}%`} />
-            </Row>
+          <Row gap="md" py="sm">
+            <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
+            <Stat label="GAIN" value={`${elevationGain(trek)} m`} />
+            <Stat label="GRADIENT" value={`${gradient(trek).toFixed(1)}%`} />
+          </Row>
 
-            <Row gap="sm" wrap>
-              <Tag>{trek.difficulty}</Tag>
-              <Tag>{trek.baseVillage}</Tag>
-            </Row>
-          </Card.Content>
-        </Card>
-      </Motion.Pressable>
-    </Link>
+          <Row gap="sm" wrap>
+            <Tag>{trek.difficulty}</Tag>
+            <Tag>{trek.baseVillage}</Tag>
+          </Row>
+        </Card.Content>
+      </Card>
+    </LinkPressable>
   )
 }
 
