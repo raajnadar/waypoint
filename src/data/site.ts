@@ -1,5 +1,5 @@
 import type { Metadata } from 'expo-server'
-import { formatHours, type Trek } from './types'
+import { formatHours, type Route, type Trek } from './types'
 
 export const SITE_NAME = 'Waypoint'
 
@@ -12,11 +12,19 @@ export function pageTitle(name: string) {
 
 /**
  * The one-line summary a search result or a link preview shows for a trek.
- * It describes the usual route.
+ * It describes the usual route unless you give a route.
  */
-export function trekDescription(trek: Trek) {
-  const [route] = trek.routes
+export function trekDescription(trek: Trek, route: Route = trek.routes[0]) {
   return `${trek.subtitle}. ${trek.elevationM} m, ${route.difficulty} grade, ${formatHours(route.ascentHours)} up from ${route.baseVillage}.`
+}
+
+/**
+ * The public address of a trek page. A native share sends it too, so a
+ * reader without the app opens the same route on the web.
+ */
+export function trekUrl(trek: Trek, route: Route = trek.routes[0]) {
+  const query = route.id === trek.routes[0].id ? '' : `?route=${route.id}`
+  return `${SITE_URL}/trek/${trek.id}${query}`
 }
 
 interface PageMetadataInput {

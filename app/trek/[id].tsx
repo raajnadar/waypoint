@@ -15,6 +15,7 @@ import Head from 'expo-router/head'
 import type { GenerateMetadataFunction } from 'expo-server'
 import type { ReactNode } from 'react'
 import { Platform, View, type ViewStyle } from 'react-native'
+import { MapsLink, ShareButton } from '../../src/components/FieldKit'
 import { Legend } from '../../src/components/FilterBar'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
 import { sheetName } from '../../src/components/SheetIndex'
@@ -31,7 +32,12 @@ import {
 } from '../../src/components/sheetLayout'
 import { PHOTO_HEIGHT } from '../../src/components/TrekCard'
 import { useHydrated } from '../../src/components/useHydrated'
-import { pageMetadata, pageTitle, trekDescription } from '../../src/data/site'
+import {
+  pageMetadata,
+  pageTitle,
+  trekDescription,
+  trekUrl,
+} from '../../src/data/site'
 import {
   elevationGain,
   formatHours,
@@ -213,6 +219,13 @@ export default function TrekDetailScreen() {
             onBackPress={router.back}
             style={[headerSurface, barInset]}
             containerColor="transparent"
+            trailing={
+              <ShareButton
+                title={trek.name}
+                message={trekDescription(trek, route)}
+                url={trekUrl(trek, route)}
+              />
+            }
           />
         }
       >
@@ -328,6 +341,7 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
 
           <RouteNote route={route} />
           <GridReference trek={trek} />
+          <BaseInMaps route={route} />
         </Column>
       </Rise>
 
@@ -419,6 +433,7 @@ function FactPanel({ trek, route, onRoute }: BodyProps) {
           </View>
           <RouteNote route={route} />
           <GridReference trek={trek} />
+          <BaseInMaps route={route} />
         </Column>
       </Card.Content>
     </Card>
@@ -481,6 +496,22 @@ function GridReference({ trek }: { trek: EnrichedTrek }) {
       label="GRID REFERENCE"
       value={`${at.lat.toFixed(4)}° N  ${at.lon.toFixed(4)}° E`}
     />
+  )
+}
+
+/**
+ * The pin is the base village, not the summit: the reader drives to the
+ * base, and the route switch changes it.
+ */
+function BaseInMaps({ route }: { route: Route }) {
+  const place = {
+    lat: route.baseLat,
+    lon: route.baseLon,
+    label: route.baseVillage,
+  }
+
+  return (
+    <MapsLink place={place}>{`Open ${route.baseVillage} in Maps`}</MapsLink>
   )
 }
 
