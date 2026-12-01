@@ -224,6 +224,7 @@ export function PageScroll({
         // shows once the page moves.
         scrollIndicatorInsets={{ top: headerHeights.collapsed }}
         onContentSizeChange={handleContentSize}
+        keyboardDismissMode="on-drag"
       >
         <SheetBackdrop content={content} delay={backdropDelay} />
         {column}

@@ -1,4 +1,5 @@
 import {
+  defaultTopAppBarTokens,
   useBreakpointValue,
   useTheme,
   useWindowDimensions,
@@ -72,24 +73,30 @@ export function useWideSheet() {
 }
 
 /**
- * Pads the `AppBar` so its edge lines up with the content column. The bar
+ * Pads the `AppBar` so its edges line up with the content column. The bar
  * spans the window, and the column is centred, so on a wide window the title
  * sat far to the left of the plates.
  *
- * The bar already insets its icons by `horizontalPadding`, which is the phone
- * margin in the Survey theme. So a phone gets no padding and does not change.
+ * The start edge lines up the first thing in the bar: the back button when
+ * the bar has one, else the title. The end edge lines up the last action.
+ * The math follows the `TopAppBarTokens` geometry in `@rootnative/core`.
  */
-export function useSheetBarInset({
-  padding,
-  maxWidth,
-}: SheetContentStyle): ViewStyle | undefined {
+export function useSheetBarInset(
+  { padding, maxWidth }: SheetContentStyle,
+  { leading = false }: { leading?: boolean } = {},
+): ViewStyle {
   const theme = useTheme()
   const { width } = useWindowDimensions()
-  const barPadding = theme.topAppBar?.horizontalPadding ?? 4
+  const bar = theme.topAppBar ?? defaultTopAppBarTokens
   const gutter = Math.max((width - maxWidth) / 2, 0) + padding
-  const inset = Math.round(gutter - barPadding)
+  const start = leading
+    ? bar.horizontalPadding
+    : bar.horizontalPadding + bar.titleStartInset
 
-  return inset > 0 ? { paddingHorizontal: inset } : undefined
+  return {
+    paddingStart: Math.max(Math.round(gutter - start), 0),
+    paddingEnd: Math.max(Math.round(gutter - bar.horizontalPadding), 0),
+  }
 }
 
 /**

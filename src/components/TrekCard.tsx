@@ -1,7 +1,7 @@
 import {
   Card,
-  Chip,
   Column,
+  Divider,
   Row,
   Skeleton,
   Typography,
@@ -9,7 +9,7 @@ import {
 import { useTheme } from '@rootnative/core'
 import { Motion, usePresence } from '@rootnative/inertia'
 import type { Href } from 'expo-router'
-import type { EnrichedTrek, Route } from '../data/types'
+import type { EnrichedTrek, Route, SeasonMark } from '../data/types'
 import { elevationGain, formatHours } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { plate } from '../theme/motion'
@@ -42,6 +42,8 @@ interface TrekCardProps {
   width?: number
   /** True while the reader points at this route's station on the map. */
   lit?: boolean
+  /** The season mark of the trek now, from `seasonMarks`. */
+  seasonMark?: SeasonMark
   /** Called when the pointer enters or leaves the plate. Web only. */
   onHover?: (hovered: boolean) => void
   /**
@@ -54,6 +56,15 @@ interface TrekCardProps {
    * `<Presence>` removes the plate.
    */
   onExitEnd?: () => void
+}
+
+/**
+ * The caption text of each mark. `OFF SEASON`, not `OUT OF SEASON`: the
+ * longer text wraps the caption on the narrowest plate.
+ */
+const SEASON_MARK_LABEL: Record<SeasonMark, string> = {
+  'in-season': 'IN SEASON',
+  'off-season': 'OFF SEASON',
 }
 
 /** Resting lift of a plate above the sheet, in points. */
@@ -91,6 +102,7 @@ export function TrekCard({
   href,
   width,
   lit = false,
+  seasonMark,
   onHover,
   animateLayout = true,
   onExitEnd,
@@ -107,7 +119,7 @@ export function TrekCard({
   return (
     <LinkPressable
       href={href}
-      accessibilityLabel={`${trek.name}, ${trek.subtitle}`}
+      accessibilityLabel={`${trek.name}, ${trek.subtitle}${seasonMark ? `, ${SEASON_MARK_LABEL[seasonMark].toLowerCase()} now` : ''}`}
       initial={{ opacity: 0, translateY: 12 }}
       animate={{ opacity: 1, translateY: 0 }}
       // A filtered-out plate rises the same 12pt it settled through, so
@@ -205,6 +217,16 @@ export function TrekCard({
             color={theme.colors.onSurfaceVariant}
           >
             {sheetName(trek.lat, trek.lon)} · {trek.district.toUpperCase()}
+            {/*
+              In the caption line, not as a tag: the gallery knows the date
+              only after hydration, and a new tag can wrap its row and push
+              the plate taller after the first paint.
+            */}
+            {seasonMark ? (
+              <Typography variant="labelSmall" color={theme.colors.primary}>
+                {` · ${SEASON_MARK_LABEL[seasonMark]}`}
+              </Typography>
+            ) : null}
           </Typography>
 
           <Typography variant={isSummit ? 'headlineSmall' : 'titleLarge'}>
@@ -224,48 +246,29 @@ export function TrekCard({
             {trek.subtitle}
           </Typography>
 
+          <Divider style={{ marginTop: theme.spacing.sm }} />
+
           {/*
             Time, not gradient: half the routes have no sourced distance, and
             a plate with a blank figure reads as a printing fault.
           */}
-          <Row gap="md" py="sm">
+          <Row justify="space-between" gap="md" py="xs">
             <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
             <Stat label="GAIN" value={`${elevationGain(trek, route)} m`} />
             <Stat label="ASCENT" value={formatHours(route.ascentHours)} />
+            <Stat label="GRADE" value={route.difficulty} />
           </Row>
 
-          <Row gap="sm" wrap>
-            <Tag>{route.difficulty}</Tag>
-            <Tag>{route.baseVillage}</Tag>
-            {trek.routes.length > 1 ? (
-              <Tag>{`${trek.routes.length} routes`}</Tag>
-            ) : null}
-          </Row>
+          <Typography
+            variant="labelSmall"
+            color={theme.colors.onSurfaceVariant}
+          >
+            FROM {route.baseVillage.toUpperCase()}
+            {trek.routes.length > 1 ? ` · ${trek.routes.length} ROUTES` : ''}
+          </Typography>
         </Card.Content>
       </Card>
     </LinkPressable>
-  )
-}
-
-/**
- * A static metadata pill. It must not take an `onPress`: a `Chip` with no
- * action is a label, but with one it is a `<button>` inside the plate's own
- * button on the web, which is a hydration error.
- */
-function Tag({ children }: { children: string }) {
-  const theme = useTheme()
-
-  return (
-    <Chip
-      // Without a veil a contour line crosses the label, which reads as a
-      // printing slip rather than as a pill lying on a sheet.
-      containerColor={withAlpha(theme.colors.surface, SURFACE_ALPHA)}
-      // `containerColor` also sets the border, so the veil erases the
-      // outline. State it back.
-      style={{ borderColor: theme.colors.outline }}
-    >
-      {children}
-    </Chip>
   )
 }
 

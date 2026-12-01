@@ -101,6 +101,58 @@ export function formatHours([min, max]: [number, number]) {
   return `${min}–${max} h`
 }
 
+/**
+ * The trekking seasons of the Sahyadri, by month from January. The monsoon
+ * runs from June to September. Trek sources count the cool, green months
+ * after it, October to February, as winter.
+ */
+const SEASON_BY_MONTH: readonly Season[] = [
+  'winter',
+  'winter',
+  'summer',
+  'summer',
+  'summer',
+  'monsoon',
+  'monsoon',
+  'monsoon',
+  'monsoon',
+  'winter',
+  'winter',
+  'winter',
+]
+
+/** India Standard Time, UTC+5:30. */
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
+
+/**
+ * The season in Maharashtra at this moment. It reads the month in India, not
+ * on the device, because the season belongs to the hills, not to the reader.
+ */
+export function seasonAt(date: Date): Season {
+  const month = new Date(date.getTime() + IST_OFFSET_MS).getUTCMonth()
+  return SEASON_BY_MONTH[month]
+}
+
+export type SeasonMark = 'in-season' | 'off-season'
+
+/**
+ * The season mark of each trek, by id. A mark on every plate says nothing,
+ * and in winter almost every trek is in season. So only the smaller group
+ * gets a mark: the treks off season when most are in season, else the
+ * treks in season.
+ */
+export function seasonMarks(treks: Trek[], season: Season) {
+  const isIn = (trek: Trek) => trek.season.includes(season)
+  const markOff = treks.filter(isIn).length * 2 > treks.length
+  const marks = new Map<string, SeasonMark>()
+
+  for (const trek of treks) {
+    if (markOff && !isIn(trek)) marks.set(trek.id, 'off-season')
+    if (!markOff && isIn(trek)) marks.set(trek.id, 'in-season')
+  }
+  return marks
+}
+
 export const WATER_LABEL: Record<Water, string> = {
   'all-year': 'all year',
   seasonal: 'seasonal',

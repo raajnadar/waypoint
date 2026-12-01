@@ -241,14 +241,20 @@ const shared = {
   // labels, and the contour texture already gives the eye somewhere to rest.
   spacing: { xs: 3, sm: 6, md: 10, lg: 16, xl: 24 },
 
-  // 20 + 12 sums to the 32 the plates take from `useSheetContentStyle`, so the
-  // title lands on the same vertical as the caption under it. The stock MD3 16
-  // left it half a gutter to the left of every other line on the sheet. The
-  // split keeps a gutter for the trailing icon's touch target.
+  // 8 + 12 sums to the 20 of the phone gutter in `useSheetContentStyle`, so
+  // the title lands on the same vertical as the caption under it, expanded and
+  // collapsed. `useSheetBarInset` pads the bar out to each wider gutter.
+  //
+  // The large bar is shorter than the MD3 152, with less room under its
+  // title. The MD3 values left a 48pt gap between the title and the caption
+  // under it, so the caption read as a separate block, not as the title's
+  // annotation.
   topAppBar: {
     ...defaultTopAppBarTokens,
-    horizontalPadding: 20,
+    horizontalPadding: 8,
     titleStartInset: 12,
+    largeContainerHeight: 120,
+    largeTitleBottomPadding: 8,
   },
 }
 

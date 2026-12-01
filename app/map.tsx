@@ -36,7 +36,7 @@ export default function IndexMapScreen() {
   const { treks } = useTreks()
   const scroll = usePageScroll()
   const contentStyle = useSheetContentStyle(20)
-  const barInset = useSheetBarInset(contentStyle)
+  const barInset = useSheetBarInset(contentStyle, { leading: true })
   const headerHeights = useSheetHeaderHeights('small')
   const headerSurface = useSheetHeaderSurface(scroll.scrollY)
 

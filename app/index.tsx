@@ -19,6 +19,8 @@ import {
   filterToParams,
   NO_FILTER,
   routeForFilter,
+  SORT_ORDER,
+  sortTreks,
   type FilterParams,
   type TrekFilter,
 } from '../src/components/FilterBar'
@@ -44,7 +46,7 @@ import {
 import { TrekCard } from '../src/components/TrekCard'
 import { useHydrated } from '../src/components/useHydrated'
 import { pageMetadata, pageTitle } from '../src/data/site'
-import type { EnrichedTrek } from '../src/data/types'
+import { seasonAt, seasonMarks, type EnrichedTrek } from '../src/data/types'
 import { BUNDLED_TREKS, useTreks } from '../src/data/useTreks'
 
 const TITLE = 'Sahyadri Range'
@@ -86,7 +88,7 @@ function gridColumns(width: number) {
 export function generateMetadata() {
   return pageMetadata({
     name: TITLE,
-    description: `${BUNDLED_TREKS.length} treks in the Sahyadri range of Maharashtra. Filter them by grade and season.`,
+    description: `${BUNDLED_TREKS.length} treks in the Sahyadri range of Maharashtra. Find them by name, sort them, and filter them by grade and season.`,
     path: '/',
   })
 }
@@ -161,15 +163,33 @@ export default function GalleryScreen() {
 
   // The URL holds the filter, so a reload keeps it and a link shares it. The
   // static export renders the full list, so the query waits for hydration.
-  const { grade, season } = useLocalSearchParams<FilterParams>()
+  const { grade, season, sort, q } = useLocalSearchParams<FilterParams>()
   const hydrated = useHydrated()
-  const filter = useMemo(
-    () => (hydrated ? filterFromParams({ grade, season }) : NO_FILTER),
-    [hydrated, grade, season],
-  )
 
-  const visible = useMemo(() => applyFilter(treks, filter), [treks, filter])
+  // A controlled field must get its new text in the same update as the key
+  // press. The URL comes back one navigation update later, so the field keeps
+  // its own text from the first key, and the URL only seeds it.
+  const [typed, setTyped] = useState<string | null>(null)
+
+  const filter = useMemo(() => {
+    if (!hydrated) return NO_FILTER
+    const fromUrl = filterFromParams({ grade, season, sort, q })
+    return typed === null ? fromUrl : { ...fromUrl, query: typed }
+  }, [hydrated, grade, season, sort, q, typed])
+
+  const visible = useMemo(
+    () => sortTreks(applyFilter(treks, filter), filter),
+    [treks, filter],
+  )
   const sheets = useMemo(() => degreeSheets(treks).join(', '), [treks])
+
+  // The static export can't know the date of the visit. The marks come from
+  // all the treks, not from the plates a filter shows, so a filter never
+  // moves a mark from one plate to another.
+  const marks = useMemo(
+    () => (hydrated ? seasonMarks(treks, seasonAt(new Date())) : null),
+    [hydrated, treks],
+  )
 
   // The cascade belongs to the first deal only. A plate that a filter brings
   // back arrives at once, or the last one waits 350ms behind the others.
@@ -182,6 +202,7 @@ export default function GalleryScreen() {
   // than stepping back through each chip the reader pressed.
   function handleFilter(next: TrekFilter) {
     setHoldHeight(scroll.scrollY.value + windowHeight)
+    setTyped(next.query)
     router.setParams(filterToParams(next))
   }
 
@@ -225,11 +246,20 @@ export default function GalleryScreen() {
         <View style={SPLIT_ROW}>
           <View style={LIST_COLUMN}>
             <Column gap="lg">
-              <Typography variant="labelSmall" color={theme.colors.primary}>
-                {loading
-                  ? `SURVEY OF INDIA · SHEETS ${sheets} · FETCHING PLATES…`
-                  : `SURVEY OF INDIA · SHEETS ${sheets} · ${visible.length} OF ${treks.length} TREKS SHOWN`}
-              </Typography>
+              {/*
+                Two parts, so a narrow sheet wraps between them, not inside
+                a sheet number.
+              */}
+              <Row justify="space-between" wrap columnGap="lg" rowGap="xs">
+                <Typography variant="labelSmall" color={theme.colors.primary}>
+                  SURVEY OF INDIA · SHEETS {sheets}
+                </Typography>
+                <Typography variant="labelSmall" color={theme.colors.primary}>
+                  {loading
+                    ? 'FETCHING PLATES…'
+                    : `${visible.length} OF ${treks.length} TREKS SHOWN${filter.sort ? ` · ${SORT_ORDER[filter.sort].toUpperCase()}` : ''}`}
+                </Typography>
+              </Row>
 
               <FilterBar filter={filter} onChange={handleFilter} />
             </Column>
@@ -276,6 +306,7 @@ export default function GalleryScreen() {
                         animateLayout={focused && gridReady}
                         onExitEnd={plateLeft}
                         lit={trek.id === litId}
+                        seasonMark={marks?.get(trek.id)}
                         onHover={(hovered) =>
                           setLitId(hovered ? trek.id : null)
                         }

@@ -110,7 +110,7 @@ export default function TrekDetailScreen() {
   const hydrated = useHydrated()
   const wide = useWideSheet()
   const contentStyle = useSheetContentStyle(20, DETAIL_MAX_WIDTH)
-  const barInset = useSheetBarInset(contentStyle)
+  const barInset = useSheetBarInset(contentStyle, { leading: true })
   const headerHeights = useSheetHeaderHeights('small')
   // This bar does not collapse, but the hook still owns which thing scrolls.
   const scroll = usePageScroll()
