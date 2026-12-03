@@ -13,7 +13,7 @@ import { Motion, Stagger } from '@rootnative/inertia'
 import { router, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import type { GenerateMetadataFunction } from 'expo-server'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Platform, View, type ViewStyle } from 'react-native'
 import { MapsLink, ShareButton } from '../../src/components/FieldKit'
 import { Legend } from '../../src/components/FilterBar'
@@ -38,6 +38,12 @@ import {
   trekDescription,
   trekUrl,
 } from '../../src/data/site'
+import {
+  clockTime,
+  dayBudget,
+  dayLabel,
+  daylightPlan,
+} from '../../src/data/daylight'
 import {
   elevationGain,
   formatHours,
@@ -340,6 +346,7 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
           ))}
 
           <RouteNote route={route} />
+          <Daylight trek={trek} route={route} />
           <GridReference trek={trek} />
           <BaseInMaps route={route} />
         </Column>
@@ -372,6 +379,10 @@ interface WideBodyProps extends BodyProps {
  * The wide layout: the photo and the text on the left, and the facts in a
  * panel on the right that stays in view. The panel rises first, because the
  * facts are what a reader compares between routes.
+ *
+ * The daylight plan sits under the photo, not in the panel. In the panel it
+ * makes a trek with a route switch taller than a 700pt window, and the
+ * sticky panel then hides its last rows.
  */
 function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
   const extract = trek.enrichment?.extract
@@ -381,6 +392,10 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
       <View style={READING_COLUMN}>
         {hero}
         <Stagger interval={RISE_INTERVAL} delay={RISE_DELAY + RISE_INTERVAL}>
+          <Rise>
+            <Daylight trek={trek} route={route} />
+          </Rise>
+
           {extract ? (
             <Rise>
               <Typography variant="bodyLarge">{extract}</Typography>
@@ -484,6 +499,47 @@ function RouteNote({ route }: { route: Route }) {
     <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
       {route.note}
     </Typography>
+  )
+}
+
+/**
+ * Sunrise, sunset and the latest start for the route, today in India. The
+ * export can't know the date of the visit, so the times wait for hydration.
+ * The block keeps its size, so the page doesn't move when they show.
+ */
+function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
+  const theme = useTheme()
+  const hydrated = useHydrated()
+  const [today] = useState(() => new Date())
+  const plan = hydrated ? daylightPlan(trek, route, today) : undefined
+  const budget = dayBudget(route)
+  const hours = (value: number) => formatHours([value, value])
+  const time = (value: Date | undefined) =>
+    value ? clockTime(value) : UNKNOWN
+
+  const parts = `${hours(budget.ascentHours)} up, about ${hours(budget.descentHours)} down, and ${hours(budget.spareHours)} to spare before sunset`
+  const rule =
+    plan?.fitsInDaylight === false
+      ? `No start in daylight allows ${parts}.`
+      : `START BY allows ${parts}.`
+
+  return (
+    <Column gap="sm">
+      <Typography variant="labelSmall" color={theme.colors.primary}>
+        {plan ? `DAYLIGHT · ${dayLabel(today)} · IST` : 'DAYLIGHT · IST'}
+      </Typography>
+      <Row gap="lg" wrap>
+        <Field label="SUNRISE" value={time(plan?.sunrise)} />
+        <Field label="SUNSET" value={time(plan?.sunset)} />
+        <Field
+          label="START BY"
+          value={plan?.fitsInDaylight ? clockTime(plan.startBy) : UNKNOWN}
+        />
+      </Row>
+      <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
+        {rule}
+      </Typography>
+    </Column>
   )
 }
 

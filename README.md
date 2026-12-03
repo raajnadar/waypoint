@@ -95,6 +95,12 @@ minutes to reach a device.
 | `note`             | string, optional               | A fact a hiker needs: ladders, a permit, a closure.             |
 | `verify`           | array of field names, optional | Route fields with one source, sources that disagree, or none.   |
 
+The daylight plan on the detail page reads the `max` of `ascentHours`. It adds
+a descent of 60% of that, rounded up to half an hour, and 1 hour to spare.
+START BY is sunset minus that sum, rounded down to 15 minutes. Sunrise and
+sunset are for the summit position, today in India. The app calculates them in
+`src/data/daylight.ts`, with no network.
+
 The grades follow one rule:
 
 - `easy`: a clear path or steps, under about 2 hours up, nothing exposed.

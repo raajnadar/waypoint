@@ -138,8 +138,8 @@ const SEASON_BY_MONTH: readonly Season[] = [
   'winter',
 ]
 
-/** India Standard Time, UTC+5:30. */
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
+/** India Standard Time, UTC+5:30. India has no daylight saving time. */
+export const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
 
 /**
  * The season in Maharashtra at this moment. It reads the month in India, not
