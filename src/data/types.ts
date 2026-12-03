@@ -55,7 +55,10 @@ export interface Trek {
 
 /** Facts fetched from Wikipedia for one trek. */
 export interface TrekEnrichment {
+  /** A `data:` URI, or a `file:` URI for a photo saved on the device. */
   imageUrl?: string
+  /** The Wikimedia URL of the photo. A saved photo with the same URL is reused. */
+  imageSource?: string
   imageWidth?: number
   imageHeight?: number
   extract?: string
@@ -64,6 +67,20 @@ export interface TrekEnrichment {
 /** A trek merged with whatever enrichment succeeded. */
 export interface EnrichedTrek extends Trek {
   enrichment?: TrekEnrichment
+}
+
+/** The treks and their Wikipedia facts, keyed by wiki title. */
+export interface TrekData {
+  treks: Trek[]
+  enrichment: Record<string, TrekEnrichment>
+}
+
+/** The last copy of the data that came from the network, kept for offline use. */
+export interface SavedSheet extends TrekData {
+  /** The hosted file the treks came from. A different URL is a different data shape. */
+  source: string
+  /** ISO time of the fetch. */
+  savedAt: string
 }
 
 /** Where the summit sits. */

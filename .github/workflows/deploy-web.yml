@@ -29,6 +29,9 @@ jobs:
 
       - run: npx expo export --platform web
 
+      # Writes the list of app files into the service worker, for offline use
+      - run: node scripts/pwa/precache.mjs dist
+
       # GitHub Pages serves this file for unknown paths
       - run: cp dist/+not-found.html dist/404.html
 

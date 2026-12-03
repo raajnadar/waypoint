@@ -1,0 +1,28 @@
+{
+  "name": "Waypoint",
+  "short_name": "Waypoint",
+  "description": "Sahyadri treks on a Survey of India sheet. It opens with no network after the first visit.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDE4D2",
+  "theme_color": "#EDE4D2",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

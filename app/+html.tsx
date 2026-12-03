@@ -33,6 +33,22 @@ export default function Html({ children }: PropsWithChildren) {
         />
         <style id="document-scroll" dangerouslySetInnerHTML={{ __html: CSS }} />
 
+        <link rel="manifest" href={`${BASE_URL}/manifest.webmanifest`} />
+        {/* The light paper of `survey.ts`, the first sheet on the web. */}
+        <meta name="theme-color" content="#EDE4D2" />
+        <link
+          rel="apple-touch-icon"
+          href={`${BASE_URL}/icons/apple-touch-icon.png`}
+        />
+
+        {/*
+          Only the export registers the worker. In development it would keep
+          old bundles, and Metro serves new ones on each change.
+        */}
+        {process.env.NODE_ENV === 'production' ? (
+          <script dangerouslySetInnerHTML={{ __html: REGISTER_WORKER }} />
+        ) : null}
+
         {/*
           Reveals the pre-rendered content if the bundle has not taken over in
           four seconds. The first `Motion.*` to mount stamps
@@ -61,6 +77,21 @@ export default function Html({ children }: PropsWithChildren) {
     </html>
   )
 }
+
+/** `experiments.baseUrl` in `app.json`. GitHub Pages serves the site from `/waypoint`. */
+const BASE_URL = process.env.EXPO_BASE_URL ?? ''
+
+/**
+ * Registers `public/sw.js` after the page loads, so the worker's downloads
+ * don't compete with the first visit.
+ */
+const REGISTER_WORKER = `
+if ('serviceWorker' in navigator) {
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('${BASE_URL}/sw.js', { scope: '${BASE_URL}/' })
+  })
+}
+`
 
 /**
  * Lets the page grow instead of pinning it to the window.

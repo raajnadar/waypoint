@@ -148,23 +148,57 @@ export async function fetchPhotoUrls(
   }
 }
 
+function enrichmentBatches(wikiTitles: string[]) {
+  return Array.from(
+    { length: Math.ceil(wikiTitles.length / MAX_EXTRACTS) },
+    (_, index) =>
+      wikiTitles.slice(index * MAX_EXTRACTS, (index + 1) * MAX_EXTRACTS),
+  )
+}
+
+function enrichmentUrl(wikiTitles: string[]) {
+  const params = new URLSearchParams({
+    action: 'query',
+    prop: 'pageimages|extracts',
+    titles: wikiTitles.join('|'),
+    pithumbsize: String(THUMB_WIDTH),
+    exintro: '1',
+    explaintext: '1',
+    redirects: '1',
+    format: 'json',
+    formatversion: '2',
+    origin: '*',
+  })
+  return `${ENDPOINT}?${params}`
+}
+
+/**
+ * The exact API URLs `fetchEnrichment` asks for these titles. The web
+ * service worker keeps their answers under these keys for offline use.
+ */
+export function enrichmentUrls(wikiTitles: string[]) {
+  return enrichmentBatches(wikiTitles).map(enrichmentUrl)
+}
+
 /**
  * Fetch Wikipedia facts for every trek page, in batches of `MAX_EXTRACTS`.
  *
  * Returns a map keyed by the requested wiki title. Enrichment is decorative,
  * so a failed batch leaves its pages out of the map.
+ *
+ * `saved` is the enrichment of the saved sheet. A photo whose Wikimedia URL
+ * didn't change comes from there, so a launch after the first downloads no
+ * photos.
  */
 export async function fetchEnrichment(
   wikiTitles: string[],
+  saved: Record<string, TrekEnrichment> = {},
   signal?: AbortSignal,
 ): Promise<Record<string, TrekEnrichment>> {
-  const batches = Array.from(
-    { length: Math.ceil(wikiTitles.length / MAX_EXTRACTS) },
-    (_, index) =>
-      wikiTitles.slice(index * MAX_EXTRACTS, (index + 1) * MAX_EXTRACTS),
-  )
   const results = await Promise.all(
-    batches.map((batch) => fetchEnrichmentBatch(batch, signal)),
+    enrichmentBatches(wikiTitles).map((batch) =>
+      fetchEnrichmentBatch(batch, saved, signal),
+    ),
   )
   return Object.assign({}, ...results)
 }
@@ -178,25 +212,13 @@ export async function fetchEnrichment(
  */
 async function fetchEnrichmentBatch(
   wikiTitles: string[],
+  saved: Record<string, TrekEnrichment>,
   signal?: AbortSignal,
 ): Promise<Record<string, TrekEnrichment>> {
   if (wikiTitles.length === 0) return {}
 
-  const params = new URLSearchParams({
-    action: 'query',
-    prop: 'pageimages|extracts',
-    titles: wikiTitles.join('|'),
-    pithumbsize: String(THUMB_WIDTH),
-    exintro: '1',
-    explaintext: '1',
-    redirects: '1',
-    format: 'json',
-    formatversion: '2',
-    origin: '*',
-  })
-
   try {
-    const response = await fetch(`${ENDPOINT}?${params}`, {
+    const response = await fetch(enrichmentUrl(wikiTitles), {
       signal,
       headers: {
         'User-Agent': USER_AGENT,
@@ -217,12 +239,18 @@ async function fetchEnrichmentBatch(
       pages.map(async (page) => {
         const key = requestedFor.get(page.title) ?? page.title
         const source = page.thumbnail?.source
+        const savedPhoto =
+          source && saved[key]?.imageSource === source
+            ? saved[key].imageUrl
+            : undefined
 
         const enrichment: TrekEnrichment = {
-          // A `data:` URI, not the remote URL — see `fetchImageAsDataUri`.
-          imageUrl: source
-            ? await fetchImageAsDataUri(source, signal)
-            : undefined,
+          // A `data:` URI or a saved `file:` URI, never the remote URL — see
+          // `fetchImageAsDataUri`.
+          imageUrl:
+            savedPhoto ??
+            (source ? await fetchImageAsDataUri(source, signal) : undefined),
+          imageSource: source,
           imageWidth: page.thumbnail?.width,
           imageHeight: page.thumbnail?.height,
           extract: page.extract,

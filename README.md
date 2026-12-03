@@ -34,6 +34,8 @@ Then press `i` for iOS, `a` for Android, or `w` for web. To open the app on a ph
 - `@rootnative/impulse` — gesture hooks: pinch, pan and double tap zoom the index map
 - `ThemeProvider` already wired up in the root layout
 - A custom "Survey" theme, with Spectral and IBM Plex Mono faces
+- Offline use: a service worker and an install manifest on the web, and a
+  saved copy on disk on iOS and Android
 
 ## Data
 
@@ -110,6 +112,47 @@ added to the JSON must be added there too.
 4. Push to `main`. The deploy publishes the file with the site, and the app
    reads the new data on the next start. A native build needs no new release.
 
+## Offline
+
+The app works with no network after one visit on the web, or one launch on a
+phone. When the treks come from a saved copy, the gallery shows
+`OFFLINE · SAVED 2 DEC` with the date of that copy.
+
+### On iOS and Android
+
+The app saves the last data from the network in its document folder: the trek
+file, the Wikipedia extracts, and each photo as a file. The next launch shows
+this copy at once, then asks the network. The app doesn't download a photo
+again when its Wikimedia URL didn't change. The code is in
+`src/data/savedSheet.native.ts`.
+
+### On the web
+
+`public/sw.js` is a service worker. `public/manifest.webmanifest` lets a
+browser install the site.
+
+- On install, the worker keeps each page, bundle, font and icon of the deploy.
+- After the page loads the data, the worker keeps the trek file, the Wikipedia
+  answers and the photos.
+- Pages and data try the network first. After 4 s with no answer, the saved
+  copy shows.
+- Photos come from the saved copy first, because a Wikimedia photo URL never
+  changes its content.
+
+The worker needs the list of files in the export. `scripts/pwa/precache.mjs`
+writes it into `dist/sw.js`, and the deploy runs it after `expo export`.
+Without that step, the worker keeps only the data.
+
+Only the export registers the worker, not `expo start`. To try it on your
+computer:
+
+1. Run `npx expo export --platform web`.
+2. Run `node scripts/pwa/precache.mjs dist`.
+3. Serve `dist/` at `/waypoint/`, as GitHub Pages does.
+
+The PNG icons in `public/icons/` come from `icon.svg`. When you change it,
+render it again at 512, 192 and 180 px.
+
 ## Project structure
 
 ```
@@ -118,10 +161,15 @@ app/
 └── index.tsx         # Trek list screen
 src/
 ├── components/       # Sheet, ContourField
-├── data/             # Trek types, the data fetch, the Wikipedia fetch
+├── data/             # Trek types, the data fetch, the Wikipedia fetch, the saved copy
+├── offline/          # The page side of the service worker
 └── theme/            # Survey theme, fonts, colour mode
 assets/               # App icons, splash screen, demo QR code
 public/api/v2/        # treks.json, served with the web export (v1 for old builds)
+public/sw.js          # The service worker, for offline use on the web
+public/manifest.webmanifest  # Lets a browser install the site
+public/icons/         # The install icons, from icon.svg
+scripts/pwa/          # precache.mjs writes the list of app files into the worker
 app.json              # Expo config
 package.json
 tsconfig.json
@@ -132,7 +180,7 @@ CLAUDE.md             # Points AI agents at the RootNative LLM docs
 
 [.github/workflows/deploy-web.yml](.github/workflows/deploy-web.yml) deploys the web build to GitHub Pages. It runs on a push to `main` and on manual dispatch.
 
-The workflow runs `yarn install --frozen-lockfile`, then `npx expo export --platform web`, then copies `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves `404.html` for an unknown path. It uploads `dist/` as the Pages artifact.
+The workflow runs `yarn install --frozen-lockfile`, then `npx expo export --platform web`, then `node scripts/pwa/precache.mjs dist` (see [Offline](#offline)), then copies `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves `404.html` for an unknown path. It uploads `dist/` as the Pages artifact.
 
 Two settings in [app.json](app.json) make this work:
 

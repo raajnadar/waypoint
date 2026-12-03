@@ -79,6 +79,17 @@ const GRID_ROWS: ViewStyle = {
   gap: GAP,
 }
 
+/** The caption for a saved copy: `OFFLINE · SAVED 2 DEC`. */
+function savedCaption(savedAt: string) {
+  const date = new Date(savedAt)
+  if (Number.isNaN(date.getTime())) return 'OFFLINE · SAVED COPY'
+  const day = date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+  })
+  return `OFFLINE · SAVED ${day.toUpperCase()}`
+}
+
 /** How many plates fit side by side in a list of this width. */
 function gridColumns(width: number) {
   const fit = Math.floor((width + GAP) / (MIN_PLATE_WIDTH + GAP))
@@ -114,7 +125,7 @@ export function generateMetadata() {
  */
 export default function GalleryScreen() {
   const theme = useTheme()
-  const { treks, loading } = useTreks()
+  const { treks, loading, savedAt } = useTreks()
   const scroll = usePageScroll()
   const wide = useWideSheet()
   const contentStyle = useSheetContentStyle(GAP, GALLERY_MAX_WIDTH)
@@ -259,6 +270,11 @@ export default function GalleryScreen() {
                     ? 'FETCHING PLATES…'
                     : `${visible.length} OF ${treks.length} TREKS SHOWN${filter.sort ? ` · ${SORT_ORDER[filter.sort].toUpperCase()}` : ''}`}
                 </Typography>
+                {savedAt ? (
+                  <Typography variant="labelSmall" color={theme.colors.primary}>
+                    {savedCaption(savedAt)}
+                  </Typography>
+                ) : null}
               </Row>
 
               <FilterBar filter={filter} onChange={handleFilter} />
