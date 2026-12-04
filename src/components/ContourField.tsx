@@ -181,7 +181,7 @@ export const ContourField = memo(function ContourField({
                       // The mount seed for the animated `stroke` below: a key
                       // only animates when it is present at mount.
                       {...paint.shape}
-                      strokeWidth={ringIndex === peak.rings - 1 ? 1.1 : 0.7}
+                      strokeWidth={ringIndex === peak.rings - 1 ? 1.5 : 0.9}
                       fill="none"
                       strokeDasharray={[length]}
                       strokeDashoffset={length}

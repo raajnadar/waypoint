@@ -1406,10 +1406,10 @@
   resolved "https://registry.yarnpkg.com/@rootnative/inertia/-/inertia-0.0.30.tgz#0088d7c73de9c8bd2adeca203957a30aa67a5769"
   integrity sha512-kXHp+RAARfP8BwbBNQZf2XrSJiyRc6UpS5Mn1md/0Z9U18H5/PRhbuGoQKgaubz6Dw8/rj4AVRQzIarah7Jzyw==
 
-"@rootnative/loupe-probe@0.0.0-alpha.7":
-  version "0.0.0-alpha.7"
-  resolved "https://registry.yarnpkg.com/@rootnative/loupe-probe/-/loupe-probe-0.0.0-alpha.7.tgz#2128cee6bc941f5db35447a06015103bce2af97b"
-  integrity sha512-oe2OkzRgQMAtVm3AYq2+vqiuRDT5hBZ5DD6NZixo4cy+/44Z5h+sL9Fk0H8Ipzp6UZbYt4sToAggHBR0SZ1QtA==
+"@rootnative/loupe-probe@0.0.0-alpha.8":
+  version "0.0.0-alpha.8"
+  resolved "https://registry.yarnpkg.com/@rootnative/loupe-probe/-/loupe-probe-0.0.0-alpha.8.tgz#eb131a0cbcc6018b85ca6556d3ff01a8d75abec3"
+  integrity sha512-1b4AI3DmMDYgQIPrFte2MReOJITrPQ+L8b0m685WJmyMsMuXG1StVo1+FPKj5hgbbj/QxpFzAU6xHL00zuqNgA==
 
 "@rootnative/web-expo@0.0.12":
   version "0.0.12"

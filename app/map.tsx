@@ -43,7 +43,7 @@ export default function IndexMapScreen() {
   const plotted = treks.filter((trek) => position(trek)).length
 
   return (
-    <Layout edges={['top']} style={PAGE_FILL}>
+    <Layout immersive style={PAGE_FILL}>
       <Head>
         <title>{pageTitle(TITLE)}</title>
       </Head>
@@ -53,6 +53,7 @@ export default function IndexMapScreen() {
         headerHeights={headerHeights}
         header={
           <AppBar
+            insetTop
             title={TITLE}
             canGoBack
             onBackPress={router.back}

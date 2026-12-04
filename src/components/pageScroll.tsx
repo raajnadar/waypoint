@@ -9,6 +9,7 @@ import { useIsFocused, useRoute } from 'expo-router'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Platform, View, type LayoutChangeEvent } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SheetBackdrop, type SheetContent } from './Sheet'
 import {
   isHiddenMeasure,
@@ -157,6 +158,9 @@ export function PageScroll({
   children,
 }: PageScrollProps) {
   const [content, setContent] = useState<SheetContent>({ width: 0, height: 0 })
+  // The page starts at the top of the screen, so the sheet runs behind the
+  // status bar. The bar takes the inset itself, with `insetTop`.
+  const { top: statusBar } = useSafeAreaInsets()
 
   function handleContentSize(width: number, height: number) {
     setContent((current) =>
@@ -176,7 +180,10 @@ export function PageScroll({
     <View
       style={[
         contentStyle,
-        { paddingTop: contentStyle.padding + headerHeights.expanded },
+        {
+          paddingTop:
+            contentStyle.padding + headerHeights.expanded + statusBar,
+        },
       ]}
     >
       {children}
@@ -210,8 +217,7 @@ export function PageScroll({
   }
 
   return (
-    // The box that the header is absolute in. `Layout` pads its top by the
-    // safe area, and an absolute child ignores that padding.
+    // The box that the header is absolute in.
     <View style={{ flex: 1 }}>
       <Motion.ScrollView
         onScroll={scroll.onScroll}
@@ -222,7 +228,7 @@ export function PageScroll({
         contentContainerStyle={{ flexGrow: 1, minHeight }}
         // The track starts under the collapsed bar, which is where the content
         // shows once the page moves.
-        scrollIndicatorInsets={{ top: headerHeights.collapsed }}
+        scrollIndicatorInsets={{ top: headerHeights.collapsed + statusBar }}
         onContentSizeChange={handleContentSize}
         keyboardDismissMode="on-drag"
       >

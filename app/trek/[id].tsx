@@ -126,7 +126,7 @@ export default function TrekDetailScreen() {
   // network. Enrichment is still in flight on a cold deep link.
   if (!trek) {
     return (
-      <Layout edges={['top']} style={PAGE_FILL}>
+      <Layout immersive style={PAGE_FILL}>
         <Head>
           <title>{pageTitle('Off the sheet')}</title>
         </Head>
@@ -136,6 +136,7 @@ export default function TrekDetailScreen() {
           headerHeights={headerHeights}
           header={
             <AppBar
+              insetTop
               title="Off the sheet"
               canGoBack
               onBackPress={router.back}
@@ -188,28 +189,27 @@ export default function TrekDetailScreen() {
   // The hero holds its box while the fetch is in flight, so the stat block
   // does not jump down when the photo lands. The pulse stays on here: one
   // skeleton cannot compete with itself.
-  const heroImage =
-    photo ? (
-      <Motion.Image
-        {...heroMotion}
-        source={{ uri: photo }}
-        resizeMode="cover"
-        style={{
-          width: '100%',
-          ...heroSize,
-          borderWidth: 1,
-          borderColor: theme.colors.outline,
-        }}
-        accessibilityIgnoresInvertColors
-      />
-    ) : loading ? (
-      <View style={{ width: '100%', ...heroSize }}>
-        <Skeleton width="100%" height="100%" shape="rectangle" />
-      </View>
-    ) : null
+  const heroImage = photo ? (
+    <Motion.Image
+      {...heroMotion}
+      source={{ uri: photo }}
+      resizeMode="cover"
+      style={{
+        width: '100%',
+        ...heroSize,
+        borderWidth: 1,
+        borderColor: theme.colors.outline,
+      }}
+      accessibilityIgnoresInvertColors
+    />
+  ) : loading ? (
+    <View style={{ width: '100%', ...heroSize }}>
+      <Skeleton width="100%" height="100%" shape="rectangle" />
+    </View>
+  ) : null
 
   return (
-    <Layout edges={['top']} style={PAGE_FILL}>
+    <Layout immersive style={PAGE_FILL}>
       <Head>
         <title>{pageTitle(trek.name)}</title>
       </Head>
@@ -220,6 +220,7 @@ export default function TrekDetailScreen() {
         backdropDelay={BACKDROP_DELAY}
         header={
           <AppBar
+            insetTop
             title={trek.name}
             canGoBack
             onBackPress={router.back}
@@ -326,15 +327,9 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
   return (
     <Stagger interval={RISE_INTERVAL} delay={RISE_DELAY}>
       <Rise>
-        <SheetHeading trek={trek} />
-      </Rise>
-
-      <Rise>
-        <Divider />
-      </Rise>
-
-      <Rise>
-        <Column gap="md">
+        <Plate>
+          <SheetHeading trek={trek} />
+          <Divider />
           <RoutePicker trek={trek} route={route} onRoute={onRoute} />
 
           {rows.map((row) => (
@@ -349,21 +344,16 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
           <Daylight trek={trek} route={route} />
           <GridReference trek={trek} />
           <BaseInMaps route={route} />
-        </Column>
+        </Plate>
       </Rise>
 
       <Rise>
-        <Divider />
-      </Rise>
-
-      {extract ? (
-        <Rise>
-          <Typography variant="bodyMedium">{extract}</Typography>
-        </Rise>
-      ) : null}
-
-      <Rise>
-        <Note trek={trek} />
+        <Plate>
+          {extract ? (
+            <Typography variant="bodyMedium">{extract}</Typography>
+          ) : null}
+          <Note trek={trek} />
+        </Plate>
       </Rise>
     </Stagger>
   )
@@ -408,9 +398,7 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
         </Stagger>
       </View>
 
-      <View
-        style={[{ width: FACT_PANEL_WIDTH }, stickyColumnStyle(stickyTop)]}
-      >
+      <View style={[{ width: FACT_PANEL_WIDTH }, stickyColumnStyle(stickyTop)]}>
         <Stagger interval={0} delay={RISE_DELAY}>
           <Rise>
             <FactPanel trek={trek} route={route} onRoute={onRoute} />
@@ -421,8 +409,11 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
   )
 }
 
-/** The facts on a plate of their own, the same as a gallery plate. */
-function FactPanel({ trek, route, onRoute }: BodyProps) {
+/**
+ * A plate for text, the same as a gallery plate. Text straight on the sheet
+ * is hard to read where a contour crosses it.
+ */
+function Plate({ children }: { children: ReactNode }) {
   const theme = useTheme()
 
   return (
@@ -435,23 +426,29 @@ function FactPanel({ trek, route, onRoute }: BodyProps) {
       style={{ borderWidth: 1, borderColor: theme.colors.outline }}
     >
       <Card.Content>
-        <Column gap="md">
-          <SheetHeading trek={trek} />
-          <Divider />
-          <RoutePicker trek={trek} route={route} onRoute={onRoute} />
-          <View style={FACT_GRID}>
-            {facts(trek, route).map((fact) => (
-              <View key={fact.label} style={FACT_CELL}>
-                <Field {...fact} />
-              </View>
-            ))}
-          </View>
-          <RouteNote route={route} />
-          <GridReference trek={trek} />
-          <BaseInMaps route={route} />
-        </Column>
+        <Column gap="md">{children}</Column>
       </Card.Content>
     </Card>
+  )
+}
+
+function FactPanel({ trek, route, onRoute }: BodyProps) {
+  return (
+    <Plate>
+      <SheetHeading trek={trek} />
+      <Divider />
+      <RoutePicker trek={trek} route={route} onRoute={onRoute} />
+      <View style={FACT_GRID}>
+        {facts(trek, route).map((fact) => (
+          <View key={fact.label} style={FACT_CELL}>
+            <Field {...fact} />
+          </View>
+        ))}
+      </View>
+      <RouteNote route={route} />
+      <GridReference trek={trek} />
+      <BaseInMaps route={route} />
+    </Plate>
   )
 }
 
@@ -514,8 +511,7 @@ function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
   const plan = hydrated ? daylightPlan(trek, route, today) : undefined
   const budget = dayBudget(route)
   const hours = (value: number) => formatHours([value, value])
-  const time = (value: Date | undefined) =>
-    value ? clockTime(value) : UNKNOWN
+  const time = (value: Date | undefined) => (value ? clockTime(value) : UNKNOWN)
 
   const parts = `${hours(budget.ascentHours)} up, about ${hours(budget.descentHours)} down, and ${hours(budget.spareHours)} to spare before sunset`
   const rule =

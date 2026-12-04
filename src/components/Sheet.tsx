@@ -52,7 +52,7 @@ export function SheetBackdrop({
   // The night accent is brighter than ink on paper, so the same value would
   // shout. `ContourField` animates this rather than setting it, so the density
   // crosses over with the ink colour instead of stepping.
-  const opacity = scheme === 'dark' ? 0.24 : 0.34
+  const opacity = scheme === 'dark' ? 0.32 : 0.48
 
   if (held || content.width <= 0 || content.height <= 0) return null
 

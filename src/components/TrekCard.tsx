@@ -78,7 +78,7 @@ const HOVER_RISE = 2
  * so the FLIP between them is a pure move. A 160pt photo grown into a 240pt
  * hero is a scale, and a scale stretches the image on the way.
  */
-export const PHOTO_HEIGHT = 200
+export const PHOTO_HEIGHT = 140
 
 /**
  * The plate photo is a FLIP source, never a target. A plate that a filter
@@ -170,9 +170,10 @@ export function TrekCard({
         }}
       >
         {/*
-        Three states, not two: without the skeleton every plate jumps 200pt
-        taller the moment Wikipedia answers. `animated={false}` because every
-        plate on the screen would pulse at once, which reads as flicker.
+        Three states, not two: without the skeleton every plate jumps a
+        photo's height taller the moment Wikipedia answers. `animated={false}`
+        because every plate on the screen would pulse at once, which reads as
+        flicker.
       */}
         {photo ? (
           <Card.Media height={PHOTO_HEIGHT}>

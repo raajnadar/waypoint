@@ -28,9 +28,10 @@ export function withAlpha(color: string, alpha: number): string {
 /**
  * How opaque a foreground surface sits over the contour sheet. Every plate,
  * chip and field holds this one value, so the texture reads as one sheet under
- * all of them. 0.84 hides the ink; 0.55 lets the rings cut through the type.
+ * all of them. 0.7 shows the rings faintly under the type; 0.84 hides the
+ * ink; 0.55 lets the rings cut through the type.
  */
-export const SURFACE_ALPHA = 0.84
+export const SURFACE_ALPHA = 0.7
 
 /**
  * The header's veil once the page scrolls under it. Higher than

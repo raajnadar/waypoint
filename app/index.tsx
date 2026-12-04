@@ -218,7 +218,7 @@ export default function GalleryScreen() {
   }
 
   return (
-    <Layout edges={['top']} style={PAGE_FILL}>
+    <Layout immersive style={PAGE_FILL}>
       <Head>
         <title>{pageTitle(TITLE)}</title>
       </Head>
@@ -229,6 +229,7 @@ export default function GalleryScreen() {
         minHeight={holdHeight}
         header={
           <AppBar
+            insetTop
             variant="large"
             title={TITLE}
             scrollOffset={scroll.scrollY}
