@@ -78,8 +78,13 @@ export default function Html({ children }: PropsWithChildren) {
   )
 }
 
-/** `experiments.baseUrl` in `app.json`. GitHub Pages serves the site from `/waypoint`. */
-const BASE_URL = process.env.EXPO_BASE_URL ?? ''
+/**
+ * `experiments.baseUrl` in `app.json`. GitHub Pages serves the export from
+ * `/waypoint`. Metro serves the app and `public/` from the root, so the
+ * development page uses no prefix.
+ */
+const BASE_URL =
+  process.env.NODE_ENV === 'production' ? (process.env.EXPO_BASE_URL ?? '') : ''
 
 /**
  * Registers `public/sw.js` after the page loads, so the worker's downloads

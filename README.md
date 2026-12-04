@@ -107,6 +107,16 @@ The grades follow one rule:
 - `moderate`: about 2 to 4 hours, or short rock where hands help.
 - `hard`: over about 4 hours, exposed rock-cut steps, ladders on exposed rock, or a guide or rope for most hikers.
 
+The seasons follow the months in India:
+
+- `monsoon`: June to September.
+- `winter`: October to February.
+- `summer`: March to May.
+
+A plate shows a season mark for the month now. Only the smaller group of
+treks gets a mark. When most treks are in season, the treks out of season
+show "off season". Else, the treks in season show "in season".
+
 The TypeScript types are `Trek` and `Route` in `src/data/types.ts`. A field
 added to the JSON must be added there too.
 

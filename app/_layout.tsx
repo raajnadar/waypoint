@@ -1,7 +1,8 @@
 import { useTheme, useThemeMode } from '@rootnative/core'
 import { MotionConfig } from '@rootnative/inertia'
+import { LoupeProbe } from '@rootnative/loupe-probe'
 import { useFonts } from 'expo-font'
-import { Stack } from 'expo-router'
+import { Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { Platform, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -33,6 +34,7 @@ const DETAIL_OPTIONS =
 function ThemedStack() {
   const theme = useTheme()
   const { scheme } = useThemeMode()
+  const pathname = usePathname()
 
   return (
     <>
@@ -45,6 +47,7 @@ function ThemedStack() {
         <Stack.Screen name="trek/[id]" options={DETAIL_OPTIONS} />
       </Stack>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <LoupeProbe route={pathname} colorScheme={scheme} />
     </>
   )
 }
