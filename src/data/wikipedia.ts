@@ -253,7 +253,9 @@ async function fetchEnrichmentBatch(
           imageSource: source,
           imageWidth: page.thumbnail?.width,
           imageHeight: page.thumbnail?.height,
-          extract: page.extract,
+          // The API ends an extract with blank lines, and the page keeps
+          // line breaks, so they showed as an empty band under the text.
+          extract: page.extract?.trim(),
         }
 
         return [key, enrichment] as const

@@ -9,12 +9,13 @@ import {
 import { useTheme } from '@rootnative/core'
 import { Motion, usePresence } from '@rootnative/inertia'
 import type { Href } from 'expo-router'
+import type { ReactNode } from 'react'
 import type { EnrichedTrek, Route, SeasonMark } from '../data/types'
 import { elevationGain, formatHours } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { plate } from '../theme/motion'
+import { GradeMark } from './GradeMark'
 import { LinkPressable } from './LinkPressable'
-import { sheetName } from './SheetIndex'
 
 /**
  * One trek, as a plate pasted onto the sheet.
@@ -217,7 +218,7 @@ export function TrekCard({
             variant="labelSmall"
             color={theme.colors.onSurfaceVariant}
           >
-            {sheetName(trek.lat, trek.lon)} · {trek.district.toUpperCase()}
+            {trek.district.toUpperCase()}
             {/*
               In the caption line, not as a tag: the gallery knows the date
               only after hydration, and a new tag can wrap its row and push
@@ -240,10 +241,7 @@ export function TrekCard({
             </Typography>
           </Typography>
 
-          <Typography
-            variant="bodySmall"
-            color={theme.colors.onSurfaceVariant}
-          >
+          <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
             {trek.subtitle}
           </Typography>
 
@@ -253,11 +251,19 @@ export function TrekCard({
             Time, not gradient: half the routes have no sourced distance, and
             a plate with a blank figure reads as a printing fault.
           */}
-          <Row justify="space-between" gap="md" py="xs">
-            <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
-            <Stat label="GAIN" value={`${elevationGain(trek, route)} m`} />
+          {/*
+            `wrap`: on a 320pt phone the longest row, Korigad's, is wider
+            than the card, and its last stat ran past the edge.
+          */}
+          <Row justify="space-between" wrap columnGap="md" rowGap="sm" py="xs">
+            <Stat
+              label="GRADE"
+              value={route.difficulty}
+              mark={<GradeMark grade={route.difficulty} />}
+            />
             <Stat label="ASCENT" value={formatHours(route.ascentHours)} />
-            <Stat label="GRADE" value={route.difficulty} />
+            <Stat label="GAIN" value={`${elevationGain(trek, route)} m`} />
+            <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
           </Row>
 
           <Typography
@@ -273,7 +279,14 @@ export function TrekCard({
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+interface StatProps {
+  label: string
+  value: string
+  /** A sign before the value, such as `GradeMark`. */
+  mark?: ReactNode
+}
+
+function Stat({ label, value, mark }: StatProps) {
   const theme = useTheme()
 
   return (
@@ -281,7 +294,10 @@ function Stat({ label, value }: { label: string; value: string }) {
       <Typography variant="labelSmall" color={theme.colors.onSurfaceVariant}>
         {label}
       </Typography>
-      <Typography variant="labelLarge">{value}</Typography>
+      <Row gap="sm" align="center">
+        {mark}
+        <Typography variant="labelLarge">{value}</Typography>
+      </Row>
     </Column>
   )
 }

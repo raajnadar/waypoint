@@ -8,6 +8,7 @@ import {
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
+import { loadMode, saveMode } from './savedMode'
 import { CONTOUR, surveyDark, surveyLight } from './survey'
 
 /**
@@ -19,19 +20,28 @@ import { CONTOUR, surveyDark, surveyLight } from './survey'
  * first client render repeats `light`, and the real mode arrives one commit
  * later as an ordinary update, which does patch the DOM.
  */
-const FIRST_MODE: ThemeMode = Platform.OS === 'web' ? 'light' : 'system'
+const FIRST_MODE: ThemeMode = 'light'
 
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>(FIRST_MODE)
+  // Native reads the saved mode before the first frame. Web can't: its first
+  // render must repeat the export.
+  const [mode, setMode] = useState<ThemeMode>(() =>
+    Platform.OS === 'web' ? FIRST_MODE : (loadMode() ?? 'system'),
+  )
 
   // This commit is the signal that hydration finished, so the provider may
-  // now read the real OS scheme. It runs once, before any press, so a mode the
-  // reader chose is kept.
+  // now read the saved mode, or else the real OS scheme. It runs once, before
+  // any press, so a mode the reader chose is kept.
   useEffect(() => {
     if (Platform.OS !== 'web') return
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMode((current) => (current === FIRST_MODE ? 'system' : current))
+    setMode(loadMode() ?? 'system')
   }, [])
+
+  function handleModeChange(next: ThemeMode) {
+    setMode(next)
+    saveMode(next)
+  }
 
   return (
     <ThemeProvider
@@ -39,7 +49,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       // Controlled, so the first render can be pinned to what the static
       // export wrote.
       mode={mode}
-      onModeChange={setMode}
+      onModeChange={handleModeChange}
       iconResolver={mdiResolver}
     >
       <DocumentPaper />

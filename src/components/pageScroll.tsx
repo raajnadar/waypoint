@@ -158,9 +158,11 @@ export function PageScroll({
   children,
 }: PageScrollProps) {
   const [content, setContent] = useState<SheetContent>({ width: 0, height: 0 })
-  // The page starts at the top of the screen, so the sheet runs behind the
-  // status bar. The bar takes the inset itself, with `insetTop`.
-  const { top: statusBar } = useSafeAreaInsets()
+  // The page runs edge to edge, so the sheet shows behind the status bar and
+  // the home indicator. The bar takes the top inset itself, with `insetTop`.
+  // The column takes the bottom one, so its last row ends clear of the
+  // indicator.
+  const { top: statusBar, bottom: homeIndicator } = useSafeAreaInsets()
 
   function handleContentSize(width: number, height: number) {
     setContent((current) =>
@@ -181,8 +183,8 @@ export function PageScroll({
       style={[
         contentStyle,
         {
-          paddingTop:
-            contentStyle.padding + headerHeights.expanded + statusBar,
+          paddingTop: contentStyle.padding + headerHeights.expanded + statusBar,
+          paddingBottom: contentStyle.padding + homeIndicator,
         },
       ]}
     >

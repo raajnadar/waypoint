@@ -17,6 +17,7 @@ import { useState, type ReactNode } from 'react'
 import { Platform, View, type ViewStyle } from 'react-native'
 import { MapsLink, ShareButton } from '../../src/components/FieldKit'
 import { Legend } from '../../src/components/FilterBar'
+import { GradeMark } from '../../src/components/GradeMark'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
 import { sheetName } from '../../src/components/SheetIndex'
 import {
@@ -383,17 +384,18 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
         {hero}
         <Stagger interval={RISE_INTERVAL} delay={RISE_DELAY + RISE_INTERVAL}>
           <Rise>
-            <Daylight trek={trek} route={route} />
+            <Plate>
+              <Daylight trek={trek} route={route} />
+            </Plate>
           </Rise>
 
-          {extract ? (
-            <Rise>
-              <Typography variant="bodyLarge">{extract}</Typography>
-            </Rise>
-          ) : null}
-
           <Rise>
-            <Note trek={trek} />
+            <Plate>
+              {extract ? (
+                <Typography variant="bodyLarge">{extract}</Typography>
+              ) : null}
+              <Note trek={trek} />
+            </Plate>
           </Rise>
         </Stagger>
       </View>
@@ -580,6 +582,8 @@ function Note({ trek }: { trek: EnrichedTrek }) {
 interface Fact {
   label: string
   value: string
+  /** A sign before the value, such as `GradeMark`. */
+  mark?: ReactNode
 }
 
 /** Shown for a figure that no source gives. */
@@ -603,7 +607,11 @@ function facts(trek: EnrichedTrek, route: Route): Fact[] {
     { label: 'ASCENT', value: formatHours(route.ascentHours) },
     { label: 'WATER', value: WATER_LABEL[route.water] },
     { label: 'BASE', value: route.baseVillage },
-    { label: 'GRADE', value: route.difficulty },
+    {
+      label: 'GRADE',
+      value: route.difficulty,
+      mark: <GradeMark grade={route.difficulty} />,
+    },
     { label: 'SEASON', value: trek.season.join(', ') },
   ]
 }
@@ -614,7 +622,7 @@ function chunk<T>(items: T[], size: number) {
   )
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Field({ label, value, mark }: Fact) {
   const theme = useTheme()
 
   return (
@@ -622,7 +630,10 @@ function Field({ label, value }: { label: string; value: string }) {
       <Typography variant="labelSmall" color={theme.colors.onSurfaceVariant}>
         {label}
       </Typography>
-      <Typography variant="labelLarge">{value}</Typography>
+      <Row gap="sm" align="center">
+        {mark}
+        <Typography variant="labelLarge">{value}</Typography>
+      </Row>
     </Column>
   )
 }

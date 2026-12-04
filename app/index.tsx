@@ -62,6 +62,12 @@ const MAX_COLUMNS = 3
 /** The gap between two plates, and between the legend and the plates. */
 const GAP = 24
 
+/**
+ * The gap between two plates in one column. Tighter than `GAP`: a phone shows
+ * about two plates, and each point of gap is a point less of the second one.
+ */
+const STACK_GAP = 16
+
 const MAP_PANEL_WIDTH = 380
 
 /**
@@ -72,7 +78,7 @@ const MAP_PANEL_CHROME = 96
 
 const LIST_COLUMN: ViewStyle = { ...MAIN_COLUMN, gap: GAP }
 
-const GRID_COLUMN: ViewStyle = { gap: GAP }
+const GRID_COLUMN: ViewStyle = { gap: STACK_GAP }
 const GRID_ROWS: ViewStyle = {
   flexDirection: 'row',
   flexWrap: 'wrap',
@@ -130,7 +136,10 @@ export default function GalleryScreen() {
   const wide = useWideSheet()
   const contentStyle = useSheetContentStyle(GAP, GALLERY_MAX_WIDTH)
   const barInset = useSheetBarInset(contentStyle)
-  const headerHeights = useSheetHeaderHeights('large')
+  // A phone has no room for the tall bar: it pushed the first plate more
+  // than a third down the screen.
+  const barVariant = wide ? 'large' : 'small'
+  const headerHeights = useSheetHeaderHeights(barVariant)
   // The bar paints nothing until the page moves — see `useSheetHeaderSurface`.
   const headerSurface = useSheetHeaderSurface(scroll.scrollY)
   const { height: windowHeight } = useWindowDimensions()
@@ -230,7 +239,7 @@ export default function GalleryScreen() {
         header={
           <AppBar
             insetTop
-            variant="large"
+            variant={barVariant}
             title={TITLE}
             scrollOffset={scroll.scrollY}
             style={[headerSurface, barInset]}
@@ -260,12 +269,15 @@ export default function GalleryScreen() {
             <Column gap="lg">
               {/*
                 Two parts, so a narrow sheet wraps between them, not inside
-                a sheet number.
+                a sheet number. A phone drops the sheet line: it took a line
+                of its own there, and the index map carries it.
               */}
               <Row justify="space-between" wrap columnGap="lg" rowGap="xs">
-                <Typography variant="labelSmall" color={theme.colors.primary}>
-                  SURVEY OF INDIA · SHEETS {sheets}
-                </Typography>
+                {wide ? (
+                  <Typography variant="labelSmall" color={theme.colors.primary}>
+                    SURVEY OF INDIA · SHEETS {sheets}
+                  </Typography>
+                ) : null}
                 <Typography variant="labelSmall" color={theme.colors.primary}>
                   {loading
                     ? 'FETCHING PLATES…'

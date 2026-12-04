@@ -8,9 +8,13 @@ import {
   TextField,
   Typography,
 } from '@rootnative/components'
-import { useBreakpointValue, useTheme } from '@rootnative/core'
+import {
+  useBreakpointValue,
+  useTheme,
+  useWindowDimensions,
+} from '@rootnative/core'
 import { Motion } from '@rootnative/inertia'
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 import type {
   Difficulty,
   EnrichedTrek,
@@ -20,6 +24,7 @@ import type {
 } from '../data/types'
 import { elevationGain } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
+import { GradeMark } from './GradeMark'
 
 /**
  * The sheet legend: which plates are on the desk, and in which order. Every
@@ -215,6 +220,11 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
   // On a phone the three chip rows took the top half of the first screen, so
   // they stay closed under a toggle there.
   const compact = useBreakpointValue({ compact: true, medium: false })
+  // Beside the caption column, the grade chips need a 400pt window: a 360pt
+  // or 375pt phone wrapped the grade and season rows. The phone legend opens
+  // only on a press, so the export never renders this choice.
+  const { width } = useWindowDimensions()
+  const captionAbove = compact && width < SIDE_CAPTION_MIN_WIDTH
   const [open, setOpen] = useState(false)
   const active = activeAxes(filter)
 
@@ -236,13 +246,16 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
       <Legend
         label="GRADE"
         color={color}
+        captionAbove={captionAbove}
         values={DIFFICULTIES}
         selected={filter.difficulty}
         onToggle={(value) => toggle('difficulty', value)}
+        mark={(value) => <GradeMark grade={value} />}
       />
       <Legend
         label="SEASON"
         color={color}
+        captionAbove={captionAbove}
         values={SEASONS}
         selected={filter.season}
         onToggle={(value) => toggle('season', value)}
@@ -250,6 +263,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
       <Legend
         label="SORT"
         color={color}
+        captionAbove={captionAbove}
         values={SORTS}
         selected={filter.sort}
         onToggle={(value) => toggle('sort', value)}
@@ -296,7 +310,12 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
           <Button
             variant="text"
             onPress={() =>
-              onChange({ ...filter, difficulty: null, season: null, sort: null })
+              onChange({
+                ...filter,
+                difficulty: null,
+                season: null,
+                sort: null,
+              })
             }
             accessibilityLabel="Clear the grade, season and sort"
           >
@@ -354,6 +373,9 @@ function LegendToggle({ open, count, onToggle }: LegendToggleProps) {
     </Badge>
   )
 }
+
+/** The narrowest window where each chip row fits beside its caption. */
+const SIDE_CAPTION_MIN_WIDTH = 400
 
 /** A find field wider than this is mostly empty paper. */
 const FIND_MAX_WIDTH = 480
@@ -417,6 +439,13 @@ interface LegendProps<T extends string> {
   display?: (value: T) => string
   /** The spoken name of a chip. Without it, the caption and the chip text. */
   describe?: (value: T) => string
+  /**
+   * A sign before the chip text. A selected chip shows its checkmark there,
+   * so the sign shows only on the chips that aren't selected.
+   */
+  mark?: (value: T) => ReactElement
+  /** Puts the caption over the chips, so the chips get the whole width. */
+  captionAbove?: boolean
 }
 
 /** One axis of the legend: its mono caption and its chips. */
@@ -428,41 +457,60 @@ export function Legend<T extends string>({
   onToggle,
   display = (value) => value,
   describe = (value) => `${label.toLowerCase()} ${display(value)}`,
+  mark,
+  captionAbove = false,
 }: LegendProps<T>) {
   const theme = useTheme()
+
+  const chips = (
+    // `flex: 1` sizes the row beside the caption. In a column it would take
+    // the column's free height, which is none.
+    <Row gap="sm" wrap style={captionAbove ? undefined : CONTROLS_STYLE}>
+      {values.map((value) => (
+        <Chip
+          key={value}
+          variant="filter"
+          selected={selected === value}
+          leadingIcon={selected === value ? undefined : mark?.(value)}
+          onPress={() => onToggle(value)}
+          accessibilityLabel={describe(value)}
+          // A filter chip paints nothing until it is selected, so the
+          // contour runs through an unselected one and its label. This
+          // gives it the same veil every other foreground surface carries.
+          containerColor={withAlpha(
+            selected === value
+              ? theme.colors.secondaryContainer
+              : theme.colors.surface,
+            SURFACE_ALPHA,
+          )}
+          // `containerColor` also sets the border, so the veil erases the
+          // outline. The outline is the chip in this theme, so state it
+          // back.
+          style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+        >
+          {display(value)}
+        </Chip>
+      ))}
+    </Row>
+  )
+
+  if (captionAbove) {
+    return (
+      <Column gap="xs">
+        <Typography variant="labelSmall" color={color}>
+          {label}
+        </Typography>
+        {chips}
+      </Column>
+    )
+  }
 
   return (
     <Row gap="sm" align="center">
       <Typography variant="labelSmall" color={color} style={CAPTION_STYLE}>
         {label}
       </Typography>
-
-      <Row gap="sm" wrap style={CONTROLS_STYLE}>
-        {values.map((value) => (
-          <Chip
-            key={value}
-            variant="filter"
-            selected={selected === value}
-            onPress={() => onToggle(value)}
-            accessibilityLabel={describe(value)}
-            // A filter chip paints nothing until it is selected, so the
-            // contour runs through an unselected one and its label. This
-            // gives it the same veil every other foreground surface carries.
-            containerColor={withAlpha(
-              selected === value
-                ? theme.colors.secondaryContainer
-                : theme.colors.surface,
-              SURFACE_ALPHA,
-            )}
-            // `containerColor` also sets the border, so the veil erases the
-            // outline. The outline is the chip in this theme, so state it
-            // back.
-            style={{ borderWidth: 1, borderColor: theme.colors.outline }}
-          >
-            {display(value)}
-          </Chip>
-        ))}
-      </Row>
+      {chips}
     </Row>
   )
 }

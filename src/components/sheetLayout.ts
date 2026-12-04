@@ -230,8 +230,8 @@ const HEADER_SETTLED_AT = 56
  *    `transparent` is `rgba(0, 0, 0, 0)`, which drags the fade through black.
  *  - `surfaceContainer`, not `surface`: the page is already `surface`, so the
  *    settled band would not be visible against it.
- *  - The far end stops at `HEADER_ALPHA`. A solid band swallows the plate
- *    passing under it.
+ *  - The far end is `HEADER_ALPHA`, solid, so no text reads through the
+ *    title.
  */
 export function useSheetHeaderSurface(scrollY: SharedValue<number>) {
   const theme = useTheme()

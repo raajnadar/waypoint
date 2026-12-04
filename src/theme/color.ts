@@ -34,8 +34,7 @@ export function withAlpha(color: string, alpha: number): string {
 export const SURFACE_ALPHA = 0.7
 
 /**
- * The header's veil once the page scrolls under it. Higher than
- * `SURFACE_ALPHA`, because the header covers plates and photographs at full
- * contrast, not the pale sheet.
+ * The header's veil once the page scrolls under it. Solid: at 0.98 the bright
+ * type of the night sheet still showed through as a ghost of the title.
  */
-export const HEADER_ALPHA = 0.98
+export const HEADER_ALPHA = 1

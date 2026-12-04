@@ -107,6 +107,11 @@ if ('serviceWorker' in navigator) {
  * at one window. A `position: sticky` child cannot leave its containing block,
  * so the whole chain must grow or the AppBar stops sticking.
  *
+ * The last rule gives the loupe probe back its own 1 × 1 box. It sits at one
+ * of those depths, and the rule above made it a blank box one window tall at
+ * the end of each page. Its label starts with `loupe:` (`PROBE_PREFIX`), and
+ * `#root` makes the rule win over the depth selectors.
+ *
  * `ThemeModeProvider` sets the `html` background colour, because it follows
  * the theme.
  */
@@ -123,4 +128,5 @@ position:relative;
 flex:1 0 auto;
 min-height:100vh;
 }
+#root [aria-label^="loupe:"]{position:absolute;flex:none;min-height:0}
 `
