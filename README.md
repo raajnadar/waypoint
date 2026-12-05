@@ -36,6 +36,8 @@ Then press `i` for iOS, `a` for Android, or `w` for web. To open the app on a ph
 - A custom "Survey" theme, with Spectral and IBM Plex Mono faces
 - Offline use: a service worker and an install manifest on the web, and a
   saved copy on disk on iOS and Android
+- A five-day forecast for each summit from [Open-Meteo](https://open-meteo.com/),
+  which needs no key, with a warning for heavy rain and thunderstorms
 
 ## Data
 
