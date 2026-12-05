@@ -45,6 +45,7 @@ import {
 } from '../src/components/sheetLayout'
 import { TrekCard } from '../src/components/TrekCard'
 import { useHydrated } from '../src/components/useHydrated'
+import { useSettledText } from '../src/components/useSettledText'
 import { pageMetadata, pageTitle } from '../src/data/site'
 import { seasonAt, seasonMarks, type EnrichedTrek } from '../src/data/types'
 import { BUNDLED_TREKS, useTreks } from '../src/data/useTreks'
@@ -67,6 +68,9 @@ const GAP = 24
  * about two plates, and each point of gap is a point less of the second one.
  */
 const STACK_GAP = 16
+
+/** How long the find field must stay still before the list filters. */
+const SEARCH_SETTLE_MS = 250
 
 const MAP_PANEL_WIDTH = 380
 
@@ -191,11 +195,28 @@ export default function GalleryScreen() {
   // its own text from the first key, and the URL only seeds it.
   const [typed, setTyped] = useState<string | null>(null)
 
-  const filter = useMemo(() => {
-    if (!hydrated) return NO_FILTER
-    const fromUrl = filterFromParams({ grade, season, sort, q })
-    return typed === null ? fromUrl : { ...fromUrl, query: typed }
-  }, [hydrated, grade, season, sort, q, typed])
+  const urlFilter = useMemo(
+    () => (hydrated ? filterFromParams({ grade, season, sort, q }) : NO_FILTER),
+    [hydrated, grade, season, sort, q],
+  )
+  const query = typed ?? urlFilter.query
+  const settledQuery = useSettledText(query, SEARCH_SETTLE_MS, typed === null)
+
+  // The field shows each key. The list and the URL get the settled query, so
+  // the cards move once per pause, not once per key.
+  const fieldFilter = useMemo(
+    () => ({ ...urlFilter, query }),
+    [urlFilter, query],
+  )
+  const filter = useMemo(
+    () => ({ ...urlFilter, query: settledQuery }),
+    [urlFilter, settledQuery],
+  )
+
+  useEffect(() => {
+    if (typed === null || settledQuery === (q ?? '')) return
+    router.setParams({ q: settledQuery || undefined })
+  }, [typed, settledQuery, q])
 
   const visible = useMemo(
     () => sortTreks(applyFilter(treks, filter), filter),
@@ -223,7 +244,10 @@ export default function GalleryScreen() {
   function handleFilter(next: TrekFilter) {
     setHoldHeight(scroll.scrollY.value + windowHeight)
     setTyped(next.query)
-    router.setParams(filterToParams(next))
+    // A key press reaches the URL through the effect above, once it settles.
+    if (next.query === fieldFilter.query) {
+      router.setParams(filterToParams({ ...next, query: settledQuery }))
+    }
   }
 
   return (
@@ -290,7 +314,7 @@ export default function GalleryScreen() {
                 ) : null}
               </Row>
 
-              <FilterBar filter={filter} onChange={handleFilter} />
+              <FilterBar filter={fieldFilter} onChange={handleFilter} />
             </Column>
 
             {/*

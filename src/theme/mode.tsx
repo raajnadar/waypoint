@@ -8,7 +8,7 @@ import {
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
-import { loadMode, saveMode } from './savedMode'
+import { SHEET_PENDING, loadMode, saveMode } from './savedMode'
 import { CONTOUR, surveyDark, surveyLight } from './survey'
 
 /**
@@ -29,6 +29,8 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     Platform.OS === 'web' ? FIRST_MODE : (loadMode() ?? 'system'),
   )
 
+  const [modeRead, setModeRead] = useState(Platform.OS !== 'web')
+
   // This commit is the signal that hydration finished, so the provider may
   // now read the saved mode, or else the real OS scheme. It runs once, before
   // any press, so a mode the reader chose is kept.
@@ -36,6 +38,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     if (Platform.OS !== 'web') return
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMode(loadMode() ?? 'system')
+    setModeRead(true)
   }, [])
 
   function handleModeChange(next: ThemeMode) {
@@ -52,7 +55,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       onModeChange={handleModeChange}
       iconResolver={mdiResolver}
     >
-      <DocumentPaper />
+      <DocumentPaper modeRead={modeRead} />
       {children}
     </ThemeProvider>
   )
@@ -63,15 +66,24 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
  * page is taller than the screen root, and overscroll shows past both ends, so
  * both gaps paint white without this. `html` rather than `body`, because the
  * browser takes the `html` background as the canvas colour.
+ *
+ * It waits for the real mode. The head script of `app/+html.tsx` already
+ * painted the night paper for a dark visitor, and hid the page until now. The
+ * pinned `light` render must not paint over that.
  */
-function DocumentPaper() {
+function DocumentPaper({ modeRead }: { modeRead: boolean }) {
   const theme = useTheme()
   const surface = theme.colors.surface
 
   useEffect(() => {
-    if (Platform.OS !== 'web') return
-    document.documentElement.style.backgroundColor = surface
-  }, [surface])
+    if (Platform.OS !== 'web' || !modeRead) return
+    const html = document.documentElement
+    html.style.backgroundColor = surface
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', surface)
+    html.removeAttribute(SHEET_PENDING)
+  }, [modeRead, surface])
 
   return null
 }

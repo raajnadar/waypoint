@@ -2,7 +2,11 @@ import type { ThemeMode } from '@rootnative/core'
 
 const MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
-const KEY = 'waypoint.theme-mode'
+/** Also read by the head script in `app/+html.tsx`, before the bundle loads. */
+export const KEY = 'waypoint.theme-mode'
+
+/** Set on `<html>` by the head script while a dark page waits for the bundle. */
+export const SHEET_PENDING = 'data-sheet-pending'
 
 /**
  * The mode the reader chose, or `null` when they chose none. `localStorage`

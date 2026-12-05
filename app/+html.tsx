@@ -4,6 +4,8 @@ import {
 } from '@rootnative/inertia/static-export'
 import { useServerDocumentContext } from 'expo-router/html'
 import type { PropsWithChildren } from 'react'
+import { KEY, SHEET_PENDING } from '../src/theme/savedMode'
+import { CONTOUR } from '../src/theme/survey'
 
 /**
  * The HTML shell for the web build.
@@ -35,7 +37,12 @@ export default function Html({ children }: PropsWithChildren) {
 
         <link rel="manifest" href={`${BASE_URL}/manifest.webmanifest`} />
         {/* The light paper of `survey.ts`, the first sheet on the web. */}
-        <meta name="theme-color" content="#EDE4D2" />
+        <meta name="theme-color" content={CONTOUR.light.paper} />
+        {/*
+          Runs before the first paint, so it must come after the meta it
+          changes and stay inline.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: NIGHT_SHEET }} />
         <link
           rel="apple-touch-icon"
           href={`${BASE_URL}/icons/apple-touch-icon.png`}
@@ -99,6 +106,31 @@ if ('serviceWorker' in navigator) {
 `
 
 /**
+ * The export is the day sheet, and the bundle can take seconds to load on a
+ * phone. For a dark visitor, this paints the night paper and hides the page
+ * until `ThemeModeProvider` applies the dark mode. The same rule as
+ * `loadMode`: a saved mode first, then the OS scheme.
+ *
+ * The timeout shows the page if the bundle never runs: a day sheet is better
+ * than an empty one.
+ */
+const NIGHT_SHEET = `
+try {
+  var mode = localStorage.getItem('${KEY}');
+  var dark = mode === 'dark' ||
+    (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  if (dark) {
+    var html = document.documentElement;
+    html.setAttribute('${SHEET_PENDING}', '');
+    html.style.backgroundColor = '${CONTOUR.dark.paper}';
+    document.querySelector('meta[name="theme-color"]')
+      .setAttribute('content', '${CONTOUR.dark.paper}');
+    setTimeout(function () { html.removeAttribute('${SHEET_PENDING}') }, 8000);
+  }
+} catch (e) {}
+`
+
+/**
  * Lets the page grow instead of pinning it to the window.
  *
  * The depth selectors are unavoidable. Between `#root` and the screen sit five
@@ -113,9 +145,11 @@ if ('serviceWorker' in navigator) {
  * `#root` makes the rule win over the depth selectors.
  *
  * `ThemeModeProvider` sets the `html` background colour, because it follows
- * the theme.
+ * the theme. The day paper here covers the time before the bundle runs.
  */
 const CSS = `
+html{background-color:${CONTOUR.light.paper}}
+html[${SHEET_PENDING}] #root{visibility:hidden}
 html,body{height:auto;min-height:100%;margin:0}
 body{overflow:visible}
 #root{display:flex;flex-direction:column;min-height:100%}
