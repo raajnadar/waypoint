@@ -19,6 +19,7 @@ import { MapsLink, ShareButton } from '../../src/components/FieldKit'
 import { Forecast } from '../../src/components/Forecast'
 import { Legend } from '../../src/components/FilterBar'
 import { GradeMark } from '../../src/components/GradeMark'
+import { ModalProbe } from '../../src/components/ModalProbe'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
 import { sheetName } from '../../src/components/SheetIndex'
 import {
@@ -154,6 +155,7 @@ export default function TrekDetailScreen() {
             {loading ? 'Locating the plate…' : 'No trek carries this number.'}
           </Typography>
         </PageScroll>
+        <ModalProbe />
       </Layout>
     )
   }
@@ -253,6 +255,7 @@ export default function TrekDetailScreen() {
           </>
         )}
       </PageScroll>
+      <ModalProbe />
     </Layout>
   )
 }
