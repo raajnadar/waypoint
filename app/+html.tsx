@@ -86,9 +86,9 @@ export default function Html({ children }: PropsWithChildren) {
 }
 
 /**
- * `experiments.baseUrl` in `app.json`. GitHub Pages serves the export from
- * `/waypoint`. Metro serves the app and `public/` from the root, so the
- * development page uses no prefix.
+ * `experiments.baseUrl` in `app.json`, if one is set. GitHub Pages serves the
+ * export from the domain root, so the value is empty now. Metro serves the app
+ * and `public/` from the root, so the development page uses no prefix.
  */
 const BASE_URL =
   process.env.NODE_ENV === 'production' ? (process.env.EXPO_BASE_URL ?? '') : ''

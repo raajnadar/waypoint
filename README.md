@@ -6,11 +6,11 @@ The app uses a "Survey" design language — a vintage topographic map sheet, wit
 
 ## Live demo
 
-**https://raajnadar.github.io/waypoint/**
+**https://waypoint.raajnadar.in/**
 
 Scan to open the demo on a phone:
 
-<img src="assets/qr-web.svg" alt="QR code that links to https://raajnadar.github.io/waypoint/" width="180" height="180">
+<img src="assets/qr-web.svg" alt="QR code that links to https://waypoint.raajnadar.in/" width="180" height="180">
 
 This QR code opens the **web build** in the phone browser. It does not open Expo Go. To run the app in Expo Go, start the dev server as shown below — `expo start` prints its own QR code in the terminal.
 
@@ -46,7 +46,7 @@ Pages deployment as the web app:
 
 ```
 public/api/v2/treks.json
-https://raajnadar.github.io/waypoint/api/v2/treks.json
+https://waypoint.raajnadar.in/api/v2/treks.json
 ```
 
 Expo copies `public/` into the web export as is, so a push that edits the
@@ -166,7 +166,7 @@ computer:
 
 1. Run `npx expo export --platform web`.
 2. Run `node scripts/pwa/precache.mjs dist`.
-3. Serve `dist/` at `/waypoint/`, as GitHub Pages does.
+3. Serve `dist/` at the root path `/`, as GitHub Pages does.
 
 The PNG icons in `public/icons/` come from `icon.svg`. When you change it,
 render it again at 512, 192 and 180 px.
@@ -200,14 +200,20 @@ CLAUDE.md             # Points AI agents at the RootNative LLM docs
 
 The workflow runs `yarn install --frozen-lockfile`, then `npx expo export --platform web`, then `node scripts/pwa/precache.mjs dist` (see [Offline](#offline)), then copies `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves `404.html` for an unknown path. It uploads `dist/` as the Pages artifact.
 
-Two settings in [app.json](app.json) make this work:
+Two points about [app.json](app.json) make this work:
 
 - `web.output` is `static`, so the export writes pre-rendered HTML files.
-- `experiments.baseUrl` is `/waypoint`, because Pages serves this site from a
-  subpath, not from the domain root. Every bundled asset gets that prefix. If
-  the repository is renamed, change this value to match.
+- There is no `experiments.baseUrl`, because Pages serves this site from the
+  root of the custom domain `waypoint.raajnadar.in`. If the site moves to a
+  subpath, such as `<user>.github.io/<repo>/`, set `experiments.baseUrl` to
+  that subpath. Every bundled asset then gets that prefix.
 
 To turn the deployment on, set **Settings → Pages → Source** to **GitHub Actions** in the repository.
+
+The custom domain is set in **Settings → Pages → Custom domain**, not in a
+`CNAME` file. GitHub ignores a `CNAME` file when an Actions workflow deploys
+the site. The DNS record is a `CNAME` from `waypoint.raajnadar.in` to
+`raajnadar.github.io`.
 
 `dist/` is in `.gitignore`. Never commit a build.
 

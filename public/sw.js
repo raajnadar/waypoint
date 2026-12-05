@@ -147,8 +147,8 @@ async function appFile(request) {
 }
 
 /**
- * The page of this path from the app cache. The list names `/waypoint/` and
- * `/waypoint/trek/kalsubai`, so a path that differs only in the last slash
+ * The page of this path from the app cache. The list names `/` and
+ * `/trek/kalsubai`, so a path that differs only in the last slash
  * still matches. The query string never selects a different page.
  */
 async function savedPage(url) {

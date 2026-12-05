@@ -4,7 +4,7 @@ import { formatHours, type Route, type Trek } from './types'
 export const SITE_NAME = 'Waypoint'
 
 /** Where GitHub Pages serves the web build. Link previews need absolute URLs. */
-export const SITE_URL = 'https://raajnadar.github.io/waypoint'
+export const SITE_URL = 'https://waypoint.raajnadar.in'
 
 export function pageTitle(name: string) {
   return `${name} · ${SITE_NAME}`
