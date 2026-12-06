@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { Platform } from 'react-native'
 import bundled from '../../public/api/v2/treks.json'
 import { SAVED_AT_HEADER } from '../offline/serviceWorker'
 import { loadSavedSheet, saveSheet } from './savedSheet'
@@ -16,8 +17,14 @@ import { fetchEnrichment } from './wikipedia'
  * The GitHub Pages copy of `public/api/v2/treks.json`. v2 moved the trail
  * fields into `routes`. A build that shipped with v1 still reads v1, so that
  * file stays as it is.
+ *
+ * The web dev server reads the copy that Metro serves from `public/`, so an
+ * edit to the file shows before a deploy.
  */
-const TREKS_URL = `${SITE_URL}/api/v2/treks.json`
+const TREKS_URL =
+  __DEV__ && Platform.OS === 'web'
+    ? '/api/v2/treks.json'
+    : `${SITE_URL}/api/v2/treks.json`
 
 /**
  * The treks in this build. The static export reads these too: one deploy

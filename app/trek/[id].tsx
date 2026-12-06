@@ -18,6 +18,7 @@ import { Platform, View, type ViewStyle } from 'react-native'
 import { MapsLink, ShareButton } from '../../src/components/FieldKit'
 import { Forecast } from '../../src/components/Forecast'
 import { Legend } from '../../src/components/FilterBar'
+import { GettingThere } from '../../src/components/GettingThere'
 import { GradeMark } from '../../src/components/GradeMark'
 import { ModalProbe } from '../../src/components/ModalProbe'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
@@ -358,6 +359,17 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
         </Plate>
       </Rise>
 
+      {route.transit ? (
+        <Rise>
+          <Plate>
+            <GettingThere
+              baseVillage={route.baseVillage}
+              transit={route.transit}
+            />
+          </Plate>
+        </Rise>
+      ) : null}
+
       <Rise>
         <Plate>
           {extract ? (
@@ -381,7 +393,8 @@ interface WideBodyProps extends BodyProps {
  * panel on the right that stays in view. The panel rises first, because the
  * facts are what a reader compares between routes.
  *
- * The daylight plan and the forecast sit under the photo, not in the panel.
+ * The daylight plan, the forecast and the way in sit under the photo, not in
+ * the panel.
  * In the panel the daylight plan makes a trek with a route switch taller
  * than a 700pt window, and the sticky panel then hides its last rows.
  */
@@ -404,6 +417,17 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
               <Forecast trek={trek} />
             </Plate>
           </Rise>
+
+          {route.transit ? (
+            <Rise>
+              <Plate>
+                <GettingThere
+                  baseVillage={route.baseVillage}
+                  transit={route.transit}
+                />
+              </Plate>
+            </Rise>
+          ) : null}
 
           <Rise>
             <Plate>

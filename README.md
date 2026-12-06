@@ -38,6 +38,7 @@ Then press `i` for iOS, `a` for Android, or `w` for web. To open the app on a ph
   saved copy on disk on iOS and Android
 - A five-day forecast for each summit from [Open-Meteo](https://open-meteo.com/),
   which needs no key, with a warning for heavy rain and thunderstorms
+- How to get there: the train, bus and jeep to each base village
 
 ## Data
 
@@ -95,7 +96,17 @@ minutes to reach a device.
 | `difficulty`       | `easy` \| `moderate` \| `hard` | Grade. The grade filter matches any route.                      |
 | `water`            | `all-year` \| `seasonal` \| `none` | Drinking water after the base village.                      |
 | `note`             | string, optional               | A fact a hiker needs: ladders, a permit, a closure.             |
+| `transit`          | object, optional               | How to reach the base village by train, bus or jeep. See below. |
 | `verify`           | array of field names, optional | Route fields with one source, sources that disagree, or none.   |
+
+`transit.legs` is the trip in order. Each leg has `modes` (`train`, `bus`,
+`jeep`, `auto`, `taxi` or `walk`, the usual one first) and `to`. It can also
+have `from`, `hours` as `[min, max]`, and a `note`. A train leg has no `from`,
+because a line has many stations to board at. `transit.note` gives another way
+in, a warning, or the part of the trip that no source covers. The detail page
+shows it in the GETTING THERE plate. The facts come from trek sites, and most
+have one source or sources that disagree, so most routes list `transit` in
+`verify`.
 
 The daylight plan on the detail page reads the `max` of `ascentHours`. It adds
 a descent of 60% of that, rounded up to half an hour, and 1 hour to spare.

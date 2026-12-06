@@ -7,6 +7,31 @@ export type Season = 'monsoon' | 'winter' | 'summer'
  */
 export type Water = 'all-year' | 'seasonal' | 'none'
 
+export type TransitMode = 'train' | 'bus' | 'jeep' | 'auto' | 'taxi' | 'walk'
+
+/** One leg of the trip to the base village without a car. */
+export interface TransitLeg {
+  /** The usual way first. A `jeep` can be shared or hired. */
+  modes: TransitMode[]
+  /** Absent on a train leg: a line has many stations to board at. */
+  from?: string
+  to: string
+  /** One way, as the range the sources give: `[min, max]`. */
+  hours?: [number, number]
+  note?: string
+}
+
+/** How to reach the base village by train, bus or jeep. */
+export interface Transit {
+  /**
+   * In order. The last leg ends at the base village, unless no source
+   * covers the end of the trip. Then `note` says so.
+   */
+  legs: TransitLeg[]
+  /** Another way in, or a warning. */
+  note?: string
+}
+
 /** One way up a trek, from its base village to the top. */
 export interface Route {
   /** Unique within its trek. The detail URL carries it as `?route=`. */
@@ -24,6 +49,11 @@ export interface Route {
   difficulty: Difficulty
   water: Water
   note?: string
+  /**
+   * Absent in a hosted or saved copy from before the field existed. A build
+   * reads the hosted file, so the field shows there only after a deploy.
+   */
+  transit?: Transit
   /** Fields with one source, sources that disagree, or no source. */
   verify?: string[]
 }

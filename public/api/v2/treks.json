@@ -28,14 +28,31 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "Three or four iron ladders, with chains and rails on the rock. The ladders are slippery in rain.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Kasara",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["jeep"],
+                "from": "Kasara",
+                "to": "Bari",
+                "hours": [1.5, 2.5]
+              }
+            ],
+            "note": "Express trains stop at Igatpuri, which is closer: about 1 h to Bari by jeep."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Kalsubai",
         "https://www.treksandtrails.org/tours/kalsubai-trek-highest-peak-of-maharashtra",
         "https://holidify.com/places/bhandardara/kalsubai-peak-sightseeing-4180.html",
-        "https://trekupindia.com/documented-trek/kalsubai-peak-trek"
+        "https://trekupindia.com/documented-trek/kalsubai-peak-trek",
+        "https://www.treksandtrails.org/blog/kalsubai-trek-blog"
       ]
     },
     {
@@ -64,6 +81,25 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "Signboards mark the trail, and metal ladders with rails help on the rock wall. Don't drink from Saptatirtha pond.",
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Kasara",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["jeep"],
+                "from": "Kasara",
+                "to": "Rajur"
+              },
+              {
+                "modes": ["bus", "jeep"],
+                "from": "Rajur",
+                "to": "Pachnai"
+              }
+            ]
+          },
           "verify": ["distanceKm", "difficulty", "water"]
         },
         {
@@ -77,7 +113,29 @@
           "difficulty": "hard",
           "water": "seasonal",
           "note": "A rock patch at about 70 degrees has chains and poles. The forest trail is muddy in rain.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Kalyan",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Kalyan",
+                "to": "Khubi Phata",
+                "note": "An Alephata bus over Malshej Ghat."
+              },
+              {
+                "modes": ["walk"],
+                "from": "Khubi Phata",
+                "to": "Khireshwar",
+                "note": "About 6 km on the dam road."
+              }
+            ],
+            "note": "From Pune, take a bus to Alephata, then a Kalyan bus to Khubi Phata."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
@@ -112,14 +170,36 @@
           "difficulty": "moderate",
           "water": "none",
           "note": "Iron ladders and rails on the steep rock-cut sections. The path is easy to lose in fog.",
-          "verify": ["ascentHours", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Kasara",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Kasara",
+                "to": "Shendi"
+              },
+              {
+                "modes": ["jeep"],
+                "from": "Shendi",
+                "to": "Ratanwadi",
+                "note": "Hire one in Shendi."
+              }
+            ],
+            "note": "Express trains stop at Igatpuri. A jeep from there to Ratanwadi takes about 2 h."
+          },
+          "verify": ["ascentHours", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Ratangad",
         "https://www.treksandtrails.org/tours/ratangad-fort-trek",
         "https://www.holidify.com/places/ratanwadi/ratangad-fort-trek-sightseeing-5736.html",
-        "https://no.wikiloc.com/hiking-trails/ratangad-fort-trek-ratanvadi-village-to-ratangad-fort-22283152"
+        "https://no.wikiloc.com/hiking-trails/ratangad-fort-trek-ratanvadi-village-to-ratangad-fort-22283152",
+        "https://www.treksandtrails.org/blog/ratangad-fort-trek"
       ]
     },
     {
@@ -147,13 +227,32 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "Steep rock-cut steps near the top. There's no lodging at the base.",
-          "verify": ["distanceKm", "ascentHours", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Nashik Old CBS",
+                "to": "Taharabad",
+                "hours": [3, 3]
+              },
+              {
+                "modes": ["bus", "jeep"],
+                "from": "Taharabad",
+                "to": "Waghambe",
+                "note": "Through Mulher."
+              }
+            ],
+            "note": "No railway station is near. Nashik Road is about 90 km away."
+          },
+          "verify": ["distanceKm", "ascentHours", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Salher",
         "https://trekupindia.com/documented-trek/salher-salota-fort-trek-highest-fort-trek-in-maharashtra",
-        "https://www.treksandtrails.org/tours/trek-to-salher-salota-mulher-mora-hargad"
+        "https://www.treksandtrails.org/tours/trek-to-salher-salota-mulher-mora-hargad",
+        "https://www.treksandtrails.org/blog/salota-fort-trek-information",
+        "https://www.outlooktraveller.com/explore-maharashtra/salher-fort-visit-maharashtras-sky-high-fortress-of-legend-and-valour"
       ]
     },
     {
@@ -182,7 +281,24 @@
           "difficulty": "hard",
           "water": "none",
           "note": "About 117 very steep rock-cut steps lead to the top. They're slippery when wet.",
-          "verify": ["difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Kasara",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["jeep"],
+                "from": "Kasara",
+                "to": "Nirgudpada",
+                "hours": [2, 2],
+                "note": "Hire one for a group of 5 to 8."
+              }
+            ],
+            "note": "The taxi stand at Kasara closes at night. Book a jeep before you go if you arrive after 10 pm."
+          },
+          "verify": ["difficulty", "water", "transit"]
         },
         {
           "id": "harshewadi",
@@ -195,7 +311,25 @@
           "difficulty": "hard",
           "water": "none",
           "note": "The shorter approach. It ends on the same rock-cut steps.",
-          "verify": ["distanceKm", "ascentHours", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Nashik Old CBS",
+                "to": "Trimbakeshwar",
+                "hours": [0.75, 1]
+              },
+              {
+                "modes": ["jeep"],
+                "from": "Trimbakeshwar",
+                "to": "Harshewadi",
+                "hours": [0.5, 0.5],
+                "note": "A shared jeep."
+              }
+            ],
+            "note": "The last buses from the villages leave by 5 pm."
+          },
+          "verify": ["distanceKm", "ascentHours", "water", "transit"]
         }
       ],
       "sources": [
@@ -205,7 +339,9 @@
         "https://trekupindia.com/documented-trek/harihar-fort-trek",
         "https://trekshitiz.com/fort/index.php?slug=harihar",
         "https://www.freepressjournal.in/pune/nashik-restrictions-at-tourist-spots-following-heavy-rain-harihar-fort-limited-to-300-visitors-daily-heres-all-you-need-to-know",
-        "https://www.freepressjournal.in/pune/nashik-harihar-fort-shut-until-further-notice-due-to-adverse-weather-safety-risks"
+        "https://www.freepressjournal.in/pune/nashik-harihar-fort-shut-until-further-notice-due-to-adverse-weather-safety-risks",
+        "https://nashik.gov.in/tourist-place/trimbakeshwar/",
+        "https://smitashan.blogspot.com/2023/01/brahmagiri-peak-trek-to-origin-of-river.html"
       ]
     },
     {
@@ -233,14 +369,36 @@
           "difficulty": "moderate",
           "water": "none",
           "note": "Ask the forest office at the start for permission. Moss makes the rocks slippery in the monsoon.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Nashik Road"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Nashik Road",
+                "to": "Anjaneri Phata",
+                "note": "Few buses. Any Trimbakeshwar bus from Nashik CBS also stops here."
+              },
+              {
+                "modes": ["walk"],
+                "from": "Anjaneri Phata",
+                "to": "Anjaneri",
+                "note": "1.5 km by road."
+              }
+            ],
+            "note": "The forest gate is open from 7 am to 3 pm."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Anjaneri",
         "https://trekupindia.com/documented-trek/anjaneri-fort-trek",
         "https://www.treksandtrails.org/tours/anjaneri-fort-night-trek",
-        "https://www.outlooktraveller.com/destinations/india/anjaneri-fort-trekking-through-myth-and-majesty-in-maharashtras-western-ghats"
+        "https://www.outlooktraveller.com/destinations/india/anjaneri-fort-trekking-through-myth-and-majesty-in-maharashtras-western-ghats",
+        "https://www.thefreebird.net/treks/anjaneri-fort"
       ]
     },
     {
@@ -268,13 +426,25 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "About 700 steps. The last section is cut into a vertical cliff and is slippery in rain.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Nashik Old CBS",
+                "to": "Trimbakeshwar",
+                "hours": [0.75, 1]
+              }
+            ],
+            "note": "The nearest railway station is Nashik Road, about 40 km away."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Brahmagiri_(Maharashtra)",
         "https://tripoto.com/nashik/trips/trek-to-bramhagiri-trimbakeshwar-nashik-5c84def4990bc",
-        "https://smitashan.blogspot.com/2023/01/brahmagiri-peak-trek-to-origin-of-river.html"
+        "https://smitashan.blogspot.com/2023/01/brahmagiri-peak-trek-to-origin-of-river.html",
+        "https://nashik.gov.in/tourist-place/trimbakeshwar/"
       ]
     },
     {
@@ -302,14 +472,25 @@
           "difficulty": "easy",
           "water": "all-year",
           "note": "Steps through seven gates. The Ganga and Yamuna springs on the fort hold water all year.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Pune",
+                "to": "Junnar"
+              }
+            ],
+            "note": "From Mumbai, take a bus from Kalyan. The fort gate is about 3 km from the Junnar bus stand: walk or take an auto-rickshaw."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Shivneri_Fort",
         "https://trekshitiz.com/fort/index.php?slug=shivneri-fort",
         "https://www.oocities.org/trekforts/f_shivneri.html",
-        "https://www.punetourism.co.in/shivneri-fort-pune"
+        "https://www.punetourism.co.in/shivneri-fort-pune",
+        "https://www.holidify.com/places/pune/hadsar-trek-sightseeing-8251.html"
       ],
       "verify": ["elevationM"]
     },
@@ -338,14 +519,37 @@
           "difficulty": "hard",
           "water": "seasonal",
           "note": "Rock-cut steps, then a rock patch where some groups use a rope. Drink from the cistern near Kalyan Gate.",
-          "verify": ["distanceKm", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Kalyan",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Kalyan",
+                "to": "Junnar"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Junnar",
+                "to": "Ghatghar",
+                "note": "Few buses."
+              }
+            ],
+            "note": "From Pune, take a bus to Junnar."
+          },
+          "verify": ["distanceKm", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Jivdhan",
         "https://trekshitiz.com/fort/index.php?slug=jivdhan",
         "https://trekbook.in/jivdhan-naneghat-trek",
-        "https://holidify.com/places/mumbai/jivdhan-trek-sightseeing-8255.html"
+        "https://holidify.com/places/mumbai/jivdhan-trek-sightseeing-8255.html",
+        "https://www.holidify.com/places/mumbai/jivdhan-trek-sightseeing-8255.html",
+        "https://naneghattrekinfo.blogspot.com/p/how-to-reach.html"
       ]
     },
     {
@@ -374,14 +578,32 @@
           "difficulty": "moderate",
           "water": "none",
           "note": "About 150 steps lead to the main gate. Sources disagree on the cistern water, so carry all of yours.",
-          "verify": ["distanceKm", "ascentHours", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Pune",
+                "to": "Junnar"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Junnar",
+                "to": "Hadsar",
+                "note": "About 13 km."
+              }
+            ],
+            "note": "From Mumbai, take a bus from Kalyan to Junnar."
+          },
+          "verify": ["distanceKm", "ascentHours", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Hadsar",
         "https://trekshitiz.com/fort/index.php?slug=hadsar",
         "https://trekgo.in/trips/hadsar-trek",
-        "https://www.holidify.com/places/pune/hadsar-trek-sightseeing-8251.html"
+        "https://www.holidify.com/places/pune/hadsar-trek-sightseeing-8251.html",
+        "https://lbb.in/pune/hadsar-fort-trekking-near-pune",
+        "https://durgbharari.in/hadsar/"
       ],
       "verify": ["elevationM"]
     },
@@ -410,7 +632,28 @@
           "difficulty": "hard",
           "water": "all-year",
           "note": "A rock patch with fixed hooks, then steep broken steps near the top.",
-          "verify": ["distanceKm", "ascentHours", "difficulty"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Kalyan",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Kalyan",
+                "to": "Murbad",
+                "hours": [1, 1]
+              },
+              {
+                "modes": ["bus", "jeep"],
+                "from": "Murbad",
+                "to": "Dehri",
+                "note": "Few buses. A group can share a jeep."
+              }
+            ]
+          },
+          "verify": ["distanceKm", "ascentHours", "difficulty", "transit"]
         },
         {
           "id": "khopivli",
@@ -423,13 +666,30 @@
           "difficulty": "hard",
           "water": "all-year",
           "note": "It ends on the same rock section as the Dehri route.",
-          "verify": ["distanceKm", "ascentHours", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Kalyan",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Kalyan",
+                "to": "Murbad",
+                "hours": [1, 1]
+              }
+            ],
+            "note": "No source gives a bus or jeep from Murbad to Khopivli. Ask in Murbad, or start from Dehri."
+          },
+          "verify": ["distanceKm", "ascentHours", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Gorakhgad",
         "https://trekshitiz.com/fort/index.php?slug=gorakhgad",
-        "https://trekupindia.com/documented-trek/gorakhgad-fort-trek"
+        "https://trekupindia.com/documented-trek/gorakhgad-fort-trek",
+        "https://www.tripoto.com/india/trips/trek-to-gorakhgad-fort-5734d524e55a0"
       ],
       "verify": ["elevationM"]
     },
@@ -458,7 +718,23 @@
           "difficulty": "hard",
           "water": "seasonal",
           "note": "Register and pay the fee at the base. Entry closes from 5 pm to 6 am. Refill water at Prabalmachi.",
-          "verify": ["distanceKm", "ascentHours", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Panvel",
+                "note": "Harbour line local"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Panvel",
+                "to": "Thakurwadi",
+                "hours": [1, 2]
+              }
+            ],
+            "note": "Or take a shared rickshaw to Shedung Phata, then an auto-rickshaw to Thakurwadi."
+          },
+          "verify": ["distanceKm", "ascentHours", "water", "transit"]
         }
       ],
       "sources": [
@@ -494,14 +770,32 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "Above the first plateau the path is hard to see, so take a local guide.",
-          "verify": ["distanceKm", "ascentHours", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Panvel",
+                "note": "Harbour line local"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Panvel",
+                "to": "Thakurwadi",
+                "hours": [1, 2]
+              }
+            ],
+            "note": "Or take a shared rickshaw to Shedung Phata, then an auto-rickshaw to Thakurwadi."
+          },
+          "verify": ["distanceKm", "ascentHours", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Prabalgad",
         "https://www.oocities.org/trekforts/f_prabal.html",
         "https://www.treksandtrails.org/tours/prabalgad-trek",
-        "https://trekshitiz.com/fort/index.php?slug=prabalgad"
+        "https://trekshitiz.com/fort/index.php?slug=prabalgad",
+        "https://www.treksandtrails.org/blog/trek-to-kalavantin-durg",
+        "https://trekupindia.com/documented-trek/kalavantin-durg-trek"
       ],
       "verify": ["elevationM"]
     },
@@ -530,13 +824,29 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "A rock patch of about 6 m and a ladder near the top. The path is easy to lose, so follow the electric poles.",
-          "verify": ["distanceKm", "ascentHours", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Neral",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["walk", "auto"],
+                "from": "Neral",
+                "to": "Fanaswadi",
+                "note": "About 5 km."
+              }
+            ]
+          },
+          "verify": ["distanceKm", "ascentHours", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Vikatgad",
         "https://www.oocities.org/trekforts/f_vikat.html",
-        "https://lbb.in/mumbai/peb-vikatgad-trek-near-mumbai"
+        "https://lbb.in/mumbai/peb-vikatgad-trek-near-mumbai",
+        "https://www.tripoto.com/maharashtra/trips/a-low-budget-trek-to-peb-fort-in-matheran-neral-581c9b103241e"
       ]
     },
     {
@@ -565,14 +875,36 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "Two iron ladders on a rock patch. The forest department closes the trek in some monsoons, so check first.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Khopoli",
+                "note": "Central line local"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Khopoli",
+                "to": "Pali"
+              },
+              {
+                "modes": ["bus", "jeep"],
+                "from": "Pali",
+                "to": "Thakurwadi",
+                "note": "Few buses. Shared jeeps run when no bus does."
+              }
+            ],
+            "note": "The trip takes 4 to 5 h from Mumbai or Pune."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Sudhagad",
         "https://www.oocities.org/trekforts/f_sudha.html",
         "https://www.treksandtrails.org/tours/sudhagad-trek",
-        "https://www.outlooktraveller.com/destinations/india/sudhagad-fort-maharashtras-lesser-known-weekend-escape"
+        "https://www.outlooktraveller.com/destinations/india/sudhagad-fort-maharashtras-lesser-known-weekend-escape",
+        "https://tripoto.com/khopoli/trips/my-trek-to-sudhagad-near-khopoli-on-a-low-budget-58de6386cc33f"
       ]
     },
     {
@@ -600,7 +932,21 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "A long walk on a mud and gravel track from Tungarli Dam. Keep left at the Valvand fork.",
-          "verify": ["distanceKm", "ascentHours", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Lonavala",
+                "note": "Pune–Lonavala local, or an express from Mumbai"
+              },
+              {
+                "modes": ["auto"],
+                "from": "Lonavala",
+                "to": "Tungarli"
+              }
+            ]
+          },
+          "verify": ["distanceKm", "ascentHours", "water", "transit"]
         }
       ],
       "sources": [
@@ -638,13 +984,30 @@
           "difficulty": "easy",
           "water": "none",
           "note": "About 300 stone steps lead to the top. They're slippery in rain.",
-          "verify": ["distanceKm", "ascentHours", "difficulty"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Malavli",
+                "note": "Pune–Lonavala local"
+              },
+              {
+                "modes": ["jeep", "walk"],
+                "from": "Malavli",
+                "to": "Lohagadwadi",
+                "note": "Shared jeeps run at weekends. On other days, walk 5 to 6 km."
+              }
+            ],
+            "note": "Express trains stop at Lonavala. Change to a local train for Malavli."
+          },
+          "verify": ["distanceKm", "ascentHours", "difficulty", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Lohagad",
         "https://blog.explurger.com/lohagad-trek/",
-        "https://bajajfinserv.in/lohagad-fort-trek"
+        "https://bajajfinserv.in/lohagad-fort-trek",
+        "https://www.treksandtrails.org/tours/visapur-fort-trek"
       ]
     },
     {
@@ -672,14 +1035,31 @@
           "difficulty": "moderate",
           "water": "none",
           "note": "The ASI and the forest department ban night treks and camping. Streams rise fast in heavy rain.",
-          "verify": ["distanceKm", "ascentHours", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Malavli",
+                "note": "Pune–Lonavala local"
+              },
+              {
+                "modes": ["jeep", "walk"],
+                "from": "Malavli",
+                "to": "Lohagadwadi",
+                "note": "Shared jeeps run at weekends. On other days, walk 5 to 6 km."
+              }
+            ],
+            "note": "Express trains stop at Lonavala. Change to a local train for Malavli."
+          },
+          "verify": ["distanceKm", "ascentHours", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Visapur_Fort",
         "https://trekshitiz.com/fort/index.php?slug=visapur",
         "https://www.treksandtrails.org/tours/visapur-fort-trek",
-        "https://trekupindia.com/documented-trek/visapur-fort-trek"
+        "https://trekupindia.com/documented-trek/visapur-fort-trek",
+        "https://blog.explurger.com/lohagad-trek/"
       ]
     },
     {
@@ -708,7 +1088,22 @@
           "difficulty": "easy",
           "water": "seasonal",
           "note": "A few steep sections. Locals drink from the tanks on the top, so don't swim in them.",
-          "verify": ["distanceKm", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Lonavala",
+                "note": "Pune–Lonavala local, or an express from Mumbai"
+              },
+              {
+                "modes": ["taxi", "jeep"],
+                "from": "Lonavala",
+                "to": "Tikona Peth"
+              }
+            ],
+            "note": "No source names a bus to Tikona Peth. Kamshet is the nearest town, 26 km away."
+          },
+          "verify": ["distanceKm", "water", "transit"]
         }
       ],
       "sources": [
@@ -744,13 +1139,30 @@
           "difficulty": "easy",
           "water": "seasonal",
           "note": "A stepped path, slippery in rain. Drink from the cistern at the entrance, not from the ponds on the top.",
-          "verify": ["distanceKm", "ascentHours"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Lonavala",
+                "note": "Pune–Lonavala local, or an express from Mumbai"
+              },
+              {
+                "modes": ["bus", "jeep"],
+                "from": "Lonavala",
+                "to": "Peth Shahpur",
+                "hours": [0.75, 1],
+                "note": "An Aamby Valley bus. Buses are few."
+              }
+            ]
+          },
+          "verify": ["distanceKm", "ascentHours", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Korigad",
         "https://trekshitiz.com/fort/index.php?slug=korigad",
-        "https://www.treksandtrails.org/tours/korigad-fort-trek"
+        "https://www.treksandtrails.org/tours/korigad-fort-trek",
+        "https://travelblognomad.blogspot.com/2025/06/korigad-trek-lonavala-complete-guide.html"
       ]
     },
     {
@@ -779,7 +1191,18 @@
           "difficulty": "easy",
           "water": "seasonal",
           "note": "Busy on weekends and slippery in rain. Stalls on the top sell bottled water.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Pune Swargate",
+                "to": "Sinhagad Paytha",
+                "note": "PMPML route 50."
+              }
+            ],
+            "note": "One older source names a bus to Atkarwadi itself. Ask the conductor for the nearest stop."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         },
         {
           "id": "kalyan",
@@ -792,7 +1215,17 @@
           "difficulty": "easy",
           "water": "seasonal",
           "note": "A quieter route to Kalyan Darwaja, on the south side.",
-          "verify": ["distanceKm", "ascentHours", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Pune Swargate",
+                "to": "Kondanpur"
+              }
+            ],
+            "note": "No source gives a bus to Kalyan village. From Kondanpur, the walk to Kalyan Darwaja takes about 1 h."
+          },
+          "verify": ["distanceKm", "ascentHours", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
@@ -801,7 +1234,9 @@
         "https://maharashtratourism.gov.in/?p=8211",
         "https://tripxl.com/blog/sinhgad-trekking/",
         "https://www.komoot.com/highlight/5462895",
-        "https://www.oocities.org/trekforts/f_sinhgad.html"
+        "https://www.oocities.org/trekforts/f_sinhgad.html",
+        "https://www.stayvista.com/blog/sinhagad-fort-in-monsoon/",
+        "https://trekmaharashtra.blogspot.com/2011/07/sinhagad-fort.html"
       ]
     },
     {
@@ -830,6 +1265,23 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "The last climb to Chor Darwaja is steep. Rails help on the rock patch.",
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Pune Swargate",
+                "to": "Margasani",
+                "note": "A Velhe bus."
+              },
+              {
+                "modes": ["jeep"],
+                "from": "Margasani",
+                "to": "Gunjavane",
+                "note": "A shared jeep."
+              }
+            ],
+            "note": "Some buses go to Gunjavane itself. Village buses are few after 4 pm."
+          },
           "verify": ["difficulty", "water"]
         },
         {
@@ -844,7 +1296,23 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "The oldest route, with steps near the top.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Pune Swargate",
+                "to": "Margasani",
+                "note": "A Velhe bus."
+              },
+              {
+                "modes": ["taxi"],
+                "from": "Margasani",
+                "to": "Pali"
+              }
+            ],
+            "note": "One source says to leave the bus at Wajeghar instead."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
@@ -854,7 +1322,8 @@
         "https://www.oocities.org/trekforts/f_rajtor.html",
         "https://trekupindia.com/documented-trek/rajgad-trek",
         "https://www.holidify.com/places/pune/rajgad-trek-sightseeing-8283.html",
-        "https://indiahikes.com/rajgad-fort-trek"
+        "https://indiahikes.com/rajgad-fort-trek",
+        "https://sites.google.com/site/sahyadriexplorers/rajgad1"
       ],
       "verify": ["elevationM"]
     },
@@ -884,6 +1353,17 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "Steep, slippery rock above the plateau. The rails on the rock-cut steps are old and weak.",
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Pune Swargate",
+                "to": "Velhe",
+                "note": "Few buses."
+              }
+            ],
+            "note": "Or take a Satara bus to Nasrapur, then a shared taxi or auto-rickshaw. Buses are few after 4 pm."
+          },
           "verify": ["distanceKm", "water"]
         }
       ],
@@ -919,14 +1399,36 @@
           "difficulty": "moderate",
           "water": "seasonal",
           "note": "About 1,700 steps, with a rail on one side. Shops sell water at the base and on the top. A ropeway also runs.",
-          "verify": ["distanceKm", "difficulty", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["train"],
+                "to": "Mangaon",
+                "note": "Konkan Railway"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Mangaon",
+                "to": "Mahad"
+              },
+              {
+                "modes": ["bus"],
+                "from": "Mahad",
+                "to": "Pachad",
+                "note": "About 22 km."
+              }
+            ],
+            "note": "Some trains stop at Veer instead. Buses also run from Pune and Mumbai to Mahad."
+          },
+          "verify": ["distanceKm", "difficulty", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Raigad_Fort",
         "https://www.treksandtrails.org/tours/raigad-fort-trek",
         "https://trekkerpedia.com/2016/02/raigad-fort-ropeway-resort-trekking-traveling-guide",
-        "https://whistlingtrails.com/2015/02/trek-to-the-raigad-fort/"
+        "https://whistlingtrails.com/2015/02/trek-to-the-raigad-fort/",
+        "https://raigad-fort.blogspot.com/p/raigad-fort-information.html"
       ],
       "verify": ["elevationM"]
     },
@@ -955,13 +1457,30 @@
           "difficulty": "easy",
           "water": "none",
           "note": "A wide trail with no shade, and strong wind on the ridge.",
-          "verify": ["distanceKm", "water"]
+          "transit": {
+            "legs": [
+              {
+                "modes": ["bus"],
+                "from": "Pune Swargate",
+                "to": "Bhor"
+              },
+              {
+                "modes": ["bus", "jeep"],
+                "from": "Bhor",
+                "to": "Bajarwadi",
+                "note": "About 7 km."
+              }
+            ]
+          },
+          "verify": ["distanceKm", "water", "transit"]
         }
       ],
       "sources": [
         "https://en.wikipedia.org/wiki/Rohida_fort",
         "https://treksandtrails.org/tours/rohida-fort-trek",
-        "https://trekupindia.com/documented-trek/rohida-fort-trek"
+        "https://trekupindia.com/documented-trek/rohida-fort-trek",
+        "https://fortsandtreks.blogspot.com/2015/05/historic-rohida-aka-vichitragad-and.html",
+        "https://www.holidify.com/places/pune/rohida-trek-sightseeing-8286.html"
       ],
       "verify": ["elevationM"]
     }
