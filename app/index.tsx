@@ -14,6 +14,7 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
 import {
   applyFilter,
+  baseDistanceKm,
   FilterBar,
   filterFromParams,
   filterToParams,
@@ -22,6 +23,7 @@ import {
   SORT_ORDER,
   sortTreks,
   type FilterParams,
+  type SortKey,
   type TrekFilter,
 } from '../src/components/FilterBar'
 import { LampToggle } from '../src/components/LampToggle'
@@ -46,6 +48,7 @@ import {
 import { TrekCard } from '../src/components/TrekCard'
 import { useHydrated } from '../src/components/useHydrated'
 import { useSettledText } from '../src/components/useSettledText'
+import { findHere, useHere, type Here } from '../src/data/here'
 import { pageMetadata, pageTitle } from '../src/data/site'
 import { seasonAt, seasonMarks, type EnrichedTrek } from '../src/data/types'
 import { BUNDLED_TREKS, useTreks } from '../src/data/useTreks'
@@ -87,6 +90,23 @@ const GRID_ROWS: ViewStyle = {
   flexDirection: 'row',
   flexWrap: 'wrap',
   gap: GAP,
+}
+
+/** Why the `near` order hasn't changed the plates yet. */
+const NEAR_STATUS: Record<Exclude<Here['status'], 'found'>, string> = {
+  unknown: 'FINDING YOU…',
+  finding: 'FINDING YOU…',
+  denied: 'LOCATION OFF',
+  failed: 'NO LOCATION',
+}
+
+/** The order after the count: ` · HIGHEST FIRST`. */
+function sortCaption(sort: SortKey | null, here: Here) {
+  if (sort === null) return ''
+  if (sort === 'near' && here.status !== 'found') {
+    return ` · ${NEAR_STATUS[here.status]}`
+  }
+  return ` · ${SORT_ORDER[sort].toUpperCase()}`
 }
 
 /** The caption for a saved copy: `OFFLINE · SAVED 2 DEC`. */
@@ -218,9 +238,18 @@ export default function GalleryScreen() {
     router.setParams({ q: settledQuery || undefined })
   }, [typed, settledQuery, q])
 
+  const here = useHere()
+  const at = here.status === 'found' ? here.at : undefined
+
+  // The prompt comes only when the reader asks for the order, or opens a link
+  // that does. The static export renders no filter, so it never asks.
+  useEffect(() => {
+    if (filter.sort === 'near') findHere()
+  }, [filter.sort])
+
   const visible = useMemo(
-    () => sortTreks(applyFilter(treks, filter), filter),
-    [treks, filter],
+    () => sortTreks(applyFilter(treks, filter), filter, at),
+    [treks, filter, at],
   )
   const sheets = useMemo(() => degreeSheets(treks).join(', '), [treks])
 
@@ -305,7 +334,7 @@ export default function GalleryScreen() {
                 <Typography variant="labelSmall" color={theme.colors.primary}>
                   {loading
                     ? 'FETCHING PLATES…'
-                    : `${visible.length} OF ${treks.length} TREKS SHOWN${filter.sort ? ` · ${SORT_ORDER[filter.sort].toUpperCase()}` : ''}`}
+                    : `${visible.length} OF ${treks.length} TREKS SHOWN${sortCaption(filter.sort, here)}`}
                 </Typography>
                 {savedAt ? (
                   <Typography variant="labelSmall" color={theme.colors.primary}>
@@ -360,6 +389,11 @@ export default function GalleryScreen() {
                         onExitEnd={plateLeft}
                         lit={trek.id === litId}
                         seasonMark={marks?.get(trek.id)}
+                        distanceKm={
+                          filter.sort === 'near' && at
+                            ? baseDistanceKm(at, route)
+                            : undefined
+                        }
                         onHover={(hovered) =>
                           setLitId(hovered ? trek.id : null)
                         }

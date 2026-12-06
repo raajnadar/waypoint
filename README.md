@@ -39,6 +39,10 @@ Then press `i` for iOS, `a` for Android, or `w` for web. To open the app on a ph
 - A five-day forecast for each summit from [Open-Meteo](https://open-meteo.com/),
   which needs no key, with a warning for heavy rain and thunderstorms
 - How to get there: the train, bus and jeep to each base village
+- Sort by distance: the location button beside the find field asks for your
+  location, then orders the treks by the straight-line distance to each base
+  village. The app keeps the
+  position in memory for the session, and doesn't save it or send it anywhere
 
 ## Data
 

@@ -28,7 +28,13 @@
       ],
       "expo-font",
       "@react-native-vector-icons/material-design-icons",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Waypoint uses your location to sort the treks by distance. Your location stays on this device."
+        }
+      ]
     ],
     "web": {
       "output": "static",

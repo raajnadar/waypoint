@@ -15,6 +15,7 @@ import {
 } from '@rootnative/core'
 import { Motion } from '@rootnative/inertia'
 import { useState, type ReactElement } from 'react'
+import { Platform } from 'react-native'
 import type {
   Difficulty,
   EnrichedTrek,
@@ -22,6 +23,7 @@ import type {
   Season,
   Trek,
 } from '../data/types'
+import { distanceKm, type Point } from '../data/here'
 import { elevationGain } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { GradeMark } from './GradeMark'
@@ -32,7 +34,7 @@ import { GradeMark } from './GradeMark'
  * and the Survey look comes from the theme tokens the chip already reads.
  */
 
-export type SortKey = 'height' | 'gain' | 'ascent'
+export type SortKey = 'height' | 'gain' | 'ascent' | 'near'
 
 export interface TrekFilter {
   difficulty: Difficulty | null
@@ -52,7 +54,9 @@ export const NO_FILTER: TrekFilter = {
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'moderate', 'hard']
 const SEASONS: Season[] = ['monsoon', 'winter', 'summer']
-const SORTS: SortKey[] = ['height', 'gain', 'ascent']
+/** The SORT chips. `near` has its own button, because it uses the location. */
+const SORT_CHIPS: SortKey[] = ['height', 'gain', 'ascent']
+const SORTS: SortKey[] = [...SORT_CHIPS, 'near']
 
 /**
  * Which plates come first. A chip shows only the figure, the same word as on
@@ -63,6 +67,7 @@ export const SORT_ORDER: Record<SortKey, string> = {
   height: 'highest first',
   gain: 'most gain first',
   ascent: 'quickest first',
+  near: 'nearest first',
 }
 
 /**
@@ -171,7 +176,9 @@ interface Plate {
   route: Route
 }
 
-const COMPARE: Record<SortKey, (a: Plate, b: Plate) => number> = {
+type FigureSort = Exclude<SortKey, 'near'>
+
+const COMPARE: Record<FigureSort, (a: Plate, b: Plate) => number> = {
   height: (a, b) => b.trek.elevationM - a.trek.elevationM,
   gain: (a, b) =>
     elevationGain(b.trek, b.route) - elevationGain(a.trek, a.route),
@@ -182,13 +189,34 @@ const COMPARE: Record<SortKey, (a: Plate, b: Plate) => number> = {
     a.route.ascentHours[1] - b.route.ascentHours[1],
 }
 
+/** From the reader to the base village of the route, in a straight line. */
+export function baseDistanceKm(here: Point, route: Route) {
+  return distanceKm(here, { lat: route.baseLat, lon: route.baseLon })
+}
+
 /**
- * The treks in the sort order of the filter. Gain and ascent read the route
- * the plate shows. A tie keeps the order of the data.
+ * The treks in the sort order of the filter. Gain, ascent and distance read
+ * the route the plate shows. A tie keeps the order of the data. `near` keeps
+ * the order of the data until `here` is known.
  */
-export function sortTreks<T extends Trek>(treks: T[], filter: TrekFilter) {
+export function sortTreks<T extends Trek>(
+  treks: T[],
+  filter: TrekFilter,
+  here?: Point,
+) {
   const { sort } = filter
   if (sort === null) return treks
+
+  if (sort === 'near') {
+    if (!here) return treks
+    return treks
+      .map((trek) => ({
+        trek,
+        km: baseDistanceKm(here, routeForFilter(trek, filter)),
+      }))
+      .sort((a, b) => a.km - b.km)
+      .map(({ trek }) => trek)
+  }
 
   return treks
     .map((trek) => ({ trek, route: routeForFilter(trek, filter) }))
@@ -204,12 +232,15 @@ interface FilterBarProps {
   onChange: (filter: TrekFilter) => void
 }
 
-/** The chip axes that the filter sets, as caption and value. */
+/**
+ * The chip axes that the filter sets, as caption and value. `near` shows on
+ * its own button, so the legend doesn't count it.
+ */
 function activeAxes(filter: TrekFilter) {
   const axes: [string, string | null][] = [
     ['GRADE', filter.difficulty],
     ['SEASON', filter.season],
-    ['SORT', filter.sort],
+    ['SORT', filter.sort === 'near' ? null : filter.sort],
   ]
   return axes.filter((axis): axis is [string, string] => axis[1] !== null)
 }
@@ -238,6 +269,16 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
     <Find
       query={filter.query}
       onChange={(query) => onChange({ ...filter, query })}
+      short={captionAbove}
+    />
+  )
+
+  const near = (
+    <NearToggle
+      on={filter.sort === 'near'}
+      onToggle={() =>
+        onChange({ ...filter, sort: filter.sort === 'near' ? null : 'near' })
+      }
     />
   )
 
@@ -264,7 +305,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
         label="SORT"
         color={color}
         captionAbove={captionAbove}
-        values={SORTS}
+        values={SORT_CHIPS}
         selected={filter.sort}
         onToggle={(value) => toggle('sort', value)}
         describe={(value) => `sort by ${value}, ${SORT_ORDER[value]}`}
@@ -280,6 +321,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
             FIND
           </Typography>
           {find}
+          {near}
         </Row>
         {legend}
       </Column>
@@ -290,6 +332,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
     <Column gap="md">
       <Row gap="sm" align="center">
         {find}
+        {near}
         <LegendToggle open={open} count={active.length} onToggle={setOpen} />
       </Row>
 
@@ -314,7 +357,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
                 ...filter,
                 difficulty: null,
                 season: null,
-                sort: null,
+                sort: filter.sort === 'near' ? 'near' : null,
               })
             }
             accessibilityLabel="Clear the grade, season and sort"
@@ -374,6 +417,36 @@ function LegendToggle({ open, count, onToggle }: LegendToggleProps) {
   )
 }
 
+/**
+ * Sorts the plates by distance from the reader. Not a `selected` toggle, for
+ * the same reason as `LegendToggle`: the fill of a selected chip shows the
+ * state, and the square keeps its shape.
+ */
+function NearToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  const theme = useTheme()
+
+  return (
+    <IconButton
+      icon="crosshairs-gps"
+      variant="outlined"
+      size="medium"
+      shape="square"
+      onPress={onToggle}
+      accessibilityLabel="Nearest first"
+      // The pressed state as the chips state it: a web button takes
+      // `aria-pressed`, and native has only `selected`.
+      {...(Platform.OS === 'web'
+        ? { 'aria-pressed': on }
+        : { 'aria-selected': on })}
+      containerColor={withAlpha(
+        on ? theme.colors.secondaryContainer : theme.colors.surface,
+        SURFACE_ALPHA,
+      )}
+      style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+    />
+  )
+}
+
 /** The narrowest window where each chip row fits beside its caption. */
 const SIDE_CAPTION_MIN_WIDTH = 400
 
@@ -396,6 +469,11 @@ const FIND_STYLE = { flex: 1, maxWidth: FIND_MAX_WIDTH }
 interface FindProps {
   query: string
   onChange: (query: string) => void
+  /**
+   * A shorter placeholder. Beside two buttons on a 360pt phone, the long one
+   * ran out of the field.
+   */
+  short?: boolean
 }
 
 /**
@@ -403,7 +481,7 @@ interface FindProps {
  * the bar keeps the `cornerFull` pill at every roundness, and the outlined
  * field takes the square corners of the theme.
  */
-function Find({ query, onChange }: FindProps) {
+function Find({ query, onChange, short = false }: FindProps) {
   const theme = useTheme()
 
   return (
@@ -411,7 +489,7 @@ function Find({ query, onChange }: FindProps) {
       variant="outlined"
       value={query}
       onChangeText={onChange}
-      placeholder="Name, district or village"
+      placeholder={short ? 'Name or village' : 'Name, district or village'}
       accessibilityLabel="Find a trek"
       role="searchbox"
       inputMode="search"

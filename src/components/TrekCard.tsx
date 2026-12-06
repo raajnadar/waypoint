@@ -45,6 +45,8 @@ interface TrekCardProps {
   lit?: boolean
   /** The season mark of the trek now, from `seasonMarks`. */
   seasonMark?: SeasonMark
+  /** From the reader to the base village, in a straight line. */
+  distanceKm?: number
   /** Called when the pointer enters or leaves the plate. Web only. */
   onHover?: (hovered: boolean) => void
   /**
@@ -104,6 +106,7 @@ export function TrekCard({
   width,
   lit = false,
   seasonMark,
+  distanceKm,
   onHover,
   animateLayout = true,
   onExitEnd,
@@ -116,11 +119,14 @@ export function TrekCard({
   const isSummit = trek.features.includes('summit')
 
   const photo = trek.enrichment?.imageUrl
+  // Under 0.5 km rounds to "0 KM", which looks like a fault.
+  const km =
+    distanceKm === undefined ? undefined : Math.max(1, Math.round(distanceKm))
 
   return (
     <LinkPressable
       href={href}
-      accessibilityLabel={`${trek.name}, ${trek.subtitle}${seasonMark ? `, ${SEASON_MARK_LABEL[seasonMark].toLowerCase()} now` : ''}`}
+      accessibilityLabel={`${trek.name}, ${trek.subtitle}${km === undefined ? '' : `, ${km} kilometres away`}${seasonMark ? `, ${SEASON_MARK_LABEL[seasonMark].toLowerCase()} now` : ''}`}
       initial={{ opacity: 0, translateY: 12 }}
       animate={{ opacity: 1, translateY: 0 }}
       // A filtered-out plate rises the same 12pt it settled through, so
@@ -219,6 +225,7 @@ export function TrekCard({
             color={theme.colors.onSurfaceVariant}
           >
             {trek.district.toUpperCase()}
+            {km === undefined ? '' : ` · ${km} KM`}
             {/*
               In the caption line, not as a tag: the gallery knows the date
               only after hydration, and a new tag can wrap its row and push
