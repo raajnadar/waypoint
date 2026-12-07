@@ -22,7 +22,7 @@ import { LinkPressable } from './LinkPressable'
  *
  * On mount the plate settles onto the desk, on press it sinks, and `layout`
  * and `exit` carry the filter. The arrival, the press and the move use the
- * `plate` token. The exit rises on `FADE`, so the plates after it move
+ * `plate` token. The exit rises on `PLATE_FADE`, so the plates after it move
  * sooner. The stagger belongs to the `<Stagger>` in the gallery, not here.
  *
  * Press feedback is not a Material state layer. The surface itself moves,
@@ -96,7 +96,15 @@ const SOURCE_ONLY = { type: 'no-animation' } as const
  * spring comes to rest long after the plate fades out. On the spring, the gap
  * stayed empty for about 600ms before the plates after it moved.
  */
-const FADE = { type: 'timing', duration: 200 } as const
+export const PLATE_FADE = { type: 'timing', duration: 200 } as const
+
+/** Where an arriving plate starts: 12pt low, and clear. */
+export const PLATE_ENTER = { opacity: 0, translateY: 12 }
+
+export const PLATE_SHOWN = { opacity: 1, translateY: 0 }
+
+/** Where a leaving plate goes: up the same 12pt it settled through. */
+export const PLATE_EXIT = { opacity: 0, translateY: -12 }
 
 export function TrekCard({
   trek,
@@ -127,16 +135,16 @@ export function TrekCard({
     <LinkPressable
       href={href}
       accessibilityLabel={`${trek.name}, ${trek.subtitle}${km === undefined ? '' : `, ${km} kilometres away`}${seasonMark ? `, ${SEASON_MARK_LABEL[seasonMark].toLowerCase()} now` : ''}`}
-      initial={{ opacity: 0, translateY: 12 }}
-      animate={{ opacity: 1, translateY: 0 }}
+      initial={PLATE_ENTER}
+      animate={PLATE_SHOWN}
       // A filtered-out plate rises the same 12pt it settled through, so
       // removal reads as the reverse of the deal.
-      exit={{ opacity: 0, translateY: -12 }}
+      exit={PLATE_EXIT}
       // No `delay`: the `<Stagger>` around the list adds it, so a reordering
       // filter re-derives every delay instead of reading a stale `index` prop.
       transition={{
-        opacity: FADE,
-        translateY: leaving ? FADE : plate,
+        opacity: PLATE_FADE,
+        translateY: leaving ? PLATE_FADE : plate,
       }}
       layout={animateLayout ? 'plate' : undefined}
       onAnimationEnd={

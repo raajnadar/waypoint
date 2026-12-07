@@ -7,10 +7,16 @@ import {
   Typography,
 } from '@rootnative/components'
 import { useTheme, useWindowDimensions } from '@rootnative/core'
-import { Presence, Stagger } from '@rootnative/inertia'
+import { Motion, Presence, Stagger, usePresence } from '@rootnative/inertia'
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+  type ReactNode,
+} from 'react'
 import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
 import {
   applyFilter,
@@ -45,13 +51,20 @@ import {
   useSheetHeaderSurface,
   useWideSheet,
 } from '../src/components/sheetLayout'
-import { TrekCard } from '../src/components/TrekCard'
+import {
+  PLATE_ENTER,
+  PLATE_EXIT,
+  PLATE_FADE,
+  PLATE_SHOWN,
+  TrekCard,
+} from '../src/components/TrekCard'
 import { useHydrated } from '../src/components/useHydrated'
 import { useSettledText } from '../src/components/useSettledText'
 import { findHere, useHere, type Here } from '../src/data/here'
 import { pageMetadata, pageTitle } from '../src/data/site'
 import { seasonAt, seasonMarks, type EnrichedTrek } from '../src/data/types'
 import { BUNDLED_TREKS, useTreks } from '../src/data/useTreks'
+import { plate } from '../src/theme/motion'
 
 const TITLE = 'Sahyadri Range'
 
@@ -72,15 +85,6 @@ const GAP = 24
  */
 const STACK_GAP = 16
 
-/** The wait between two plates of the first deal. */
-const DEAL_STEP_MS = 60
-
-/**
- * The wait between two plates when a new order deals them again. A sort
- * answers a press, so the reader must not wait for the first-load pace.
- */
-const REDEAL_STEP_MS = 30
-
 /** How long the find field must stay still before the list filters. */
 const SEARCH_SETTLE_MS = 250
 
@@ -100,6 +104,9 @@ const GRID_ROWS: ViewStyle = {
   flexWrap: 'wrap',
   gap: GAP,
 }
+
+/** The order the plates stand in. `data` is the order of the data. */
+type PlateOrder = SortKey | 'data'
 
 /** Why the `near` order hasn't changed the plates yet. */
 const NEAR_STATUS: Record<Exclude<Here['status'], 'found'>, string> = {
@@ -177,7 +184,7 @@ export default function GalleryScreen() {
   const headerSurface = useSheetHeaderSurface(scroll.scrollY)
   const { height: windowHeight } = useWindowDimensions()
   const [holdHeight, setHoldHeight] = useState(0)
-  const [dealtOrder, setDealtOrder] = useState<string | null>(null)
+  const [dealt, setDealt] = useState(false)
   const [gridWidth, setGridWidth] = useState(0)
   const [gridReady, setGridReady] = useState(false)
   const [litId, setLitId] = useState<string | null>(null)
@@ -271,17 +278,65 @@ export default function GalleryScreen() {
   )
 
   // `near` keeps the order of the data until the position comes.
-  const order =
+  const order: PlateOrder =
     filter.sort === 'near' && !at ? 'data' : (filter.sort ?? 'data')
 
-  // The cascade belongs to a deal only: the first one, and each new order. A
-  // plate that a filter brings back arrives at once, or the last one waits
-  // 350ms behind the others.
+  // The cascade belongs to the first deal only. A plate that a filter brings
+  // back arrives at once, or the last one waits 350ms behind the others.
   useEffect(() => {
-    if (treks.length > 0) setDealtOrder(order)
-  }, [treks.length, order])
-  const dealing = dealtOrder !== order
-  const dealStep = dealtOrder === null ? DEAL_STEP_MS : REDEAL_STEP_MS
+    if (treks.length > 0) setDealt(true)
+  }, [treks.length])
+
+  function renderPlate(
+    trek: EnrichedTrek,
+    index: number,
+    plateOrder: PlateOrder,
+  ) {
+    // A grade filter can pick a route other than the usual one. The link
+    // carries it, so the detail opens on it.
+    const route = routeForFilter(trek, filter)
+    const href =
+      route === trek.routes[0]
+        ? `/trek/${trek.id}`
+        : `/trek/${trek.id}?route=${route.id}`
+
+    return (
+      <Stagger
+        key={trek.id}
+        interval={0}
+        delay={dealt ? 0 : Math.min(index, 6) * 60}
+      >
+        <TrekCard
+          trek={trek}
+          route={route}
+          loading={loading}
+          href={href}
+          width={plateWidth}
+          animateLayout={focused && gridReady}
+          onExitEnd={plateLeft}
+          lit={trek.id === litId}
+          seasonMark={marks?.get(trek.id)}
+          distanceKm={
+            plateOrder === 'near' && at ? baseDistanceKm(at, route) : undefined
+          }
+          onHover={(hovered) => setLitId(hovered ? trek.id : null)}
+        />
+      </Stagger>
+    )
+  }
+
+  function platesIn(plateOrder: PlateOrder) {
+    const sort = plateOrder === 'data' ? null : plateOrder
+    const plates =
+      plateOrder === order
+        ? visible
+        : sortTreks(applyFilter(treks, filter), { ...filter, sort }, at)
+    return (
+      <Presence>
+        {plates.map((trek, index) => renderPlate(trek, index, plateOrder))}
+      </Presence>
+    )
+  }
 
   // Read in the handler, not in render: the offset is a shared value.
   // `setParams` replaces the history entry, so Back leaves the gallery rather
@@ -375,53 +430,17 @@ export default function GalleryScreen() {
               `interval` — its position term is always 0. The cap holds the
               cascade to six cards.
 
-              A new order deals the plates again. A sort moves almost every
-              plate, some by many screens, and on `layout` they all crossed
-              the page at once, over each other.
+              A sort doesn't move the plates on `layout`: it moves almost
+              every plate, some by many screens, and they all crossed the
+              page at once, over each other. `OrderedPlates` gives each order
+              a layer of its own instead.
             */}
-            <View
-              onLayout={handleGridLayout}
-              style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
-            >
-              <Presence key={order}>
-                {visible.map((trek, index) => {
-                  // A grade filter can pick a route other than the usual
-                  // one. The link carries it, so the detail opens on it.
-                  const route = routeForFilter(trek, filter)
-                  const href =
-                    route === trek.routes[0]
-                      ? `/trek/${trek.id}`
-                      : `/trek/${trek.id}?route=${route.id}`
-
-                  return (
-                    <Stagger
-                      key={trek.id}
-                      interval={0}
-                      delay={dealing ? Math.min(index, 6) * dealStep : 0}
-                    >
-                      <TrekCard
-                        trek={trek}
-                        route={route}
-                        loading={loading}
-                        href={href}
-                        width={plateWidth}
-                        animateLayout={focused && gridReady}
-                        onExitEnd={plateLeft}
-                        lit={trek.id === litId}
-                        seasonMark={marks?.get(trek.id)}
-                        distanceKm={
-                          filter.sort === 'near' && at
-                            ? baseDistanceKm(at, route)
-                            : undefined
-                        }
-                        onHover={(hovered) =>
-                          setLitId(hovered ? trek.id : null)
-                        }
-                      />
-                    </Stagger>
-                  )
-                })}
-              </Presence>
+            <View onLayout={handleGridLayout}>
+              <OrderedPlates
+                order={order}
+                style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
+                plates={platesIn}
+              />
             </View>
 
             {visible.length === 0 ? (
@@ -453,6 +472,119 @@ export default function GalleryScreen() {
         </View>
       </PageScroll>
     </Layout>
+  )
+}
+
+/**
+ * A layer that leaves stays over the new one, so the page keeps its height
+ * and the plates of the new order don't wait below the old ones.
+ */
+const LEAVING_LAYER: ViewStyle = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  pointerEvents: 'none',
+}
+
+/**
+ * A new order arrives the same way as a plate that a filter brings back, when
+ * the old order has left.
+ */
+const LAYER_ARRIVAL = {
+  opacity: { ...PLATE_FADE, delay: PLATE_FADE.duration },
+  translateY: { ...plate, delay: PLATE_FADE.duration },
+}
+
+interface OrderedPlatesProps {
+  order: PlateOrder
+  style: ViewStyle
+  /** The plates of one order, in a `Presence`. */
+  plates: (order: PlateOrder) => ReactNode
+}
+
+/**
+ * The plates, in a layer for each order. A new order mounts a new layer, and
+ * the old one leaves.
+ *
+ * The old layer stays over the new one until the next frame, and only then
+ * leaves. The commit that mounts the new plates holds the frames, and an
+ * animation that started in that commit was over before the next frame. The
+ * state lives here, so that next frame renders the two layers, not the page,
+ * and the plates in them don't render again.
+ *
+ * A second sort in that frame keeps the order on the page as the one that
+ * leaves, and a sort back to it keeps it.
+ */
+function OrderedPlates({ order, style, plates }: OrderedPlatesProps) {
+  const [shownOrder, setShownOrder] = useState(order)
+  const [leavingOrder, setLeavingOrder] = useState<PlateOrder | null>(null)
+  if (shownOrder !== order) {
+    setShownOrder(order)
+    setLeavingOrder(
+      order === leavingOrder ? null : (leavingOrder ?? shownOrder),
+    )
+  }
+  useEffect(() => {
+    if (leavingOrder === null) return
+    const frame = requestAnimationFrame(() => setLeavingOrder(null))
+    return () => cancelAnimationFrame(frame)
+  }, [leavingOrder])
+
+  const current = useMemo(() => plates(order), [plates, order])
+  const old = useMemo(
+    () => (leavingOrder === null ? null : plates(leavingOrder)),
+    [plates, leavingOrder],
+  )
+
+  return (
+    <Presence>
+      {leavingOrder === null ? null : (
+        <PlateLayer key={leavingOrder} leaving style={style}>
+          {old}
+        </PlateLayer>
+      )}
+      <PlateLayer key={order} waiting={leavingOrder !== null} style={style}>
+        {current}
+      </PlateLayer>
+    </Presence>
+  )
+}
+
+interface PlateLayerProps {
+  style: ViewStyle
+  /** True while the new order lies under this one, before this one leaves. */
+  leaving?: boolean
+  /** True while the old order lies over this one. */
+  waiting?: boolean
+  children: ReactNode
+}
+
+/**
+ * The plates in one order. When the order changes, the old layer leaves and
+ * the new one arrives, the same as plates that a filter takes away and brings
+ * back. The plates of a layer that waits play their own arrival unseen.
+ */
+function PlateLayer({
+  style,
+  leaving = false,
+  waiting = false,
+  children,
+}: PlateLayerProps) {
+  const presence = usePresence()
+  const over = leaving || presence?.isPresent === false
+
+  return (
+    <Motion.View
+      initial={waiting ? PLATE_ENTER : false}
+      animate={waiting ? PLATE_ENTER : PLATE_SHOWN}
+      exit={PLATE_EXIT}
+      transition={over ? PLATE_FADE : LAYER_ARRIVAL}
+      aria-hidden={over}
+      style={over ? { ...style, ...LEAVING_LAYER } : style}
+    >
+      {children}
+    </Motion.View>
   )
 }
 
