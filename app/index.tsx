@@ -72,6 +72,15 @@ const GAP = 24
  */
 const STACK_GAP = 16
 
+/** The wait between two plates of the first deal. */
+const DEAL_STEP_MS = 60
+
+/**
+ * The wait between two plates when a new order deals them again. A sort
+ * answers a press, so the reader must not wait for the first-load pace.
+ */
+const REDEAL_STEP_MS = 30
+
 /** How long the find field must stay still before the list filters. */
 const SEARCH_SETTLE_MS = 250
 
@@ -168,7 +177,7 @@ export default function GalleryScreen() {
   const headerSurface = useSheetHeaderSurface(scroll.scrollY)
   const { height: windowHeight } = useWindowDimensions()
   const [holdHeight, setHoldHeight] = useState(0)
-  const [dealt, setDealt] = useState(false)
+  const [dealtOrder, setDealtOrder] = useState<string | null>(null)
   const [gridWidth, setGridWidth] = useState(0)
   const [gridReady, setGridReady] = useState(false)
   const [litId, setLitId] = useState<string | null>(null)
@@ -261,11 +270,18 @@ export default function GalleryScreen() {
     [hydrated, treks],
   )
 
-  // The cascade belongs to the first deal only. A plate that a filter brings
-  // back arrives at once, or the last one waits 350ms behind the others.
+  // `near` keeps the order of the data until the position comes.
+  const order =
+    filter.sort === 'near' && !at ? 'data' : (filter.sort ?? 'data')
+
+  // The cascade belongs to a deal only: the first one, and each new order. A
+  // plate that a filter brings back arrives at once, or the last one waits
+  // 350ms behind the others.
   useEffect(() => {
-    if (treks.length > 0) setDealt(true)
-  }, [treks.length])
+    if (treks.length > 0) setDealtOrder(order)
+  }, [treks.length, order])
+  const dealing = dealtOrder !== order
+  const dealStep = dealtOrder === null ? DEAL_STEP_MS : REDEAL_STEP_MS
 
   // Read in the handler, not in render: the offset is a shared value.
   // `setParams` replaces the history entry, so Back leaves the gallery rather
@@ -358,12 +374,16 @@ export default function GalleryScreen() {
               carries that card's own position, with `delay` rather than
               `interval` — its position term is always 0. The cap holds the
               cascade to six cards.
+
+              A new order deals the plates again. A sort moves almost every
+              plate, some by many screens, and on `layout` they all crossed
+              the page at once, over each other.
             */}
             <View
               onLayout={handleGridLayout}
               style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
             >
-              <Presence>
+              <Presence key={order}>
                 {visible.map((trek, index) => {
                   // A grade filter can pick a route other than the usual
                   // one. The link carries it, so the detail opens on it.
@@ -377,7 +397,7 @@ export default function GalleryScreen() {
                     <Stagger
                       key={trek.id}
                       interval={0}
-                      delay={dealt ? 0 : Math.min(index, 6) * 60}
+                      delay={dealing ? Math.min(index, 6) * dealStep : 0}
                     >
                       <TrekCard
                         trek={trek}
