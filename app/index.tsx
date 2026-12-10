@@ -10,13 +10,7 @@ import { useTheme, useWindowDimensions } from '@rootnative/core'
 import { Motion, Presence, Stagger, usePresence } from '@rootnative/inertia'
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
-import {
-  useEffect,
-  useMemo,
-  useReducer,
-  useState,
-  type ReactNode,
-} from 'react'
+import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
 import {
   applyFilter,
@@ -34,6 +28,7 @@ import {
 } from '../src/components/FilterBar'
 import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
+import { SettingsMenu, SettingsMenuHost } from '../src/components/SettingsMenu'
 import {
   degreeSheets,
   SheetIndex,
@@ -60,6 +55,7 @@ import {
 } from '../src/components/TrekCard'
 import { useHydrated } from '../src/components/useHydrated'
 import { useSettledText } from '../src/components/useSettledText'
+import { useDetailLevel } from '../src/data/detail'
 import { findHere, useHere, type Here } from '../src/data/here'
 import { pageMetadata, pageTitle } from '../src/data/site'
 import { seasonAt, seasonMarks, type EnrichedTrek } from '../src/data/types'
@@ -174,6 +170,7 @@ export default function GalleryScreen() {
   const { treks, loading, savedAt } = useTreks()
   const scroll = usePageScroll()
   const wide = useWideSheet()
+  const full = useDetailLevel() === 'full'
   const contentStyle = useSheetContentStyle(GAP, GALLERY_MAX_WIDTH)
   const barInset = useSheetBarInset(contentStyle)
   // A phone has no room for the tall bar: it pushed the first plate more
@@ -355,122 +352,131 @@ export default function GalleryScreen() {
       <Head>
         <title>{pageTitle(TITLE)}</title>
       </Head>
-      <PageScroll
-        scroll={scroll}
-        contentStyle={contentStyle}
-        headerHeights={headerHeights}
-        minHeight={holdHeight}
-        header={
-          <AppBar
-            insetTop
-            variant={barVariant}
-            title={TITLE}
-            scrollOffset={scroll.scrollY}
-            style={[headerSurface, barInset]}
-            // `headerSurface` draws the band. A container of `AppBar`'s own
-            // underneath it would put a solid colour behind the fade.
-            containerColor="transparent"
-            // `trailing` rather than `actions`: the toggle renders two stacked
-            // faces, where `actions` builds only icon and text buttons.
-            trailing={
-              <Row gap="xs" align="center">
-                {wide ? null : (
-                  <IconButton
-                    icon="map-outline"
-                    variant="outlined"
-                    accessibilityLabel="Open the index to sheets"
-                    onPress={() => router.push('/map')}
-                  />
-                )}
-                <LampToggle />
-              </Row>
-            }
-          />
-        }
-      >
-        <View style={SPLIT_ROW}>
-          <View style={LIST_COLUMN}>
-            <Column gap="lg">
-              {/*
-                Two parts, so a narrow sheet wraps between them, not inside
-                a sheet number. A phone drops the sheet line: it took a line
-                of its own there, and the index map carries it.
-              */}
-              <Row justify="space-between" wrap columnGap="lg" rowGap="xs">
-                {wide ? (
-                  <Typography variant="labelSmall" color={theme.colors.primary}>
-                    SURVEY OF INDIA · SHEETS {sheets}
-                  </Typography>
-                ) : null}
-                <Typography variant="labelSmall" color={theme.colors.primary}>
-                  {loading
-                    ? 'FETCHING PLATES…'
-                    : `${visible.length} OF ${treks.length} TREKS SHOWN${sortCaption(filter.sort, here)}`}
-                </Typography>
-                {savedAt ? (
-                  <Typography variant="labelSmall" color={theme.colors.primary}>
-                    {savedCaption(savedAt)}
-                  </Typography>
-                ) : null}
-              </Row>
-
-              <FilterBar filter={fieldFilter} onChange={handleFilter} />
-            </Column>
-
-            {/*
-              `Presence` keeps a filtered-out card mounted until its `exit`
-              plays, and every child carries a key so `layout` knows a card
-              moved rather than remounted.
-
-              The two cannot wrap each other: both read only their direct
-              children. `Presence` outside sees one keyless `<Stagger>` and
-              renders nothing; `Stagger` outside gives the whole `<Presence>`
-              delay 0 and every card lands together. So one `Stagger` per card
-              carries that card's own position, with `delay` rather than
-              `interval` — its position term is always 0. The cap holds the
-              cascade to six cards.
-
-              A sort doesn't move the plates on `layout`: it moves almost
-              every plate, some by many screens, and they all crossed the
-              page at once, over each other. `OrderedPlates` gives each order
-              a layer of its own instead.
-            */}
-            <View onLayout={handleGridLayout}>
-              <OrderedPlates
-                order={order}
-                style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
-                plates={platesIn}
-              />
-            </View>
-
-            {visible.length === 0 ? (
-              <Typography
-                variant="bodyMedium"
-                color={theme.colors.onSurfaceVariant}
-              >
-                No surveyed trek matches this legend.
-              </Typography>
-            ) : null}
-          </View>
-
-          {wide ? (
-            <MapPanel
-              treks={treks}
-              litId={litId}
-              onLight={setLitId}
-              top={headerHeights.collapsed + contentStyle.padding}
-              // At rest the page starts under the expanded bar, so the panel
-              // must fit below that, not below the collapsed bar.
-              maxHeight={
-                windowHeight -
-                headerHeights.expanded -
-                2 * contentStyle.padding -
-                MAP_PANEL_CHROME
+      <SettingsMenuHost>
+        <PageScroll
+          scroll={scroll}
+          contentStyle={contentStyle}
+          headerHeights={headerHeights}
+          minHeight={holdHeight}
+          header={
+            <AppBar
+              insetTop
+              variant={barVariant}
+              title={TITLE}
+              scrollOffset={scroll.scrollY}
+              style={[headerSurface, barInset]}
+              // `headerSurface` draws the band. A container of `AppBar`'s own
+              // underneath it would put a solid colour behind the fade.
+              containerColor="transparent"
+              // `trailing` rather than `actions`: the toggle renders two stacked
+              // faces, where `actions` builds only icon and text buttons.
+              trailing={
+                <Row gap="xs" align="center">
+                  {wide ? null : (
+                    <IconButton
+                      icon="map-outline"
+                      variant="outlined"
+                      accessibilityLabel="Open the index to sheets"
+                      onPress={() => router.push('/map')}
+                    />
+                  )}
+                  <LampToggle />
+                  <SettingsMenu />
+                </Row>
               }
             />
-          ) : null}
-        </View>
-      </PageScroll>
+          }
+        >
+          <View style={SPLIT_ROW}>
+            <View style={LIST_COLUMN}>
+              <Column gap="lg">
+                {/*
+                  Two parts, so a narrow sheet wraps between them, not inside
+                  a sheet number. A phone drops the sheet line: it took a line
+                  of its own there, and the index map carries it.
+                */}
+                <Row justify="space-between" wrap columnGap="lg" rowGap="xs">
+                  {wide && full ? (
+                    <Typography
+                      variant="labelSmall"
+                      color={theme.colors.primary}
+                    >
+                      SURVEY OF INDIA · SHEETS {sheets}
+                    </Typography>
+                  ) : null}
+                  <Typography variant="labelSmall" color={theme.colors.primary}>
+                    {loading
+                      ? 'FETCHING PLATES…'
+                      : `${visible.length} OF ${treks.length} TREKS SHOWN${sortCaption(filter.sort, here)}`}
+                  </Typography>
+                  {savedAt ? (
+                    <Typography
+                      variant="labelSmall"
+                      color={theme.colors.primary}
+                    >
+                      {savedCaption(savedAt)}
+                    </Typography>
+                  ) : null}
+                </Row>
+
+                <FilterBar filter={fieldFilter} onChange={handleFilter} />
+              </Column>
+
+              {/*
+                `Presence` keeps a filtered-out card mounted until its `exit`
+                plays, and every child carries a key so `layout` knows a card
+                moved rather than remounted.
+
+                The two cannot wrap each other: both read only their direct
+                children. `Presence` outside sees one keyless `<Stagger>` and
+                renders nothing; `Stagger` outside gives the whole `<Presence>`
+                delay 0 and every card lands together. So one `Stagger` per card
+                carries that card's own position, with `delay` rather than
+                `interval` — its position term is always 0. The cap holds the
+                cascade to six cards.
+
+                A sort doesn't move the plates on `layout`: it moves almost
+                every plate, some by many screens, and they all crossed the
+                page at once, over each other. `OrderedPlates` gives each order
+                a layer of its own instead.
+              */}
+              <View onLayout={handleGridLayout}>
+                <OrderedPlates
+                  order={order}
+                  style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
+                  plates={platesIn}
+                />
+              </View>
+
+              {visible.length === 0 ? (
+                <Typography
+                  variant="bodyMedium"
+                  color={theme.colors.onSurfaceVariant}
+                >
+                  No surveyed trek matches this legend.
+                </Typography>
+              ) : null}
+            </View>
+
+            {wide ? (
+              <MapPanel
+                treks={treks}
+                litId={litId}
+                onLight={setLitId}
+                top={headerHeights.collapsed + contentStyle.padding}
+                // At rest the page starts under the expanded bar, so the panel
+                // must fit below that, not below the collapsed bar.
+                maxHeight={
+                  windowHeight -
+                  headerHeights.expanded -
+                  2 * contentStyle.padding -
+                  MAP_PANEL_CHROME
+                }
+              />
+            ) : null}
+          </View>
+        </PageScroll>
+      </SettingsMenuHost>
     </Layout>
   )
 }

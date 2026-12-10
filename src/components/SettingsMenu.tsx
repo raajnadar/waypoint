@@ -1,0 +1,112 @@
+import { IconButton } from '@rootnative/components'
+import { Menu } from '@rootnative/components/menu'
+import { PortalHost } from '@rootnative/components/portal'
+import { useTheme } from '@rootnative/core'
+import type { ReactNode } from 'react'
+import { Platform, type ViewStyle } from 'react-native'
+import {
+  DETAIL_LEVELS,
+  setDetailLevel,
+  useDetailLevel,
+  type DetailLevel,
+} from '../data/detail'
+
+const MENU_HOST = 'settings-menu'
+
+const DETAIL_LABEL: Record<DetailLevel, string> = {
+  simple: 'Simple',
+  full: 'Full',
+}
+
+const DETAIL_HELP: Record<DetailLevel, string> = {
+  simple: 'The main figures, in plain words',
+  full: 'All the figures of the survey',
+}
+
+/**
+ * The settings of the whole app, as a menu on the button in the top bar. The
+ * app saves each one on the device, not in the URL, so a shared link opens
+ * with the settings of the reader who opens it.
+ *
+ * A press on a level keeps the menu open, so the reader sees the page change
+ * behind it.
+ */
+export function SettingsMenu() {
+  const theme = useTheme()
+  const level = useDetailLevel()
+
+  return (
+    <Menu
+      variant="vertical"
+      align="end"
+      offset={4}
+      hostName={MENU_HOST}
+      // The outline of a plate, so the menu reads as paper of the same sheet.
+      style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+      anchor={
+        <IconButton
+          icon="cog-outline"
+          variant="outlined"
+          accessibilityLabel="Settings"
+        />
+      }
+    >
+      <Menu.Group label="Detail">
+        {DETAIL_LEVELS.map((entry) => (
+          <Menu.Item
+            key={entry}
+            label={DETAIL_LABEL[entry]}
+            supportingText={DETAIL_HELP[entry]}
+            selected={level === entry}
+            selectedLeadingIcon="check"
+            // The fill of a selected chip. The menu's own selection is the
+            // tertiary green, which this sheet keeps for the easy grade.
+            {...(level === entry
+              ? {
+                  containerColor: theme.colors.secondaryContainer,
+                  contentColor: theme.colors.onSecondaryContainer,
+                }
+              : null)}
+            closeOnPress={false}
+            onPress={() => setDetailLevel(entry)}
+          />
+        ))}
+      </Menu.Group>
+    </Menu>
+  )
+}
+
+/**
+ * The menu puts itself at the place of its button in the window. On the web
+ * the document scrolls, and a host as tall as the page would open the menu a
+ * scroll offset away from the button.
+ */
+const WINDOW_FILL = Platform.select({
+  web: { position: 'fixed' } as unknown as ViewStyle,
+})
+
+/**
+ * On the web the page grows with its content — see `PAGE_FILL`. The `flex: 1`
+ * of the host would fix it at the height of its parent.
+ */
+const PAGE_GROW = Platform.select({
+  web: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto' } as ViewStyle,
+})
+
+/**
+ * Where the settings menu of one screen draws. Put it around the page of
+ * each screen that has a `SettingsMenu`.
+ *
+ * Each screen has a root host of its own, not one host around the app. On
+ * native the trek page is a modal above the gallery, and a host around the
+ * app lies below that modal. On the web the rules of `app/+html.tsx` reach
+ * the overlay of a host around the app, and make each page one window taller.
+ */
+export function SettingsMenuHost({ children }: { children: ReactNode }) {
+  return (
+    <PortalHost style={PAGE_GROW}>
+      {children}
+      <PortalHost name={MENU_HOST} style={WINDOW_FILL} />
+    </PortalHost>
+  )
+}

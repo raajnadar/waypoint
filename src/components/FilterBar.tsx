@@ -23,6 +23,7 @@ import type {
   Season,
   Trek,
 } from '../data/types'
+import { useDetailLevel, type DetailLevel } from '../data/detail'
 import { distanceKm, type Point } from '../data/here'
 import { elevationGain } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
@@ -68,6 +69,21 @@ export const SORT_ORDER: Record<SortKey, string> = {
   gain: 'most gain first',
   ascent: 'quickest first',
   near: 'nearest first',
+}
+
+/**
+ * The chip word of each sort at the `simple` level, where the plate says
+ * `TIME UP` and shows no gain.
+ */
+const PLAIN_SORT: Record<SortKey, string> = {
+  height: 'height',
+  gain: 'climb',
+  ascent: 'time up',
+  near: 'near',
+}
+
+function sortWord(sort: SortKey, level: DetailLevel) {
+  return level === 'full' ? sort : PLAIN_SORT[sort]
 }
 
 /**
@@ -236,11 +252,12 @@ interface FilterBarProps {
  * The chip axes that the filter sets, as caption and value. `near` shows on
  * its own button, so the legend doesn't count it.
  */
-function activeAxes(filter: TrekFilter) {
+function activeAxes(filter: TrekFilter, level: DetailLevel) {
+  const { sort } = filter
   const axes: [string, string | null][] = [
     ['GRADE', filter.difficulty],
     ['SEASON', filter.season],
-    ['SORT', filter.sort === 'near' ? null : filter.sort],
+    ['SORT', sort === null || sort === 'near' ? null : sortWord(sort, level)],
   ]
   return axes.filter((axis): axis is [string, string] => axis[1] !== null)
 }
@@ -257,7 +274,8 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
   const { width } = useWindowDimensions()
   const captionAbove = compact && width < SIDE_CAPTION_MIN_WIDTH
   const [open, setOpen] = useState(false)
-  const active = activeAxes(filter)
+  const level = useDetailLevel()
+  const active = activeAxes(filter, level)
 
   // Pressing the selected chip clears that axis, so the row needs no "All"
   // chip and no reset button.
@@ -308,7 +326,10 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
         values={SORT_CHIPS}
         selected={filter.sort}
         onToggle={(value) => toggle('sort', value)}
-        describe={(value) => `sort by ${value}, ${SORT_ORDER[value]}`}
+        display={(value) => sortWord(value, level)}
+        describe={(value) =>
+          `sort by ${sortWord(value, level)}, ${SORT_ORDER[value]}`
+        }
       />
     </>
   )

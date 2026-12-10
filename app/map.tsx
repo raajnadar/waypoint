@@ -1,9 +1,10 @@
-import { AppBar, Column, Layout, Typography } from '@rootnative/components'
+import { AppBar, Column, Layout, Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { router } from 'expo-router'
 import Head from 'expo-router/head'
 import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
+import { SettingsMenu, SettingsMenuHost } from '../src/components/SettingsMenu'
 import { SheetIndex, SheetLegend } from '../src/components/SheetIndex'
 import {
   PAGE_FILL,
@@ -47,41 +48,51 @@ export default function IndexMapScreen() {
       <Head>
         <title>{pageTitle(TITLE)}</title>
       </Head>
-      <PageScroll
-        scroll={scroll}
-        contentStyle={contentStyle}
-        headerHeights={headerHeights}
-        header={
-          <AppBar
-            insetTop
-            title={TITLE}
-            canGoBack
-            onBackPress={router.back}
-            style={[headerSurface, barInset]}
-            containerColor="transparent"
-            trailing={<LampToggle />}
-          />
-        }
-      >
-        <Column gap="xs">
-          <Typography variant="labelSmall" color={theme.colors.primary}>
-            SURVEY OF INDIA · 1:50,000 SERIES · {plotted} OF {treks.length}{' '}
-            TREKS PLOTTED
-          </Typography>
-          <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
-            Each cell is one sheet, 15′ of latitude by 15′ of longitude. Touch a
-            station to open its trek.
-          </Typography>
-        </Column>
+      <SettingsMenuHost>
+        <PageScroll
+          scroll={scroll}
+          contentStyle={contentStyle}
+          headerHeights={headerHeights}
+          header={
+            <AppBar
+              insetTop
+              title={TITLE}
+              canGoBack
+              onBackPress={router.back}
+              style={[headerSurface, barInset]}
+              containerColor="transparent"
+              trailing={
+                <Row gap="xs" align="center">
+                  <LampToggle />
+                  <SettingsMenu />
+                </Row>
+              }
+            />
+          }
+        >
+          <Column gap="xs">
+            <Typography variant="labelSmall" color={theme.colors.primary}>
+              SURVEY OF INDIA · 1:50,000 SERIES · {plotted} OF {treks.length}{' '}
+              TREKS PLOTTED
+            </Typography>
+            <Typography
+              variant="bodySmall"
+              color={theme.colors.onSurfaceVariant}
+            >
+              Each cell is one sheet, 15′ of latitude by 15′ of longitude. Touch
+              a station to open its trek.
+            </Typography>
+          </Column>
 
-        <SheetIndex
-          treks={treks}
-          // `via` stops the detail from growing its photo out of the gallery
-          // plate hidden under this screen — see `app/trek/[id].tsx`.
-          hrefFor={(trek) => `/trek/${trek.id}?via=map`}
-          footer={<SheetLegend />}
-        />
-      </PageScroll>
+          <SheetIndex
+            treks={treks}
+            // `via` stops the detail from growing its photo out of the gallery
+            // plate hidden under this screen — see `app/trek/[id].tsx`.
+            hrefFor={(trek) => `/trek/${trek.id}?via=map`}
+            footer={<SheetLegend />}
+          />
+        </PageScroll>
+      </SettingsMenuHost>
     </Layout>
   )
 }

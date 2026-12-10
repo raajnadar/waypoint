@@ -10,6 +10,7 @@ import { useTheme } from '@rootnative/core'
 import { Motion, usePresence } from '@rootnative/inertia'
 import type { Href } from 'expo-router'
 import type { ReactNode } from 'react'
+import { useDetailLevel } from '../data/detail'
 import type { EnrichedTrek, Route, SeasonMark } from '../data/types'
 import { elevationGain, formatHours } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
@@ -121,6 +122,7 @@ export function TrekCard({
 }: TrekCardProps) {
   const theme = useTheme()
   const presence = usePresence()
+  const full = useDetailLevel() === 'full'
   const leaving = presence?.isPresent === false
 
   // Survey of India convention: a peak takes italic, a fort stays roman.
@@ -270,15 +272,32 @@ export function TrekCard({
             `wrap`: on a 320pt phone the longest row, Korigad's, is wider
             than the card, and its last stat ran past the edge.
           */}
-          <Row justify="space-between" wrap columnGap="md" rowGap="sm" py="xs">
+          {/*
+            The `simple` level keeps one row of the same height, so a change
+            of level doesn't move the plates.
+          */}
+          <Row
+            justify={full ? 'space-between' : 'flex-start'}
+            wrap
+            columnGap={full ? 'md' : 'xl'}
+            rowGap="sm"
+            py="xs"
+          >
             <Stat
               label="GRADE"
               value={route.difficulty}
               mark={<GradeMark grade={route.difficulty} />}
             />
-            <Stat label="ASCENT" value={formatHours(route.ascentHours)} />
-            <Stat label="GAIN" value={`${elevationGain(trek, route)} m`} />
-            <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
+            <Stat
+              label={full ? 'ASCENT' : 'TIME UP'}
+              value={formatHours(route.ascentHours)}
+            />
+            {full ? (
+              <>
+                <Stat label="GAIN" value={`${elevationGain(trek, route)} m`} />
+                <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
+              </>
+            ) : null}
           </Row>
 
           <Typography

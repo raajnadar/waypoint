@@ -15,6 +15,7 @@ import {
   type ForecastDay,
   type ForecastWarning,
 } from '../data/forecast'
+import { useDetailLevel } from '../data/detail'
 import type { Trek } from '../data/types'
 
 /** Shown for a figure that isn't known yet. */
@@ -61,12 +62,13 @@ const RAIN: ViewStyle = { width: RAIN_WIDTH, alignItems: 'flex-end' }
 export function Forecast({ trek }: { trek: Trek }) {
   const theme = useTheme()
   const forecast = useForecast(trek)
+  const full = useDetailLevel() === 'full'
   const muted = theme.colors.onSurfaceVariant
 
   return (
     <Column gap="sm">
       <Typography variant="labelSmall" color={theme.colors.primary}>
-        {`FORECAST · SUMMIT ${trek.elevationM} M`}
+        {full ? `FORECAST · SUMMIT ${trek.elevationM} M` : 'FORECAST'}
       </Typography>
 
       {forecast.status === 'failed' ? (
@@ -93,7 +95,12 @@ export function Forecast({ trek }: { trek: Trek }) {
           </View>
           {forecast.status === 'ready'
             ? forecast.days.map((day, index) => (
-                <DayRow key={day.date} day={day} today={index === 0} />
+                <DayRow
+                  key={day.date}
+                  day={day}
+                  today={index === 0}
+                  showRainDepth={full}
+                />
               ))
             : Array.from({ length: FORECAST_DAYS }, (_, index) => (
                 <EmptyRow key={index} />
@@ -112,7 +119,9 @@ export function Forecast({ trek }: { trek: Trek }) {
         : null}
 
       <Typography variant="bodySmall" color={muted}>
-        {`Temperatures for the summit at ${trek.elevationM} m. The base is warmer. Forecast from `}
+        {full
+          ? `Temperatures for the summit at ${trek.elevationM} m. The base is warmer. Forecast from `
+          : 'For the summit. The base is warmer. Forecast from '}
         <Link
           href="https://open-meteo.com/"
           target="_blank"
@@ -132,7 +141,14 @@ export function Forecast({ trek }: { trek: Trek }) {
   )
 }
 
-function DayRow({ day, today }: { day: ForecastDay; today: boolean }) {
+interface DayRowProps {
+  day: ForecastDay
+  today: boolean
+  /** False to show only the chance of rain, without the millimetres. */
+  showRainDepth: boolean
+}
+
+function DayRow({ day, today, showRainDepth }: DayRowProps) {
   const theme = useTheme()
   const sky = skyOf(day.code)
   const max = Math.round(day.maxC)
@@ -169,7 +185,7 @@ function DayRow({ day, today }: { day: ForecastDay; today: boolean }) {
       </Typography>
       <View style={RAIN}>
         <Typography variant="labelLarge">{`${day.rainChance}%`}</Typography>
-        {rain > 0 ? (
+        {showRainDepth && rain > 0 ? (
           <Typography
             variant="labelSmall"
             color={theme.colors.onSurfaceVariant}

@@ -22,6 +22,10 @@ import { GettingThere } from '../../src/components/GettingThere'
 import { GradeMark } from '../../src/components/GradeMark'
 import { ModalProbe } from '../../src/components/ModalProbe'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
+import {
+  SettingsMenu,
+  SettingsMenuHost,
+} from '../../src/components/SettingsMenu'
 import { sheetName } from '../../src/components/SheetIndex'
 import {
   MAIN_COLUMN,
@@ -48,6 +52,7 @@ import {
   dayLabel,
   daylightPlan,
 } from '../../src/data/daylight'
+import { useDetailLevel } from '../../src/data/detail'
 import {
   elevationGain,
   formatHours,
@@ -218,44 +223,49 @@ export default function TrekDetailScreen() {
       <Head>
         <title>{pageTitle(trek.name)}</title>
       </Head>
-      <PageScroll
-        scroll={scroll}
-        contentStyle={contentStyle}
-        headerHeights={headerHeights}
-        backdropDelay={BACKDROP_DELAY}
-        header={
-          <AppBar
-            insetTop
-            title={trek.name}
-            canGoBack
-            onBackPress={router.back}
-            style={[headerSurface, barInset]}
-            containerColor="transparent"
-            trailing={
-              <ShareButton
-                title={trek.name}
-                message={trekDescription(trek, route)}
-                url={trekUrl(trek, route)}
-              />
-            }
-          />
-        }
-      >
-        {wide ? (
-          <WideBody
-            trek={trek}
-            route={route}
-            onRoute={selectRoute}
-            hero={heroImage}
-            stickyTop={headerHeights.collapsed + contentStyle.padding}
-          />
-        ) : (
-          <>
-            {heroImage}
-            <CompactBody trek={trek} route={route} onRoute={selectRoute} />
-          </>
-        )}
-      </PageScroll>
+      <SettingsMenuHost>
+        <PageScroll
+          scroll={scroll}
+          contentStyle={contentStyle}
+          headerHeights={headerHeights}
+          backdropDelay={BACKDROP_DELAY}
+          header={
+            <AppBar
+              insetTop
+              title={trek.name}
+              canGoBack
+              onBackPress={router.back}
+              style={[headerSurface, barInset]}
+              containerColor="transparent"
+              trailing={
+                <Row gap="xs" align="center">
+                  <ShareButton
+                    title={trek.name}
+                    message={trekDescription(trek, route)}
+                    url={trekUrl(trek, route)}
+                  />
+                  <SettingsMenu />
+                </Row>
+              }
+            />
+          }
+        >
+          {wide ? (
+            <WideBody
+              trek={trek}
+              route={route}
+              onRoute={selectRoute}
+              hero={heroImage}
+              stickyTop={headerHeights.collapsed + contentStyle.padding}
+            />
+          ) : (
+            <>
+              {heroImage}
+              <CompactBody trek={trek} route={route} onRoute={selectRoute} />
+            </>
+          )}
+        </PageScroll>
+      </SettingsMenuHost>
       <ModalProbe />
     </Layout>
   )
@@ -326,7 +336,8 @@ interface BodyProps {
 /** The phone layout: one column, in reading order. */
 function CompactBody({ trek, route, onRoute }: BodyProps) {
   const extract = trek.enrichment?.extract
-  const rows = chunk(facts(trek, route), FACTS_PER_ROW)
+  const full = useDetailLevel() === 'full'
+  const rows = chunk(facts(trek, route, full), FACTS_PER_ROW)
 
   // `Stagger` gives each block its own delay, in reading order. The first
   // block waits for the hero to cover most of its flight.
@@ -348,7 +359,7 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
 
           <RouteNote route={route} />
           <Daylight trek={trek} route={route} />
-          <GridReference trek={trek} />
+          {full ? <GridReference trek={trek} /> : null}
           <BaseInMaps route={route} />
         </Plate>
       </Rise>
@@ -475,20 +486,22 @@ function Plate({ children }: { children: ReactNode }) {
 }
 
 function FactPanel({ trek, route, onRoute }: BodyProps) {
+  const full = useDetailLevel() === 'full'
+
   return (
     <Plate>
       <SheetHeading trek={trek} />
       <Divider />
       <RoutePicker trek={trek} route={route} onRoute={onRoute} />
       <View style={FACT_GRID}>
-        {facts(trek, route).map((fact) => (
+        {facts(trek, route, full).map((fact) => (
           <View key={fact.label} style={FACT_CELL}>
             <Field {...fact} />
           </View>
         ))}
       </View>
       <RouteNote route={route} />
-      <GridReference trek={trek} />
+      {full ? <GridReference trek={trek} /> : null}
       <BaseInMaps route={route} />
     </Plate>
   )
@@ -496,11 +509,13 @@ function FactPanel({ trek, route, onRoute }: BodyProps) {
 
 function SheetHeading({ trek }: { trek: EnrichedTrek }) {
   const theme = useTheme()
+  const full = useDetailLevel() === 'full'
 
   return (
     <Column gap="xs">
       <Typography variant="labelSmall" color={theme.colors.primary}>
-        {sheetName(trek.lat, trek.lon)} · {trek.district.toUpperCase()}
+        {full ? `${sheetName(trek.lat, trek.lon)} · ` : ''}
+        {trek.district.toUpperCase()}
       </Typography>
       <Typography variant="titleMedium">{trek.nameMr}</Typography>
       <Typography variant="bodyLarge">{trek.subtitle}</Typography>
@@ -545,10 +560,13 @@ function RouteNote({ route }: { route: Route }) {
  * Sunrise, sunset and the latest start for the route, today in India. The
  * export can't know the date of the visit, so the times wait for hydration.
  * The block keeps its size, so the page doesn't move when they show.
+ *
+ * The `simple` level shows only the latest start, and says why in one line.
  */
 function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
   const theme = useTheme()
   const hydrated = useHydrated()
+  const full = useDetailLevel() === 'full'
   const [today] = useState(() => new Date())
   const plan = hydrated ? daylightPlan(trek, route, today) : undefined
   const budget = dayBudget(route)
@@ -560,6 +578,25 @@ function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
     plan?.fitsInDaylight === false
       ? `No start in daylight allows ${parts}.`
       : `START BY allows ${parts}.`
+
+  if (!full) {
+    return (
+      <Column gap="sm">
+        <Typography variant="labelSmall" color={theme.colors.primary}>
+          {plan ? `TODAY · ${dayLabel(today)}` : 'TODAY'}
+        </Typography>
+        <Field
+          label="START BY"
+          value={plan?.fitsInDaylight ? clockTime(plan.startBy) : UNKNOWN}
+        />
+        <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
+          {plan?.fitsInDaylight === false
+            ? `The day is too short for this route. The sun sets at ${time(plan.sunset)}.`
+            : `A later start gets you down after sunset${plan ? `, at ${time(plan.sunset)}` : ''}.`}
+        </Typography>
+      </Column>
+    )
+  }
 
   return (
     <Column gap="sm">
@@ -629,7 +666,30 @@ interface Fact {
 /** Shown for a figure that no source gives. */
 const UNKNOWN = '—'
 
-function facts(trek: EnrichedTrek, route: Route): Fact[] {
+/**
+ * The `simple` level uses plain words and leaves out a figure that no source
+ * gives. A `—` there looks like a fault to a reader who doesn't know the data.
+ */
+function plainFacts(trek: EnrichedTrek, route: Route): Fact[] {
+  return [
+    {
+      label: 'GRADE',
+      value: route.difficulty,
+      mark: <GradeMark grade={route.difficulty} />,
+    },
+    { label: 'TIME UP', value: formatHours(route.ascentHours) },
+    ...(route.distanceKm === undefined
+      ? []
+      : [{ label: 'DISTANCE', value: `${route.distanceKm} km` }]),
+    { label: 'HEIGHT', value: `${trek.elevationM} m` },
+    { label: 'WATER', value: WATER_LABEL[route.water] },
+    { label: 'SEASON', value: trek.season.join(', ') },
+  ]
+}
+
+function facts(trek: EnrichedTrek, route: Route, full: boolean): Fact[] {
+  if (!full) return plainFacts(trek, route)
+
   const slope = gradient(trek, route)
 
   return [
