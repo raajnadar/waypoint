@@ -10,7 +10,13 @@ import { useTheme, useWindowDimensions } from '@rootnative/core'
 import { Motion, Presence, Stagger, usePresence } from '@rootnative/inertia'
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
-import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
 import {
   applyFilter,
@@ -26,9 +32,11 @@ import {
   type SortKey,
   type TrekFilter,
 } from '../src/components/FilterBar'
+import { useBarButton } from '../src/components/barButton'
 import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
 import { SettingsMenu, SettingsMenuHost } from '../src/components/SettingsMenu'
+import { Tip } from '../src/components/Tip'
 import {
   degreeSheets,
   SheetIndex,
@@ -90,7 +98,7 @@ const MAP_PANEL_WIDTH = 380
  * The height of the map panel that is not the map: the caption, the legend
  * and the gaps between them, with some room to spare.
  */
-const MAP_PANEL_CHROME = 96
+const MAP_PANEL_CHROME = 148
 
 const LIST_COLUMN: ViewStyle = { ...MAIN_COLUMN, gap: GAP }
 
@@ -106,30 +114,30 @@ type PlateOrder = SortKey | 'data'
 
 /** Why the `near` order hasn't changed the plates yet. */
 const NEAR_STATUS: Record<Exclude<Here['status'], 'found'>, string> = {
-  unknown: 'FINDING YOU…',
-  finding: 'FINDING YOU…',
-  denied: 'LOCATION OFF',
-  failed: 'NO LOCATION',
+  unknown: 'finding you…',
+  finding: 'finding you…',
+  denied: 'location is off',
+  failed: 'no location',
 }
 
-/** The order after the count: ` · HIGHEST FIRST`. */
+/** The order after the count: ` · highest first`. */
 function sortCaption(sort: SortKey | null, here: Here) {
   if (sort === null) return ''
   if (sort === 'near' && here.status !== 'found') {
     return ` · ${NEAR_STATUS[here.status]}`
   }
-  return ` · ${SORT_ORDER[sort].toUpperCase()}`
+  return ` · ${SORT_ORDER[sort]}`
 }
 
-/** The caption for a saved copy: `OFFLINE · SAVED 2 DEC`. */
+/** The caption for a saved copy: `Offline · saved 2 Dec`. */
 function savedCaption(savedAt: string) {
   const date = new Date(savedAt)
-  if (Number.isNaN(date.getTime())) return 'OFFLINE · SAVED COPY'
+  if (Number.isNaN(date.getTime())) return 'Offline · saved copy'
   const day = date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
   })
-  return `OFFLINE · SAVED ${day.toUpperCase()}`
+  return `Offline · saved ${day}`
 }
 
 /** How many plates fit side by side in a list of this width. */
@@ -167,6 +175,7 @@ export function generateMetadata() {
  */
 export default function GalleryScreen() {
   const theme = useTheme()
+  const barButton = useBarButton()
   const { treks, loading, savedAt } = useTreks()
   const scroll = usePageScroll()
   const wide = useWideSheet()
@@ -211,12 +220,6 @@ export default function GalleryScreen() {
   useEffect(() => {
     setGridReady(focused && gridWidth > 0)
   }, [focused, gridWidth])
-
-  // When an exit ends, `Presence` removes the plate, and the plates after it
-  // close the gap. On web, `layout` moves a plate only when the plate renders
-  // again, and the removal renders only `Presence`. This update renders the
-  // gallery in the same commit, so the plates glide and do not jump.
-  const [, plateLeft] = useReducer((count: number) => count + 1, 0)
 
   // The URL holds the filter, so a reload keeps it and a link shares it. The
   // static export renders the full list, so the query waits for hydration.
@@ -310,7 +313,6 @@ export default function GalleryScreen() {
           href={href}
           width={plateWidth}
           animateLayout={focused && gridReady}
-          onExitEnd={plateLeft}
           lit={trek.id === litId}
           seasonMark={marks?.get(trek.id)}
           distanceKm={
@@ -322,18 +324,9 @@ export default function GalleryScreen() {
     )
   }
 
-  function platesIn(plateOrder: PlateOrder) {
-    const sort = plateOrder === 'data' ? null : plateOrder
-    const plates =
-      plateOrder === order
-        ? visible
-        : sortTreks(applyFilter(treks, filter), { ...filter, sort }, at)
-    return (
-      <Presence>
-        {plates.map((trek, index) => renderPlate(trek, index, plateOrder))}
-      </Presence>
-    )
-  }
+  // One key for each list on the page. A new key swaps the whole list, so a
+  // filter, a search and a sort all move the plates the same way.
+  const listKey = `${order}|${visible.map((trek) => trek.id).join(',')}`
 
   // Read in the handler, not in render: the offset is a shared value.
   // `setParams` replaces the history entry, so Back leaves the gallery rather
@@ -373,12 +366,14 @@ export default function GalleryScreen() {
               trailing={
                 <Row gap="xs" align="center">
                   {wide ? null : (
-                    <IconButton
-                      icon="map-outline"
-                      variant="outlined"
-                      accessibilityLabel="Open the index to sheets"
-                      onPress={() => router.push('/map')}
-                    />
+                    <Tip text="Map">
+                      <IconButton
+                        icon="map-outline"
+                        {...barButton}
+                        accessibilityLabel="Open the map"
+                        onPress={() => router.push('/map')}
+                      />
+                    </Tip>
                   )}
                   <LampToggle />
                   <SettingsMenu />
@@ -390,62 +385,62 @@ export default function GalleryScreen() {
           <View style={SPLIT_ROW}>
             <View style={LIST_COLUMN}>
               <Column gap="lg">
+                <FilterBar filter={fieldFilter} onChange={handleFilter} />
+
                 {/*
-                  Two parts, so a narrow sheet wraps between them, not inside
-                  a sheet number. A phone drops the sheet line: it took a line
-                  of its own there, and the index map carries it.
+                  Separate parts, so a narrow window wraps between them, not
+                  inside one. A phone drops the sheet line: it took a line of
+                  its own there.
                 */}
-                <Row justify="space-between" wrap columnGap="lg" rowGap="xs">
+                <Row wrap columnGap="lg" rowGap="xs">
+                  <Typography
+                    variant="labelSmall"
+                    color={theme.colors.onSurfaceVariant}
+                  >
+                    {loading
+                      ? 'Loading treks…'
+                      : `${visible.length} of ${treks.length} treks${sortCaption(filter.sort, here)}`}
+                  </Typography>
                   {wide && full ? (
                     <Typography
                       variant="labelSmall"
-                      color={theme.colors.primary}
+                      color={theme.colors.onSurfaceVariant}
                     >
-                      SURVEY OF INDIA · SHEETS {sheets}
+                      Survey of India sheets {sheets}
                     </Typography>
                   ) : null}
-                  <Typography variant="labelSmall" color={theme.colors.primary}>
-                    {loading
-                      ? 'FETCHING PLATES…'
-                      : `${visible.length} OF ${treks.length} TREKS SHOWN${sortCaption(filter.sort, here)}`}
-                  </Typography>
                   {savedAt ? (
                     <Typography
                       variant="labelSmall"
-                      color={theme.colors.primary}
+                      color={theme.colors.onSurfaceVariant}
                     >
                       {savedCaption(savedAt)}
                     </Typography>
                   ) : null}
                 </Row>
-
-                <FilterBar filter={fieldFilter} onChange={handleFilter} />
               </Column>
 
               {/*
-                `Presence` keeps a filtered-out card mounted until its `exit`
-                plays, and every child carries a key so `layout` knows a card
-                moved rather than remounted.
+                One `Stagger` per card carries that card's own position, with
+                `delay` rather than `interval`. The cap holds the cascade of
+                the first deal to six cards.
 
-                The two cannot wrap each other: both read only their direct
-                children. `Presence` outside sees one keyless `<Stagger>` and
-                renders nothing; `Stagger` outside gives the whole `<Presence>`
-                delay 0 and every card lands together. So one `Stagger` per card
-                carries that card's own position, with `delay` rather than
-                `interval` — its position term is always 0. The cap holds the
-                cascade to six cards.
-
-                A sort doesn't move the plates on `layout`: it moves almost
-                every plate, some by many screens, and they all crossed the
-                page at once, over each other. `OrderedPlates` gives each order
-                a layer of its own instead.
+                A change of the list doesn't move the plates on `layout`. A
+                sort moves almost every plate, some by many screens, and they
+                all crossed the page at once, over each other. A filter moved
+                them less, so the two changes looked different. `SwappedPlates`
+                gives each list a layer of its own instead: the old list
+                leaves, then the new one arrives.
               */}
               <View onLayout={handleGridLayout}>
-                <OrderedPlates
-                  order={order}
+                <SwappedPlates
+                  listKey={listKey}
                   style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
-                  plates={platesIn}
-                />
+                >
+                  {visible.map((trek, index) =>
+                    renderPlate(trek, index, order),
+                  )}
+                </SwappedPlates>
               </View>
 
               {visible.length === 0 ? (
@@ -453,7 +448,7 @@ export default function GalleryScreen() {
                   variant="bodyMedium"
                   color={theme.colors.onSurfaceVariant}
                 >
-                  No surveyed trek matches this legend.
+                  No treks match these filters.
                 </Typography>
               ) : null}
             </View>
@@ -493,65 +488,66 @@ const LEAVING_LAYER: ViewStyle = {
   pointerEvents: 'none',
 }
 
-/**
- * A new order arrives the same way as a plate that a filter brings back, when
- * the old order has left.
- */
+/** The new list arrives when the old one has left. */
 const LAYER_ARRIVAL = {
   opacity: { ...PLATE_FADE, delay: PLATE_FADE.duration },
   translateY: { ...plate, delay: PLATE_FADE.duration },
 }
 
-interface OrderedPlatesProps {
-  order: PlateOrder
+interface PlateList {
+  key: string
+  node: ReactNode
+}
+
+interface SwappedPlatesProps {
+  /** Names the list. A new key swaps the layers. */
+  listKey: string
   style: ViewStyle
-  /** The plates of one order, in a `Presence`. */
-  plates: (order: PlateOrder) => ReactNode
+  /** The plates of the list. */
+  children: ReactNode
 }
 
 /**
- * The plates, in a layer for each order. A new order mounts a new layer, and
- * the old one leaves.
+ * The plates, in a layer for each list. A new list mounts a new layer, and
+ * the old one leaves. Each change of the list moves this one way: a filter, a
+ * search and a sort.
  *
  * The old layer stays over the new one until the next frame, and only then
  * leaves. The commit that mounts the new plates holds the frames, and an
  * animation that started in that commit was over before the next frame. The
- * state lives here, so that next frame renders the two layers, not the page,
- * and the plates in them don't render again.
+ * state lives here, so that next frame renders the two layers, not the page.
  *
- * A second sort in that frame keeps the order on the page as the one that
- * leaves, and a sort back to it keeps it.
+ * A second change in that frame keeps the list on the page as the one that
+ * leaves, and a change back to it keeps it.
  */
-function OrderedPlates({ order, style, plates }: OrderedPlatesProps) {
-  const [shownOrder, setShownOrder] = useState(order)
-  const [leavingOrder, setLeavingOrder] = useState<PlateOrder | null>(null)
-  if (shownOrder !== order) {
-    setShownOrder(order)
-    setLeavingOrder(
-      order === leavingOrder ? null : (leavingOrder ?? shownOrder),
-    )
+function SwappedPlates({ listKey, style, children }: SwappedPlatesProps) {
+  const last = useRef<PlateList>({ key: listKey, node: children })
+  const [shownKey, setShownKey] = useState(listKey)
+  const [leaving, setLeaving] = useState<PlateList | null>(null)
+  if (shownKey !== listKey) {
+    setShownKey(listKey)
+    // `last` still holds the list of the render before this one.
+    const previous = last.current
+    setLeaving(leaving?.key === listKey ? null : (leaving ?? previous))
   }
   useEffect(() => {
-    if (leavingOrder === null) return
-    const frame = requestAnimationFrame(() => setLeavingOrder(null))
+    last.current = { key: listKey, node: children }
+  })
+  useEffect(() => {
+    if (leaving === null) return
+    const frame = requestAnimationFrame(() => setLeaving(null))
     return () => cancelAnimationFrame(frame)
-  }, [leavingOrder])
-
-  const current = useMemo(() => plates(order), [plates, order])
-  const old = useMemo(
-    () => (leavingOrder === null ? null : plates(leavingOrder)),
-    [plates, leavingOrder],
-  )
+  }, [leaving])
 
   return (
     <Presence>
-      {leavingOrder === null ? null : (
-        <PlateLayer key={leavingOrder} leaving style={style}>
-          {old}
+      {leaving === null ? null : (
+        <PlateLayer key={leaving.key} leaving style={style}>
+          {leaving.node}
         </PlateLayer>
       )}
-      <PlateLayer key={order} waiting={leavingOrder !== null} style={style}>
-        {current}
+      <PlateLayer key={listKey} waiting={leaving !== null} style={style}>
+        {children}
       </PlateLayer>
     </Presence>
   )
@@ -559,9 +555,9 @@ function OrderedPlates({ order, style, plates }: OrderedPlatesProps) {
 
 interface PlateLayerProps {
   style: ViewStyle
-  /** True while the new order lies under this one, before this one leaves. */
+  /** True while the new list lies under this one, before this one leaves. */
   leaving?: boolean
-  /** True while the old order lies over this one. */
+  /** True while the old list lies over this one. */
   waiting?: boolean
   children: ReactNode
 }
@@ -609,10 +605,29 @@ function MapPanel({ treks, litId, onLight, top, maxHeight }: MapPanelProps) {
   const theme = useTheme()
 
   return (
-    <View style={[{ width: MAP_PANEL_WIDTH, gap: 12 }, stickyColumnStyle(top)]}>
-      <Typography variant="labelSmall" color={theme.colors.primary}>
-        INDEX TO SHEETS · 1:50,000
-      </Typography>
+    <View
+      style={[
+        {
+          width: MAP_PANEL_WIDTH,
+          gap: 8,
+          padding: 12,
+          borderRadius: theme.shape.cornerMedium,
+          borderWidth: 1,
+          borderColor: theme.colors.outline,
+          backgroundColor: theme.colors.surfaceContainerLow,
+          ...theme.elevation.level1,
+        },
+        stickyColumnStyle(top),
+      ]}
+    >
+      <Row justify="space-between" align="center">
+        <Typography variant="titleMedium" level={2}>
+          Map
+        </Typography>
+        <Typography variant="labelSmall" color={theme.colors.onSurfaceVariant}>
+          {treks.length} treks
+        </Typography>
+      </Row>
       <SheetIndex
         treks={treks}
         // The reader touched a station, not a plate, so the photo fades in

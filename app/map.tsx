@@ -1,7 +1,7 @@
 import { AppBar, Column, Layout, Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
-import { router } from 'expo-router'
 import Head from 'expo-router/head'
+import { goBack } from '../src/components/goBack'
 import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
 import { SettingsMenu, SettingsMenuHost } from '../src/components/SettingsMenu'
@@ -17,7 +17,7 @@ import { pageMetadata, pageTitle } from '../src/data/site'
 import { position } from '../src/data/types'
 import { useTreks } from '../src/data/useTreks'
 
-const TITLE = 'Index to sheets'
+const TITLE = 'Map'
 
 export function generateMetadata() {
   return pageMetadata({
@@ -58,7 +58,7 @@ export default function IndexMapScreen() {
               insetTop
               title={TITLE}
               canGoBack
-              onBackPress={router.back}
+              onBackPress={goBack}
               style={[headerSurface, barInset]}
               containerColor="transparent"
               trailing={
@@ -72,15 +72,13 @@ export default function IndexMapScreen() {
         >
           <Column gap="xs">
             <Typography variant="labelSmall" color={theme.colors.primary}>
-              SURVEY OF INDIA · 1:50,000 SERIES · {plotted} OF {treks.length}{' '}
-              TREKS PLOTTED
+              {plotted} of {treks.length} treks on the map
             </Typography>
             <Typography
               variant="bodySmall"
               color={theme.colors.onSurfaceVariant}
             >
-              Each cell is one sheet, 15′ of latitude by 15′ of longitude. Touch
-              a station to open its trek.
+              Touch a trek on the map to open it.
             </Typography>
           </Column>
 

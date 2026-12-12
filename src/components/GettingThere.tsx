@@ -55,8 +55,8 @@ export function GettingThere({
 
   return (
     <Column gap="sm">
-      <Typography variant="labelSmall" color={theme.colors.primary}>
-        {`GETTING THERE · ${baseVillage.toUpperCase()}`}
+      <Typography variant="titleMedium" level={2}>
+        {`Getting to ${baseVillage}`}
       </Typography>
 
       <Column gap="sm">

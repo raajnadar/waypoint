@@ -4,6 +4,8 @@ import { Motion, Presence } from '@rootnative/inertia'
 import { Link } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Platform, Share } from 'react-native'
+import { useBarButton } from './barButton'
+import { Tip } from './Tip'
 
 export interface Place {
   lat: number
@@ -46,10 +48,11 @@ export function MapsLink({
   return (
     <Link href={mapsUrl(place)} asChild>
       <Button
-        variant="outlined"
-        // `square` rests at the theme corner. `round` is a pill at any
-        // roundness, and the sheet's chips and plates have square corners.
+        // The one filled button of the page: the reader's next step.
+        variant="filled"
+        // `square` rests at the theme corner, the same as the cards.
         shape="square"
+        style={{ width: '100%' }}
         leadingIcon="map-marker-outline"
         hrefAttrs={NEW_TAB}
       >
@@ -79,6 +82,7 @@ interface ShareContent {
 export function ShareButton({ title, message, url }: ShareContent) {
   const theme = useTheme()
   const [copiedAt, setCopiedAt] = useState<number>()
+  const barButton = useBarButton()
 
   useEffect(() => {
     if (copiedAt === undefined) return
@@ -120,17 +124,19 @@ export function ShareButton({ title, message, url }: ShareContent) {
             transition="fold"
           >
             <Typography variant="labelSmall" color={theme.colors.primary}>
-              LINK COPIED
+              Link copied
             </Typography>
           </Motion.View>
         )}
       </Presence>
-      <IconButton
-        icon="share-variant-outline"
-        variant="outlined"
-        accessibilityLabel="Share this trek"
-        onPress={share}
-      />
+      <Tip text="Share">
+        <IconButton
+          icon="share-variant-outline"
+          {...barButton}
+          accessibilityLabel="Share this trek"
+          onPress={share}
+        />
+      </Tip>
     </Row>
   )
 }

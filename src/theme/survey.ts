@@ -5,10 +5,14 @@ import {
   lightTheme,
 } from '@rootnative/core'
 import type { Theme, TypographyToken } from '@rootnative/core'
+import type { Difficulty } from '../data/types'
 import { FACE } from './fonts'
 
 /**
- * "Survey" — a Survey of India topographic sheet, rendered as an app.
+ * "Survey" — the colours of a Survey of India topographic sheet, on a plain
+ * field guide. The paper and ink stay. The type, the corners and the shadows
+ * are those of an app, because readers said the printed-sheet look was hard
+ * to scan.
  *
  * Every value below is a theme token. No component is forked or wrapped: the
  * same Card, Chip, AppBar and Typography that render Material Design 3 render
@@ -22,7 +26,7 @@ import { FACE } from './fonts'
 /** Sampled from a printed sheet, not picked from a colour wheel. */
 const paper = '#EDE4D2' // aged sheet
 const paperLow = '#E4D9C3' // fold shadow / recessed areas
-const paperHigh = '#F5EEE0' // fresh card stock
+const paperHigh = '#FBF7EE' // fresh card stock
 const ink = '#3B3227' // iron-gall ink
 const inkSoft = '#6B5D48' // secondary annotation
 const sepia = '#9A4B22' // contour lines, the accent
@@ -161,84 +165,77 @@ function token(
 }
 
 /**
- * A printed sheet mixes three lettering styles, and so does this scale:
- *
- *  - display / headline — italic serif, for the land itself (peaks, ranges)
- *  - title / body       — roman serif, for description and cultural features
- *  - label              — mono, letterspaced, for grid data and legends
+ * Two faces. The serif names the land: the range and each trek. The sans
+ * carries everything a reader scans: labels, figures, buttons and body text.
  */
 const typography: Theme['typography'] = {
-  displayLarge: token(FACE.serifItalic, 54, 60, -1),
-  displayMedium: token(FACE.serifItalic, 44, 50, -0.6),
-  displaySmall: token(FACE.serifItalic, 35, 42, -0.3),
+  displayLarge: token(FACE.serifSemiBold, 54, 60, -1),
+  displayMedium: token(FACE.serifSemiBold, 44, 50, -0.6),
+  displaySmall: token(FACE.serifSemiBold, 35, 42, -0.3),
 
-  headlineLarge: token(FACE.serifItalic, 31, 38, -0.2),
-  headlineMedium: token(FACE.serifItalic, 27, 34, -0.1),
-  headlineSmall: token(FACE.serifItalic, 23, 30, 0),
+  headlineLarge: token(FACE.serifSemiBold, 31, 38, -0.2),
+  // The title of the large bar on the Home screen.
+  headlineMedium: token(FACE.serifSemiBold, 26, 32, -0.1),
+  headlineSmall: token(FACE.serifSemiBold, 23, 28, 0),
 
-  titleLarge: token(FACE.serifMedium, 21, 28, 0),
-  titleMedium: token(FACE.serifMedium, 17, 24, 0.1),
-  titleSmall: token(FACE.serifMedium, 15, 20, 0.1),
+  titleLarge: token(FACE.serifSemiBold, 22, 28, 0),
+  titleMedium: token(FACE.sansSemiBold, 16, 22, 0),
+  titleSmall: token(FACE.sansMedium, 15, 20, 0),
 
-  bodyLarge: token(FACE.serif, 16, 25, 0.15),
-  bodyMedium: token(FACE.serif, 14.5, 22, 0.2),
-  bodySmall: token(FACE.serif, 13, 19, 0.2),
+  bodyLarge: token(FACE.sans, 16, 24, 0),
+  bodyMedium: token(FACE.sans, 14.5, 21, 0),
+  bodySmall: token(FACE.sans, 13.5, 20, 0),
 
-  labelLarge: token(FACE.monoMedium, 12.5, 17, 1.1),
-  labelMedium: token(FACE.mono, 11, 15, 1.3),
-  labelSmall: token(FACE.mono, 9.5, 13, 1.5),
+  labelLarge: token(FACE.sansMedium, 14.5, 20, 0),
+  labelMedium: token(FACE.sansMedium, 13, 17, 0),
+  labelSmall: token(FACE.sans, 12.5, 16, 0),
 
-  displayLargeEmphasized: token(FACE.serifMediumItalic, 54, 60, -1),
-  displayMediumEmphasized: token(FACE.serifMediumItalic, 44, 50, -0.6),
-  displaySmallEmphasized: token(FACE.serifMediumItalic, 35, 42, -0.3),
-  headlineLargeEmphasized: token(FACE.serifMediumItalic, 31, 38, -0.2),
-  headlineMediumEmphasized: token(FACE.serifMediumItalic, 27, 34, -0.1),
-  headlineSmallEmphasized: token(FACE.serifMediumItalic, 23, 30, 0),
-  titleLargeEmphasized: token(FACE.serifSemiBold, 21, 28, 0),
-  titleMediumEmphasized: token(FACE.serifSemiBold, 17, 24, 0.1),
-  titleSmallEmphasized: token(FACE.serifSemiBold, 15, 20, 0.1),
-  bodyLargeEmphasized: token(FACE.serifMedium, 16, 25, 0.15),
-  bodyMediumEmphasized: token(FACE.serifMedium, 14.5, 22, 0.2),
-  bodySmallEmphasized: token(FACE.serifMedium, 13, 19, 0.2),
-  labelLargeEmphasized: token(FACE.monoMedium, 12.5, 17, 1.1),
-  labelMediumEmphasized: token(FACE.monoMedium, 11, 15, 1.3),
-  labelSmallEmphasized: token(FACE.monoMedium, 9.5, 13, 1.5),
+  displayLargeEmphasized: token(FACE.serifSemiBold, 54, 60, -1),
+  displayMediumEmphasized: token(FACE.serifSemiBold, 44, 50, -0.6),
+  displaySmallEmphasized: token(FACE.serifSemiBold, 35, 42, -0.3),
+  headlineLargeEmphasized: token(FACE.serifSemiBold, 31, 38, -0.2),
+  headlineMediumEmphasized: token(FACE.serifSemiBold, 26, 32, -0.1),
+  headlineSmallEmphasized: token(FACE.serifSemiBold, 23, 28, 0),
+  titleLargeEmphasized: token(FACE.serifSemiBold, 22, 28, 0),
+  titleMediumEmphasized: token(FACE.sansSemiBold, 16, 22, 0),
+  titleSmallEmphasized: token(FACE.sansSemiBold, 15, 20, 0),
+  bodyLargeEmphasized: token(FACE.sansMedium, 16, 24, 0),
+  bodyMediumEmphasized: token(FACE.sansMedium, 14.5, 21, 0),
+  bodySmallEmphasized: token(FACE.sansMedium, 13.5, 20, 0),
+  labelLargeEmphasized: token(FACE.sansSemiBold, 14.5, 20, 0),
+  labelMediumEmphasized: token(FACE.sansSemiBold, 13, 17, 0),
+  labelSmallEmphasized: token(FACE.sansSemiBold, 12.5, 16, 0),
 }
 
-/** Paper has no rounded corners, and roundness is the strongest MD3 tell. */
-const shape = applyRoundness(0)
+const shape = applyRoundness(1)
 
-/**
- * A printed card casts a hard offset shadow, not an ambient glow.
- * `shadowRadius: 0` with a positive offset gives that from tokens alone.
- */
-function press(shadowColor: string) {
-  return (offset: number, opacity: number) => ({
+/** A soft shadow under a card, tinted with the ink and not with black. */
+function soft(shadowColor: string) {
+  return (height: number, opacity: number) => ({
     shadowColor,
-    shadowOffset: { width: offset, height: offset },
+    shadowOffset: { width: 0, height },
     shadowOpacity: opacity,
-    shadowRadius: 0,
-    elevation: 0,
+    shadowRadius: height * 2.5,
+    elevation: height,
   })
 }
 
 function elevationSet(shadowColor: string, scale: number): Theme['elevation'] {
-  const at = press(shadowColor)
+  const at = soft(shadowColor)
   return {
     level0: at(0, 0),
-    level1: at(2, 0.14 * scale),
-    level2: at(3, 0.16 * scale),
-    level3: at(4, 0.18 * scale),
-    level4: at(5, 0.2 * scale),
-    level5: at(6, 0.22 * scale),
+    level1: at(2, 0.1 * scale),
+    level2: at(3, 0.12 * scale),
+    level3: at(4, 0.14 * scale),
+    level4: at(6, 0.16 * scale),
+    level5: at(8, 0.18 * scale),
   }
 }
 
 const shared = {
   typography,
   shape,
-  // Tighter than MD3: a sheet packs its annotation close to the feature it
-  // labels, and the contour texture already gives the eye somewhere to rest.
+  // Tighter than MD3: a label sits close to the figure it names.
   spacing: { xs: 3, sm: 6, md: 10, lg: 16, xl: 24 },
 
   // 8 + 12 sums to the 20 of the phone gutter in `useSheetContentStyle`, so
@@ -253,7 +250,7 @@ const shared = {
     ...defaultTopAppBarTokens,
     horizontalPadding: 8,
     titleStartInset: 12,
-    largeContainerHeight: 120,
+    largeContainerHeight: 104,
     largeTitleBottomPadding: 8,
   },
 }
@@ -269,7 +266,7 @@ export const surveyDark: Theme = {
   ...darkTheme,
   ...shared,
   colors: darkColors,
-  // A hard shadow needs more weight to stay visible on a dark ground.
+  // A shadow needs more weight to stay visible on a dark ground.
   elevation: elevationSet('#000000', 2.2),
 }
 
@@ -300,4 +297,42 @@ export const CONTOUR: Record<'light' | 'dark', ContourRamp> = {
     ink: chalk,
     paper: slate,
   },
+}
+
+export interface GradeColors {
+  /** The text on `container`: 7:1 or more in both themes. */
+  text: string
+  container: string
+  /** A dot or a map symbol on the page ground. */
+  mark: string
+}
+
+/**
+ * The colour of each grade. The three also differ in lightness, and the grade
+ * word always stands beside the colour, so the colour never carries the grade
+ * alone.
+ */
+export const GRADE: Record<
+  'light' | 'dark',
+  Record<Difficulty, GradeColors>
+> = {
+  light: {
+    easy: { text: '#24481A', container: '#CFE3BF', mark: '#4E7A3A' },
+    moderate: { text: '#5C3D00', container: '#F3D9A4', mark: '#B57A0C' },
+    hard: { text: '#6B1A10', container: '#F0C4BA', mark: '#A33A2A' },
+  },
+  dark: {
+    easy: { text: '#CFE3BF', container: '#2C4421', mark: '#8DB873' },
+    moderate: { text: '#F3D9A4', container: '#55400F', mark: '#E0A93C' },
+    hard: { text: '#F5C9C0', container: '#5C2318', mark: '#E2705C' },
+  },
+}
+
+/** The box of a safety note. Amber, apart from the accent and from `error`. */
+export const CAUTION: Record<
+  'light' | 'dark',
+  { text: string; container: string }
+> = {
+  light: { text: '#4A3200', container: '#F6E3B8' },
+  dark: { text: '#F3DFA8', container: '#4A3A12' },
 }

@@ -30,18 +30,18 @@ const SPARE_HOURS = 1
 const START_STEP_MS = 15 * 60 * 1000
 
 const MONTHS = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ]
 
 const fromJulian = (jd: number) => new Date((jd - UNIX_EPOCH_JD) * DAY_MS)

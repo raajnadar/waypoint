@@ -622,10 +622,10 @@
     "@babel/helper-string-parser" "^7.29.11"
     "@babel/helper-validator-identifier" "^7.29.7"
 
-"@expo-google-fonts/ibm-plex-mono@^0.4.1":
+"@expo-google-fonts/ibm-plex-sans@^0.4.1":
   version "0.4.1"
-  resolved "https://registry.yarnpkg.com/@expo-google-fonts/ibm-plex-mono/-/ibm-plex-mono-0.4.1.tgz#a3985622223a5de40dddb7e75c9f74cbc070e445"
-  integrity sha512-/yYz1mPZq8Nd4tSiH0SBDPEdJUqiOGBwVgSrQvLuw7SPh6C7ezBzmi6eFyHY4QaQwjHDmOLSBKsxzq8ZDFXVAg==
+  resolved "https://registry.yarnpkg.com/@expo-google-fonts/ibm-plex-sans/-/ibm-plex-sans-0.4.1.tgz#950301c395e0f436c0c8726af8ee9d91b9b018f7"
+  integrity sha512-allsuhZbvKoKDTB/U8creFVYYzhI97Nw9MgyyNjFzqISNc/sURpA7ZY37Rr+IRI567OV9BWQ/ioUCjAQrVGRbw==
 
 "@expo-google-fonts/spectral@^0.4.1":
   version "0.4.1"

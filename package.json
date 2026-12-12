@@ -10,7 +10,7 @@
     "web": "expo start --web"
   },
   "dependencies": {
-    "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
+    "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
     "@expo-google-fonts/spectral": "^0.4.1",
     "@react-native-vector-icons/material-design-icons": "^13.1.4",
     "@rootnative/components": "0.0.6",

@@ -10,8 +10,8 @@ import {
   useDetailLevel,
   type DetailLevel,
 } from '../data/detail'
-
-const MENU_HOST = 'settings-menu'
+import { useBarButton } from './barButton'
+import { OVERLAY_HOST, Tip } from './Tip'
 
 const DETAIL_LABEL: Record<DetailLevel, string> = {
   simple: 'Simple',
@@ -20,7 +20,7 @@ const DETAIL_LABEL: Record<DetailLevel, string> = {
 
 const DETAIL_HELP: Record<DetailLevel, string> = {
   simple: 'The main figures, in plain words',
-  full: 'All the figures of the survey',
+  full: 'All the figures',
 }
 
 /**
@@ -34,45 +34,48 @@ const DETAIL_HELP: Record<DetailLevel, string> = {
 export function SettingsMenu() {
   const theme = useTheme()
   const level = useDetailLevel()
+  const barButton = useBarButton()
 
   return (
-    <Menu
-      variant="vertical"
-      align="end"
-      offset={4}
-      hostName={MENU_HOST}
-      // The outline of a plate, so the menu reads as paper of the same sheet.
-      style={{ borderWidth: 1, borderColor: theme.colors.outline }}
-      anchor={
-        <IconButton
-          icon="cog-outline"
-          variant="outlined"
-          accessibilityLabel="Settings"
-        />
-      }
-    >
-      <Menu.Group label="Detail">
-        {DETAIL_LEVELS.map((entry) => (
-          <Menu.Item
-            key={entry}
-            label={DETAIL_LABEL[entry]}
-            supportingText={DETAIL_HELP[entry]}
-            selected={level === entry}
-            selectedLeadingIcon="check"
-            // The fill of a selected chip. The menu's own selection is the
-            // tertiary green, which this sheet keeps for the easy grade.
-            {...(level === entry
-              ? {
-                  containerColor: theme.colors.secondaryContainer,
-                  contentColor: theme.colors.onSecondaryContainer,
-                }
-              : null)}
-            closeOnPress={false}
-            onPress={() => setDetailLevel(entry)}
+    <Tip text="Settings">
+      <Menu
+        variant="vertical"
+        align="end"
+        offset={4}
+        hostName={OVERLAY_HOST}
+        // The outline of a plate, so the menu reads as paper of the same sheet.
+        style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+        anchor={
+          <IconButton
+            icon="cog-outline"
+            {...barButton}
+            accessibilityLabel="Settings"
           />
-        ))}
-      </Menu.Group>
-    </Menu>
+        }
+      >
+        <Menu.Group label="Detail">
+          {DETAIL_LEVELS.map((entry) => (
+            <Menu.Item
+              key={entry}
+              label={DETAIL_LABEL[entry]}
+              supportingText={DETAIL_HELP[entry]}
+              selected={level === entry}
+              selectedLeadingIcon="check"
+              // The fill of a selected chip. The menu's own selection is the
+              // tertiary green, which this sheet keeps for the easy grade.
+              {...(level === entry
+                ? {
+                    containerColor: theme.colors.secondaryContainer,
+                    contentColor: theme.colors.onSecondaryContainer,
+                  }
+                : null)}
+              closeOnPress={false}
+              onPress={() => setDetailLevel(entry)}
+            />
+          ))}
+        </Menu.Group>
+      </Menu>
+    </Tip>
   )
 }
 
@@ -106,7 +109,7 @@ export function SettingsMenuHost({ children }: { children: ReactNode }) {
   return (
     <PortalHost style={PAGE_GROW}>
       {children}
-      <PortalHost name={MENU_HOST} style={WINDOW_FILL} />
+      <PortalHost name={OVERLAY_HOST} style={WINDOW_FILL} />
     </PortalHost>
   )
 }

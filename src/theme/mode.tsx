@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import { SHEET_PENDING, loadMode, saveMode } from './savedMode'
-import { CONTOUR, surveyDark, surveyLight } from './survey'
+import { CAUTION, CONTOUR, GRADE, surveyDark, surveyLight } from './survey'
 
 /**
  * The mode the first client render must produce on web.
@@ -95,4 +95,14 @@ function DocumentPaper({ modeRead }: { modeRead: boolean }) {
 export function useContour() {
   const { scheme } = useThemeMode()
   return CONTOUR[scheme]
+}
+
+export function useGradeColors() {
+  const { scheme } = useThemeMode()
+  return GRADE[scheme]
+}
+
+export function useCaution() {
+  const { scheme } = useThemeMode()
+  return CAUTION[scheme]
 }

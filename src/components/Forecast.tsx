@@ -67,8 +67,8 @@ export function Forecast({ trek }: { trek: Trek }) {
 
   return (
     <Column gap="sm">
-      <Typography variant="labelSmall" color={theme.colors.primary}>
-        {full ? `FORECAST · SUMMIT ${trek.elevationM} M` : 'FORECAST'}
+      <Typography variant="titleMedium" level={2}>
+        {full ? `Forecast at ${trek.elevationM} m` : 'Forecast'}
       </Typography>
 
       {forecast.status === 'failed' ? (
@@ -79,17 +79,17 @@ export function Forecast({ trek }: { trek: Trek }) {
         <View style={TABLE}>
           <View style={ROW} importantForAccessibility="no-hide-descendants">
             <Typography variant="labelSmall" color={muted} style={DAY}>
-              DAY
+              Day
             </Typography>
             <Typography variant="labelSmall" color={muted} style={{ flex: 1 }}>
-              SKY
+              Sky
             </Typography>
             <Typography variant="labelSmall" color={muted} style={TEMP}>
-              MAX/MIN
+              Max/min
             </Typography>
             <View style={RAIN}>
               <Typography variant="labelSmall" color={muted}>
-                RAIN
+                Rain
               </Typography>
             </View>
           </View>
@@ -168,7 +168,7 @@ function DayRow({ day, today, showRainDepth }: DayRowProps) {
       accessibilityLabel={`${name}: ${SKY_LABEL[sky]}, high ${max}, low ${min} degrees, ${rainText}.`}
     >
       <Typography variant="labelSmall" style={DAY}>
-        {today ? 'TODAY' : forecastDayLabel(day.date)}
+        {today ? 'Today' : forecastDayLabel(day.date)}
       </Typography>
       <View style={SKY}>
         <Icon
@@ -180,7 +180,7 @@ function DayRow({ day, today, showRainDepth }: DayRowProps) {
           {SKY_LABEL[sky]}
         </Typography>
       </View>
-      <Typography variant="labelLarge" style={TEMP}>
+      <Typography variant="labelLargeEmphasized" style={TEMP}>
         {`${max}°/${min}°`}
       </Typography>
       <View style={RAIN}>

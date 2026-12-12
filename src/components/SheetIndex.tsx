@@ -33,11 +33,16 @@ import {
   type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native'
-import Svg, { Circle, G, Line, Polygon, Rect } from 'react-native-svg'
-import { position, type EnrichedTrek } from '../data/types'
-import { SURFACE_ALPHA, withAlpha } from '../theme/color'
-import { FACE } from '../theme/fonts'
-import { useContour } from '../theme/mode'
+import Svg, { G, Line, Polygon } from 'react-native-svg'
+import {
+  capitalise,
+  position,
+  type Difficulty,
+  type EnrichedTrek,
+} from '../data/types'
+import { GradeMark } from './GradeMark'
+import { Tip } from './Tip'
+import { useContour, useGradeColors } from '../theme/mode'
 import { ink, plate, withDelay } from '../theme/motion'
 import { lampStroke } from './lampStroke'
 import { LinkPressable } from './LinkPressable'
@@ -59,12 +64,6 @@ import { isHiddenMeasure } from './sheetLayout'
 
 /** One 1:50,000 sheet covers 15′ of latitude by 15′ of longitude. */
 const CELL = 0.25
-
-/** Room for the latitude figures on the left and the longitude row on top. */
-const GUTTER_LEFT = 52
-const GUTTER_TOP = 20
-/** Half a longitude figure, so the last one does not leave the frame. */
-const GUTTER_RIGHT = 24
 
 /**
  * The widest the frame gets. The area is tall and narrow, so a full-column
@@ -116,12 +115,9 @@ const STACK_CLEAR = SYMBOL / 2 + 2
 /**
  * How much each overlap counts against a place for a name, for each point of
  * overlap. A spill past the map edge counts 1: it only crowds the margin.
- * Covering another name, a symbol or a degree figure hides data, so it counts
- * more. A sheet number counts less: a name's ground hides it cleanly, and the
- * reader loses only a corner label.
+ * Covering another name or a symbol hides data, so it counts more.
  */
 const COVER_WEIGHT = 3
-const CELL_LABEL_WEIGHT = 0.25
 
 /**
  * A trek at least this many degrees from its nearest neighbour, north to
@@ -146,23 +142,6 @@ const WHEEL_RATE = 0.01
 /** How long a trackpad pinch rests before the names move, in ms. */
 const WHEEL_SETTLE = 150
 
-/** Room above and below the latitude figures, so the end ones show in full. */
-const FIGURE_PAD = 8
-
-/** Half the height of a degree figure, so it centres on its line. */
-const FIGURE_HALF_HEIGHT = 7
-
-/** Half the width of a longitude figure, which centres on its meridian. */
-const LONGITUDE_HALF = 30
-
-/**
- * How opaque the frame and the station names sit over the sheet. Denser than
- * `SURFACE_ALPHA`: the contour texture behind a plate is decoration, but
- * inside the frame it reads as real terrain, and under a name it hides the
- * sheet number the name crosses.
- */
-const INDEX_ALPHA = 0.86
-
 interface Bounds {
   north: number
   south: number
@@ -171,19 +150,22 @@ interface Bounds {
 }
 
 /**
- * The smallest block of whole sheets that holds every point. A point on a
- * sheet edge still gets a cell on both sides of it.
+ * The room around the outermost treks, in degrees: enough for a dot and part
+ * of a name. Whole sheets around the points left a quarter of the map empty.
  */
+const BOUNDS_MARGIN = 0.07
+
+/** The smallest box that holds every point, with `BOUNDS_MARGIN` around it. */
 function sheetBounds(points: { lat: number; lon: number }[]): Bounds | null {
   if (points.length === 0) return null
 
   const lats = points.map((point) => point.lat)
   const lons = points.map((point) => point.lon)
   return {
-    north: Math.floor(Math.max(...lats) / CELL) * CELL + CELL,
-    south: Math.floor(Math.min(...lats) / CELL) * CELL,
-    west: Math.floor(Math.min(...lons) / CELL) * CELL,
-    east: Math.floor(Math.max(...lons) / CELL) * CELL + CELL,
+    north: Math.max(...lats) + BOUNDS_MARGIN,
+    south: Math.min(...lats) - BOUNDS_MARGIN,
+    west: Math.min(...lons) - BOUNDS_MARGIN,
+    east: Math.max(...lons) + BOUNDS_MARGIN,
   }
 }
 
@@ -219,6 +201,22 @@ function clampOffset(offset: number, size: number, zoom: number) {
   return Math.min(0, Math.max(size - size * zoom, offset))
 }
 
+/**
+ * The bounds with more land at the sides, so a map with a `maxHeight` fills
+ * the width it has. The area is tall and narrow: at a height limit the map
+ * stood as a narrow strip with empty room on both sides of it.
+ */
+function fillWidth(bounds: Bounds, available: number, maxHeight?: number) {
+  if (maxHeight === undefined || maxHeight <= 0) return bounds
+
+  const { north, south, west, east } = bounds
+  const width = Math.min(available, MAX_FRAME_WIDTH)
+  const middle = (((north + south) / 2) * Math.PI) / 180
+  const span = ((north - south) * width) / (maxHeight * Math.cos(middle))
+  const extra = (span - (east - west)) / 2
+  return extra > 0 ? { ...bounds, west: west - extra, east: east + extra } : bounds
+}
+
 /** The frame and the map inside it, fitted to the width and to `maxHeight`. */
 function frameSize(bounds: Bounds, available: number, maxHeight?: number) {
   const { north, south, west, east } = bounds
@@ -229,21 +227,24 @@ function frameSize(bounds: Bounds, available: number, maxHeight?: number) {
   const fitHeight =
     maxHeight === undefined
       ? Infinity
-      : (maxHeight - GUTTER_TOP) / aspect + GUTTER_LEFT + GUTTER_RIGHT
+      : maxHeight / aspect
   const frameWidth = Math.min(
     available,
     MAX_FRAME_WIDTH,
     Math.max(fitHeight, MIN_FRAME_WIDTH),
   )
-  const mapWidth = frameWidth - GUTTER_LEFT - GUTTER_RIGHT
+  const mapWidth = frameWidth
   return { frameWidth, mapWidth, mapHeight: mapWidth * aspect }
 }
 
-/** Every sheet edge from `from` to `to`, both ends included. */
-function edges(from: number, to: number) {
-  const count = Math.round(Math.abs(to - from) / CELL)
-  const step = to > from ? CELL : -CELL
-  return Array.from({ length: count + 1 }, (_, index) => from + index * step)
+/** Every sheet edge between `low` and `high`: the lines of the grid. */
+function edges(low: number, high: number) {
+  const first = Math.ceil(low / CELL)
+  const last = Math.floor(high / CELL)
+  return Array.from(
+    { length: Math.max(last - first + 1, 0) },
+    (_, index) => (first + index) * CELL,
+  )
 }
 
 /**
@@ -482,23 +483,8 @@ function placeLabels(
  * The size of a name before it is measured. The static export can't measure
  * text, so its first render places the names from this.
  */
-function estimateLabel(trek: EnrichedTrek, detail?: string): Size {
-  const figures = Math.max(spotHeight(trek).length, detail?.length ?? 0) * 7
-  return {
-    width: Math.max(trek.name.length * 8, figures) + 8,
-    height: detail ? 52 : 36,
-  }
-}
-
-function spotHeight(trek: EnrichedTrek) {
-  return `${trek.elevationM} M`
-}
-
-/** `73.25` as `73°15′`. */
-function degrees(value: number) {
-  const whole = Math.floor(value)
-  const minutes = Math.round((value - whole) * 60)
-  return `${whole}°${String(minutes).padStart(2, '0')}′`
+function estimateLabel(trek: EnrichedTrek): Size {
+  return { width: trek.name.length * 8 + 8, height: 20 }
 }
 
 interface SheetIndexProps {
@@ -644,7 +630,9 @@ export function SheetIndex({
   const [lonLow, lonHigh] = mainRange(plotted.map((point) => point.lon))
   const onSheet = ({ lat, lon }: { lat: number; lon: number }) =>
     lat >= latLow && lat <= latHigh && lon >= lonLow && lon <= lonHigh
-  const bounds = sheetBounds(plotted.filter(onSheet))
+  const tight = sheetBounds(plotted.filter(onSheet))
+  const bounds =
+    tight && available > 0 ? fillWidth(tight, available, maxHeight) : tight
   const frame =
     bounds && available > 0 ? frameSize(bounds, available, maxHeight) : null
 
@@ -707,12 +695,7 @@ export function SheetIndex({
   const y = (lat: number) => ((north - lat) / (north - south)) * mapHeight
 
   const meridians = edges(west, east)
-  const parallels = edges(north, south)
-  // The neatline and the 1° lines carry ink; the sheet edges inside them are
-  // the lighter graticule.
-  const major = (value: number, ends: number[]) =>
-    ends.includes(value) || Number.isInteger(value)
-
+  const parallels = edges(south, north)
   const lines = [
     ...meridians.map((lon) => ({
       key: `m${lon}`,
@@ -720,7 +703,6 @@ export function SheetIndex({
       y1: 0,
       x2: x(lon) * layoutZoom,
       y2: sheetHeight,
-      major: major(lon, [west, east]),
     })),
     ...parallels.map((lat) => ({
       key: `p${lat}`,
@@ -728,19 +710,9 @@ export function SheetIndex({
       y1: y(lat) * layoutZoom,
       x2: sheetWidth,
       y2: y(lat) * layoutZoom,
-      major: major(lat, [north, south]),
     })),
   ]
   const drawn = lines.length * LINE_INTERVAL + ink.duration * 0.5
-
-  const cells = meridians.slice(0, -1).flatMap((lon) =>
-    parallels.slice(0, -1).map((lat) => ({
-      key: `${lat}:${lon}`,
-      left: x(lon) * layoutZoom,
-      top: y(lat) * layoutZoom,
-      number: sheetNumber(lat - CELL / 2, lon + CELL / 2),
-    })),
-  )
 
   const stations = plotted
     .map((point) => {
@@ -764,7 +736,6 @@ export function SheetIndex({
       const offSheet = {
         angle: (Math.atan2(trueY - py, trueX - px) * 180) / Math.PI,
         direction: compass(trueX - px, trueY - py),
-        sheet: sheetName(point.lat, point.lon),
       }
       return {
         ...point,
@@ -774,19 +745,11 @@ export function SheetIndex({
         elevation: point.trek.elevationM,
         offSheet,
         size:
-          labelSizes[labelKey(point.trek, offSheet.sheet)] ??
-          estimateLabel(point.trek, offSheet.sheet),
+          labelSizes[labelKey(point.trek)] ?? estimateLabel(point.trek),
       }
     })
     .sort((a, b) => b.lat - a.lat)
 
-  // The mono figures run about 7pt to a character.
-  const cellLabels = cells.map((cell) => ({
-    x: cell.left + 4,
-    y: cell.top + 3,
-    width: cell.number.length * 7,
-    height: 14,
-  }))
   // Names are placed on the sheet at the layout zoom. They keep their size,
   // so a deeper zoom has room for more of them.
   const placements = placeLabels(
@@ -796,10 +759,10 @@ export function SheetIndex({
       py: station.py * layoutZoom,
     })),
     { width: sheetWidth, height: sheetHeight },
-    cellLabels.map((box) => ({ box, weight: CELL_LABEL_WEIGHT })),
+    [],
   )
   const unmeasured = stations.filter(
-    (station) => !labelSizes[labelKey(station.trek, station.offSheet?.sheet)],
+    (station) => !labelSizes[labelKey(station.trek)],
   )
 
   return (
@@ -808,45 +771,9 @@ export function SheetIndex({
       onLayout={handleLayout}
     >
       <View
-        style={{ width: frameWidth, height: GUTTER_TOP + mapHeight }}
-        accessibilityLabel={`Index to sheets, ${degrees(south)} to ${degrees(north)} north, ${degrees(west)} to ${degrees(east)} east`}
+        style={{ width: frameWidth, height: mapHeight }}
+        accessibilityLabel="Map of the treks"
       >
-        <View
-          style={[LATITUDE_GUTTER, { height: mapHeight + 2 * FIGURE_PAD }]}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {parallels.map((lat) => (
-            <Figure key={lat} axis="y" at={y(lat)} zoom={zoom} offset={panY}>
-              <Typography
-                variant="labelSmall"
-                color={theme.colors.onSurfaceVariant}
-                style={{ textAlign: 'right' }}
-              >
-                {degrees(lat)}
-              </Typography>
-            </Figure>
-          ))}
-        </View>
-
-        <View
-          style={[LONGITUDE_GUTTER, { width: mapWidth + 2 * LONGITUDE_HALF }]}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {meridians.map((lon) => (
-            <Figure key={lon} axis="x" at={x(lon)} zoom={zoom} offset={panX}>
-              <Typography
-                variant="labelSmall"
-                color={theme.colors.onSurfaceVariant}
-                style={{ textAlign: 'center' }}
-              >
-                {degrees(lon)}
-              </Typography>
-            </Figure>
-          ))}
-        </View>
-
         <GestureDetector
           gesture={gestures.gesture}
           // Web only. At the whole sheet the browser keeps the vertical swipe,
@@ -857,12 +784,17 @@ export function SheetIndex({
             ref={viewportRef}
             style={{
               position: 'absolute',
-              left: GUTTER_LEFT,
-              top: GUTTER_TOP,
+              left: 0,
+              top: 0,
               width: mapWidth,
               height: mapHeight,
               overflow: 'hidden',
-              backgroundColor: withAlpha(theme.colors.surface, INDEX_ALPHA),
+              borderRadius: theme.shape.cornerSmall,
+              // The hairline marks the map edge on the map screen, where the
+              // page has almost the colour of the map.
+              borderWidth: 1,
+              borderColor: theme.colors.outline,
+              backgroundColor: theme.colors.surfaceContainer,
             }}
           >
             <ZoomLayer
@@ -879,8 +811,7 @@ export function SheetIndex({
                     Math.hypot(line.x2 - line.x1, line.y2 - line.y1),
                   )
                   const paint = lampStroke(
-                    line.major ? contour.ink : contour.grid,
-                  )
+                    contour.grid)
 
                   return (
                     <G
@@ -895,7 +826,7 @@ export function SheetIndex({
                         x2={line.x2}
                         y2={line.y2}
                         {...paint.shape}
-                        strokeWidth={line.major ? 1.4 : 0.8}
+                        strokeWidth={0.8}
                         strokeDasharray={[length]}
                         strokeDashoffset={length}
                         animate={{
@@ -920,41 +851,7 @@ export function SheetIndex({
                   )
                 })}
               </Svg>
-
-              <Motion.View
-                style={{ position: 'absolute', inset: 0 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ type: 'timing', duration: 400, delay: drawn }}
-              >
-                {cells.map((cell) => (
-                  <Typography
-                    key={cell.key}
-                    variant="labelSmall"
-                    color={theme.colors.onSurfaceVariant}
-                    style={{
-                      position: 'absolute',
-                      left: cell.left + 4,
-                      top: cell.top + 3,
-                    }}
-                  >
-                    {cell.number}
-                  </Typography>
-                ))}
-              </Motion.View>
             </ZoomLayer>
-
-            {/*
-              Zoomed in, the neatline scrolls away with the sheet, so the frame
-              edge gets a line of its own.
-            */}
-            {layoutZoom > 1 ? (
-              <View
-                style={[NEATLINE, { borderColor: contour.ink }]}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              />
-            ) : null}
 
             <Stagger interval={STATION_INTERVAL} delay={drawn}>
               {stations.map((station) => {
@@ -1000,14 +897,13 @@ export function SheetIndex({
                     key={station.key}
                     onLayout={(event) =>
                       handleLabelLayout(
-                        labelKey(station.trek, station.offSheet?.sheet),
+                        labelKey(station.trek),
                         event,
                       )
                     }
                   >
                     <StationLabel
                       trek={station.trek}
-                      detail={station.offSheet?.sheet}
                       lit={false}
                     />
                   </View>
@@ -1031,58 +927,41 @@ export function SheetIndex({
           or a keyboard, so the buttons do everything the fingers do.
         */}
         <Row gap="xs">
-          <IconButton
-            icon="magnify-minus-outline"
-            variant="outlined"
-            accessibilityLabel="Zoom out"
-            disabled={layoutZoom <= 1}
-            onPress={() =>
-              zoomAbout(mapWidth / 2, mapHeight / 2, zoom.value / ZOOM_STEP)
-            }
-          />
-          <IconButton
-            icon="magnify-plus-outline"
-            variant="outlined"
-            accessibilityLabel="Zoom in"
-            disabled={layoutZoom >= MAX_ZOOM}
-            onPress={() =>
-              zoomAbout(mapWidth / 2, mapHeight / 2, zoom.value * ZOOM_STEP)
-            }
-          />
-          <IconButton
-            icon="fit-to-screen-outline"
-            variant="outlined"
-            accessibilityLabel="Show the whole sheet"
-            disabled={layoutZoom <= 1}
-            onPress={() => zoomAbout(0, 0, 1)}
-          />
+          <Tip text="Zoom out">
+            <IconButton
+              icon="magnify-minus-outline"
+              variant="outlined"
+              accessibilityLabel="Zoom out"
+              disabled={layoutZoom <= 1}
+              onPress={() =>
+                zoomAbout(mapWidth / 2, mapHeight / 2, zoom.value / ZOOM_STEP)
+              }
+            />
+          </Tip>
+          <Tip text="Zoom in">
+            <IconButton
+              icon="magnify-plus-outline"
+              variant="outlined"
+              accessibilityLabel="Zoom in"
+              disabled={layoutZoom >= MAX_ZOOM}
+              onPress={() =>
+                zoomAbout(mapWidth / 2, mapHeight / 2, zoom.value * ZOOM_STEP)
+              }
+            />
+          </Tip>
+          <Tip text="Show the whole map">
+            <IconButton
+              icon="fit-to-screen-outline"
+              variant="outlined"
+              accessibilityLabel="Show the whole map"
+              disabled={layoutZoom <= 1}
+              onPress={() => zoomAbout(0, 0, 1)}
+            />
+          </Tip>
         </Row>
       </Row>
     </View>
   )
-}
-
-const LATITUDE_GUTTER: ViewStyle = {
-  position: 'absolute',
-  left: 0,
-  top: GUTTER_TOP - FIGURE_PAD,
-  width: GUTTER_LEFT,
-  overflow: 'hidden',
-}
-
-const LONGITUDE_GUTTER: ViewStyle = {
-  position: 'absolute',
-  left: GUTTER_LEFT - LONGITUDE_HALF,
-  top: 0,
-  height: GUTTER_TOP,
-  overflow: 'hidden',
-}
-
-const NEATLINE: ViewStyle = {
-  position: 'absolute',
-  inset: 0,
-  borderWidth: 1.4,
-  pointerEvents: 'none',
 }
 
 const STATION_BOX: ViewStyle = {
@@ -1146,48 +1025,6 @@ function ZoomLayer({
   )
 }
 
-interface FigureProps {
-  axis: 'x' | 'y'
-  /** Where the figure's line falls on the whole sheet, at zoom 1. */
-  at: number
-  zoom: SharedValue<number>
-  /** The pan along the same axis. */
-  offset: SharedValue<number>
-  children: ReactNode
-}
-
-/** A degree figure in a gutter. It stays beside its line as the sheet moves. */
-function Figure({ axis, at, zoom, offset, children }: FigureProps) {
-  const style = useAnimatedStyle(() => {
-    const along = at * zoom.value + offset.value
-    return axis === 'x'
-      ? { transform: [{ translateX: along }] }
-      : { transform: [{ translateY: FIGURE_PAD + along - FIGURE_HALF_HEIGHT }] }
-  })
-
-  return (
-    <Animated.View
-      style={[axis === 'x' ? LONGITUDE_FIGURE : LATITUDE_FIGURE, style]}
-    >
-      {children}
-    </Animated.View>
-  )
-}
-
-const LATITUDE_FIGURE: ViewStyle = {
-  position: 'absolute',
-  left: 0,
-  top: 0,
-  width: GUTTER_LEFT - 6,
-}
-
-const LONGITUDE_FIGURE: ViewStyle = {
-  position: 'absolute',
-  left: 0,
-  top: 0,
-  width: 2 * LONGITUDE_HALF,
-}
-
 interface StationMarkProps {
   /** The station's point on the whole sheet, at zoom 1. */
   x: number
@@ -1238,8 +1075,8 @@ const MEASURE_LAYER: ViewStyle = {
 }
 
 /** Two names with the same text and lettering have the same size. */
-function labelKey(trek: EnrichedTrek, detail?: string) {
-  return `${trek.name}|${trek.elevationM}|${detail ?? ''}|${trek.features.includes('summit')}`
+function labelKey(trek: EnrichedTrek) {
+  return trek.name
 }
 
 /** The way from the frame to an off-sheet trek, as `north` or `south-west`. */
@@ -1253,8 +1090,6 @@ interface OffSheet {
   /** The way to the trek, in degrees clockwise from east. */
   angle: number
   direction: string
-  /** The sheet that holds the trek, as `46 H/14`. */
-  sheet: string
 }
 
 interface StationProps {
@@ -1286,10 +1121,9 @@ function Station({
   lit,
   onLight,
 }: StationProps) {
-  const isSummit = trek.features.includes('summit')
   const accessibilityLabel = offSheet
-    ? `${trek.name}, ${trek.elevationM} metres, off the sheet to the ${offSheet.direction}, on sheet ${offSheet.sheet}`
-    : `${trek.name}, ${trek.elevationM} metres`
+    ? `${trek.name}, ${trek.elevationM} metres, off the map to the ${offSheet.direction}`
+    : `${trek.name}, ${trek.elevationM} metres, ${trek.routes[0].difficulty}`
 
   return (
     <LinkPressable
@@ -1324,7 +1158,9 @@ function Station({
           {offSheet ? (
             <OffSheetSymbol angle={offSheet.angle} />
           ) : (
-            <StationSymbol summit={isSummit} />
+            <StationSymbol
+              grade={trek.routes[0].difficulty}
+            />
           )}
         </Motion.View>
       </Stagger>
@@ -1339,7 +1175,6 @@ function Station({
         >
           <StationLabel
             trek={trek}
-            detail={offSheet?.sheet}
             lit={lit}
             align={label.align}
           />
@@ -1349,25 +1184,20 @@ function Station({
   )
 }
 
-/**
- * A station's name and spot height. The name follows the sheet's lettering
- * rule — italic for a peak, roman for a fort.
- */
+/** The name of a station, on the colour of the map so the grid stops at it. */
 function StationLabel({
   trek,
-  detail,
   lit,
   align = 'flex-start',
 }: {
   trek: EnrichedTrek
-  /** A line under the spot height, such as the sheet of an off-sheet trek. */
-  detail?: string
   lit: boolean
   align?: LabelPlacement['align']
 }) {
   const theme = useTheme()
-  const isSummit = trek.features.includes('summit')
-  const ground = lit ? theme.colors.secondaryContainer : theme.colors.surface
+  const ground = lit
+    ? theme.colors.secondaryContainer
+    : theme.colors.surfaceContainer
 
   // No `numberOfLines`: on web it clips the text, so the measure layer reads a
   // width of 0.
@@ -1376,29 +1206,10 @@ function StationLabel({
       style={{
         alignItems: align,
         paddingHorizontal: 4,
-        backgroundColor: withAlpha(ground, INDEX_ALPHA),
+        backgroundColor: ground,
       }}
     >
-      <Typography
-        variant="titleSmall"
-        style={isSummit ? { fontFamily: FACE.serifMediumItalic } : undefined}
-      >
-        {trek.name}
-      </Typography>
-      <Typography
-        variant="labelSmall"
-        color={theme.colors.onSurfaceVariant}
-      >
-        {spotHeight(trek)}
-      </Typography>
-      {detail ? (
-        <Typography
-          variant="labelSmall"
-          color={theme.colors.onSurfaceVariant}
-        >
-          {detail}
-        </Typography>
-      ) : null}
+      <Typography variant="labelMediumEmphasized">{trek.name}</Typography>
     </View>
   )
 }
@@ -1424,65 +1235,40 @@ function OffSheetSymbol({ angle }: { angle: number }) {
   )
 }
 
-/** The key to the two station symbols. */
+const GRADES: readonly Difficulty[] = ['easy', 'moderate', 'hard']
+
+/** The key to the three grade colours. */
 export function SheetLegend() {
   return (
     <Row gap="lg" align="center" wrap>
-      <LegendEntry summit label="Summit" />
-      <LegendEntry summit={false} label="Fort" />
+      {GRADES.map((grade) => (
+        <Row key={grade} gap="xs" align="center">
+          <GradeMark grade={grade} />
+          <Typography variant="labelMedium">{capitalise(grade)}</Typography>
+        </Row>
+      ))}
     </Row>
   )
 }
 
-function LegendEntry({ summit, label }: { summit: boolean; label: string }) {
-  return (
-    <Row gap="xs" align="center">
-      <StationSymbol summit={summit} />
-      <Typography
-        variant="titleSmall"
-        style={summit ? { fontFamily: FACE.serifMediumItalic } : undefined}
-      >
-        {label}
-      </Typography>
-    </Row>
-  )
-}
+/** The dot of a trek, with its ring. */
+const DOT = 14
 
-/**
- * The map symbol for a station: a triangulation triangle for a summit, a
- * walled square for a fort.
- */
-export function StationSymbol({ summit }: { summit: boolean }) {
+/** The map symbol for a trek: a dot in the colour of its usual route's grade. */
+function StationSymbol({ grade }: { grade: Difficulty }) {
   const theme = useTheme()
-  const contour = useContour()
-  const paper = withAlpha(theme.colors.surface, SURFACE_ALPHA)
+  const grades = useGradeColors()
 
   return (
-    <Svg width={SYMBOL} height={SYMBOL} viewBox="0 0 18 18">
-      {summit ? (
-        <>
-          <Polygon
-            points="9,2 16.5,15.5 1.5,15.5"
-            stroke={contour.line}
-            strokeWidth={1.5}
-            fill={paper}
-          />
-          <Circle cx={9} cy={11} r={1.8} fill={contour.line} />
-        </>
-      ) : (
-        <>
-          <Rect
-            x={2.5}
-            y={2.5}
-            width={13}
-            height={13}
-            stroke={contour.line}
-            strokeWidth={1.5}
-            fill={paper}
-          />
-          <Rect x={6.5} y={6.5} width={5} height={5} fill={contour.line} />
-        </>
-      )}
-    </Svg>
+    <View
+      style={{
+        width: DOT,
+        height: DOT,
+        borderRadius: DOT / 2,
+        borderWidth: 2,
+        borderColor: theme.colors.surfaceContainerLow,
+        backgroundColor: grades[grade].mark,
+      }}
+    />
   )
 }

@@ -2,6 +2,8 @@ import { IconButton } from '@rootnative/components'
 import { useThemeMode } from '@rootnative/core'
 import { Motion } from '@rootnative/inertia'
 import { Platform, StyleSheet, View } from 'react-native'
+import { useBarButton } from './barButton'
+import { Tip } from './Tip'
 
 /**
  * The day / night switch. The palette swap is one `setMode` call; this file
@@ -15,28 +17,30 @@ import { Platform, StyleSheet, View } from 'react-native'
 export function LampToggle() {
   const { scheme, setMode } = useThemeMode()
   const dark = scheme === 'dark'
-  const label = dark ? 'Switch to the day sheet' : 'Switch to the night sheet'
+  const label = dark ? 'Switch to the light theme' : 'Switch to the dark theme'
   const toggle = () => setMode(dark ? 'light' : 'dark')
 
   return (
-    <View>
-      <Face
-        icon="white-balance-sunny"
-        shown={!dark}
-        rotate={dark ? 90 : 0}
-        label={label}
-        onPress={toggle}
-      />
-      {/* It starts at -90° so it arrives upright exactly as the sun leaves. */}
-      <Face
-        icon="weather-night"
-        shown={dark}
-        rotate={dark ? 0 : -90}
-        label={label}
-        onPress={toggle}
-        overlay
-      />
-    </View>
+    <Tip text={dark ? 'Light theme' : 'Dark theme'}>
+      <View>
+        <Face
+          icon="white-balance-sunny"
+          shown={!dark}
+          rotate={dark ? 90 : 0}
+          label={label}
+          onPress={toggle}
+        />
+        {/* It starts at -90° so it arrives upright exactly as the sun leaves. */}
+        <Face
+          icon="weather-night"
+          shown={dark}
+          rotate={dark ? 0 : -90}
+          label={label}
+          onPress={toggle}
+          overlay
+        />
+      </View>
+    </Tip>
   )
 }
 
@@ -60,6 +64,7 @@ interface FaceProps {
  */
 function Face({ icon, shown, rotate, label, onPress, overlay }: FaceProps) {
   const pointerEvents = shown ? 'auto' : 'none'
+  const barButton = useBarButton()
 
   return (
     <Motion.View
@@ -76,7 +81,7 @@ function Face({ icon, shown, rotate, label, onPress, overlay }: FaceProps) {
     >
       <IconButton
         icon={icon}
-        variant="outlined"
+        {...barButton}
         accessibilityLabel={label}
         onPress={onPress}
       />

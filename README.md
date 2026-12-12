@@ -2,7 +2,7 @@
 
 A Maharashtra trek discovery app built with [RootNative UI](https://github.com/rootnative/ui) and [Expo Router](https://docs.expo.dev/router/introduction/).
 
-The app uses a "Survey" design language — a vintage topographic map sheet, with aged paper, sepia ink, italic serif display faces and contour texture. RootNative UI ships Material Design 3 as its default skin, so this example shows the opposite: how far you can move the look away from Material.
+The app uses a "Survey" theme: the paper and sepia ink colours of a topographic map sheet, on a plain field guide layout. Each trek shows its facts with icons, a coloured difficulty pill and tags for what you meet on the trail. RootNative UI ships Material Design 3 as its default skin, and this example changes that look with theme tokens only.
 
 ## Live demo
 
@@ -31,9 +31,15 @@ Then press `i` for iOS, `a` for Android, or `w` for web. To open the app on a ph
 - `@rootnative/core` — theme system with Material Design 3 tokens
 - `@rootnative/components` — UI components (Button, Card, Typography, and more)
 - `@rootnative/inertia` — the animation layer
-- `@rootnative/impulse` — gesture hooks: pinch, pan and double tap zoom the index map
+- `@rootnative/impulse` — gesture hooks: pinch, pan and double tap zoom the map
 - `ThemeProvider` already wired up in the root layout
-- A custom "Survey" theme, with Spectral and IBM Plex Mono faces
+- A custom "Survey" theme, light and dark: Spectral for the trek names, IBM
+  Plex Sans for all other text, round corners and soft shadows
+- A plain map of the treks, with one dot for each trek in the colour of its
+  difficulty
+- A Simple or Full detail level in the settings menu. Full adds figures: the
+  summit height on a plate, and the gradient and the sunrise on the detail page
+- A tooltip on each icon button: hover on the web, long press on a phone
 - Offline use: a service worker and an install manifest on the web, and a
   saved copy on disk on iOS and Android
 - A five-day forecast for each summit from [Open-Meteo](https://open-meteo.com/),
@@ -80,7 +86,7 @@ minutes to reach a device.
 | `elevationM` | number                                     | Summit elevation, metres.                               |
 | `lat`, `lon` | number                                     | Summit position. The app gets the sheet number from it. |
 | `season`     | array of `monsoon` \| `winter` \| `summer` | Best seasons. At least one. The app filters on it.      |
-| `features`   | array of string                            | Tags. `summit` sets the name in italic.                 |
+| `features`   | array of string                            | Tags. The plate and the detail screen show the trail tags. |
 | `note`       | string                                     | One or two sentences for the detail screen.             |
 | `routes`     | array of routes, at least one              | Ways up. The usual route comes first.                   |
 | `sources`    | array of URLs                              | Where the route data comes from.                        |
@@ -108,13 +114,13 @@ minutes to reach a device.
 have `from`, `hours` as `[min, max]`, and a `note`. A train leg has no `from`,
 because a line has many stations to board at. `transit.note` gives another way
 in, a warning, or the part of the trip that no source covers. The detail page
-shows it in the GETTING THERE plate. The facts come from trek sites, and most
+shows it in the "Getting to" block. The facts come from trek sites, and most
 have one source or sources that disagree, so most routes list `transit` in
 `verify`.
 
 The daylight plan on the detail page reads the `max` of `ascentHours`. It adds
 a descent of 60% of that, rounded up to half an hour, and 1 hour to spare.
-START BY is sunset minus that sum, rounded down to 15 minutes. Sunrise and
+"Start by" is sunset minus that sum, rounded down to 15 minutes. Sunrise and
 sunset are for the summit position, today in India. The app calculates them in
 `src/data/daylight.ts`, with no network.
 
@@ -132,7 +138,12 @@ The seasons follow the months in India:
 
 A plate shows a season mark for the month now. Only the smaller group of
 treks gets a mark. When most treks are in season, the treks out of season
-show "off season". Else, the treks in season show "in season".
+show "Off season". Else, the treks in season show "In season".
+
+The plate and the detail page show `features` as trail tags, the hardest
+first: rock patch, ladders, cliff, and so on. `summit` and `fort` aren't tags.
+The list of tags and their order is `TRAIL_FEATURES` in `src/data/types.ts`. A
+feature that isn't in that list doesn't show.
 
 The TypeScript types are `Trek` and `Route` in `src/data/types.ts`. A field
 added to the JSON must be added there too.
@@ -149,7 +160,7 @@ added to the JSON must be added there too.
 
 The app works with no network after one visit on the web, or one launch on a
 phone. When the treks come from a saved copy, the gallery shows
-`OFFLINE · SAVED 2 DEC` with the date of that copy.
+`Offline · saved 2 Dec` with the date of that copy.
 
 ### On iOS and Android
 
@@ -191,9 +202,11 @@ render it again at 512, 192 and 180 px.
 ```
 app/
 ├── _layout.tsx       # Root layout with ThemeProvider
-└── index.tsx         # Trek list screen
+├── index.tsx         # Trek list screen
+├── map.tsx           # Map screen, for a phone
+└── trek/[id].tsx     # Trek detail screen
 src/
-├── components/       # Sheet, ContourField
+├── components/       # TrekCard, FilterBar, SheetIndex (the map), Stat, Tip
 ├── data/             # Trek types, the data fetch, the Wikipedia fetch, the saved copy
 ├── offline/          # The page side of the service worker
 └── theme/            # Survey theme, fonts, colour mode

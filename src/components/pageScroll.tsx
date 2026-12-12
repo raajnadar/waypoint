@@ -7,12 +7,10 @@ import {
 import type { SharedValue } from '@rootnative/inertia/reanimated'
 import { useIsFocused, useRoute } from 'expo-router'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
-import { Platform, View, type LayoutChangeEvent } from 'react-native'
+import { useEffect } from 'react'
+import { Platform, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { SheetBackdrop, type SheetContent } from './Sheet'
 import {
-  isHiddenMeasure,
   sheetHeaderBoxStyle,
   type SheetContentStyle,
   type SheetHeaderHeights,
@@ -129,13 +127,6 @@ type PageScrollProps = {
    * the scroller can stay where it is.
    */
   minHeight?: number
-  /**
-   * Milliseconds to hold back the contour sheet after mount. On native its
-   * mount blocks the main thread, so a screen that opens with a motion holds
-   * the sheet until that motion ends. The sheet inks itself in from empty, so
-   * a later mount looks the same.
-   */
-  backdropDelay?: number
   children: ReactNode
 }
 
@@ -145,8 +136,7 @@ type PageScrollProps = {
  * Find-in-page and the `Home` / `End` / `PageDown` keys reach the whole page.
  *
  * The bar floats over the content on both, and the column starts below the
- * expanded bar. The contour sheet is the first child of the content, so it
- * scrolls with the plates — see `SheetBackdrop`.
+ * expanded bar.
  */
 export function PageScroll({
   scroll,
@@ -154,29 +144,13 @@ export function PageScroll({
   header,
   headerHeights,
   minHeight,
-  backdropDelay,
   children,
 }: PageScrollProps) {
-  const [content, setContent] = useState<SheetContent>({ width: 0, height: 0 })
   // The page runs edge to edge, so the sheet shows behind the status bar and
   // the home indicator. The bar takes the top inset itself, with `insetTop`.
   // The column takes the bottom one, so its last row ends clear of the
   // indicator.
   const { top: statusBar, bottom: homeIndicator } = useSafeAreaInsets()
-
-  function handleContentSize(width: number, height: number) {
-    setContent((current) =>
-      current.width === width && current.height === height
-        ? current
-        : { width, height },
-    )
-  }
-
-  function handleLayout(event: LayoutChangeEvent) {
-    if (isHiddenMeasure(event)) return
-    const { width, height } = event.nativeEvent.layout
-    handleContentSize(width, height)
-  }
 
   const column = (
     <View
@@ -205,13 +179,7 @@ export function PageScroll({
     return (
       <>
         {headerBox}
-        {/*
-          `flexGrow` makes the measured box the whole page rather than the
-          plates alone, so the contour field reaches the bottom of a page that
-          is shorter than the window.
-        */}
-        <View style={{ flexGrow: 1, minHeight }} onLayout={handleLayout}>
-          <SheetBackdrop content={content} delay={backdropDelay} />
+        <View style={{ flexGrow: 1, minHeight }}>
           {column}
         </View>
       </>
@@ -224,17 +192,14 @@ export function PageScroll({
       <Motion.ScrollView
         onScroll={scroll.onScroll}
         scrollEventThrottle={16}
-        // No background. `Layout` already paints the ground, and the contour
-        // field is inside the content.
+        // No background. `Layout` already paints the ground.
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1, minHeight }}
         // The track starts under the collapsed bar, which is where the content
         // shows once the page moves.
         scrollIndicatorInsets={{ top: headerHeights.collapsed + statusBar }}
-        onContentSizeChange={handleContentSize}
         keyboardDismissMode="on-drag"
       >
-        <SheetBackdrop content={content} delay={backdropDelay} />
         {column}
       </Motion.ScrollView>
       {headerBox}

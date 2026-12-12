@@ -8,18 +8,19 @@ import {
   Skeleton,
   Typography,
 } from '@rootnative/components'
+import { Icon } from '@rootnative/components/icon'
 import { useTheme } from '@rootnative/core'
 import { Motion, Stagger } from '@rootnative/inertia'
 import { router, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import type { GenerateMetadataFunction } from 'expo-server'
 import { useState, type ReactNode } from 'react'
-import { Platform, View, type ViewStyle } from 'react-native'
+import { Pressable, View, type ViewStyle } from 'react-native'
 import { MapsLink, ShareButton } from '../../src/components/FieldKit'
 import { Forecast } from '../../src/components/Forecast'
-import { Legend } from '../../src/components/FilterBar'
 import { GettingThere } from '../../src/components/GettingThere'
-import { GradeMark } from '../../src/components/GradeMark'
+import { goBack } from '../../src/components/goBack'
+import { GradePill } from '../../src/components/GradeMark'
 import { ModalProbe } from '../../src/components/ModalProbe'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
 import {
@@ -38,7 +39,12 @@ import {
   useSheetHeaderSurface,
   useWideSheet,
 } from '../../src/components/sheetLayout'
-import { PHOTO_HEIGHT } from '../../src/components/TrekCard'
+import {
+  FactField,
+  STAT_ICON,
+  type Fact,
+} from '../../src/components/Stat'
+import { FeatureTag, PHOTO_HEIGHT } from '../../src/components/TrekCard'
 import { useHydrated } from '../../src/components/useHydrated'
 import {
   pageMetadata,
@@ -54,11 +60,13 @@ import {
 } from '../../src/data/daylight'
 import { useDetailLevel } from '../../src/data/detail'
 import {
+  capitalise,
   elevationGain,
   formatHours,
   gradient,
   position,
   routeById,
+  trailFeatures,
   WATER_LABEL,
   type EnrichedTrek,
   type Route,
@@ -66,7 +74,8 @@ import {
 import { BUNDLED_TREKS, useTrek } from '../../src/data/useTreks'
 import { fetchPhotoUrls } from '../../src/data/wikipedia'
 import { SURFACE_ALPHA, withAlpha } from '../../src/theme/color'
-import { hero, plate } from '../../src/theme/motion'
+import { useCaution } from '../../src/theme/mode'
+import { plate } from '../../src/theme/motion'
 
 /**
  * One HTML file per trek. Without it, GitHub Pages has no file for
@@ -137,7 +146,7 @@ export default function TrekDetailScreen() {
     return (
       <Layout immersive style={PAGE_FILL}>
         <Head>
-          <title>{pageTitle('Off the sheet')}</title>
+          <title>{pageTitle('Trek not found')}</title>
         </Head>
         <PageScroll
           scroll={scroll}
@@ -146,9 +155,9 @@ export default function TrekDetailScreen() {
           header={
             <AppBar
               insetTop
-              title="Off the sheet"
+              title="Trek not found"
               canGoBack
-              onBackPress={router.back}
+              onBackPress={goBack}
               style={[headerSurface, barInset]}
               containerColor="transparent"
             />
@@ -158,7 +167,7 @@ export default function TrekDetailScreen() {
             variant="bodyMedium"
             color={theme.colors.onSurfaceVariant}
           >
-            {loading ? 'Locating the plate…' : 'No trek carries this number.'}
+            {loading ? 'Loading the trek…' : "This trek isn't in the list."}
           </Typography>
         </PageScroll>
         <ModalProbe />
@@ -193,7 +202,7 @@ export default function TrekDetailScreen() {
   // proportions. A phone keeps the plate's height, so the FLIP from the plate
   // stays a pure move.
   const heroSize = wide
-    ? { aspectRatio: WIDE_HERO_RATIO }
+    ? { height: WIDE_HERO_HEIGHT }
     : { height: PHOTO_HEIGHT }
 
   // The hero holds its box while the fetch is in flight, so the stat block
@@ -209,6 +218,7 @@ export default function TrekDetailScreen() {
         ...heroSize,
         borderWidth: 1,
         borderColor: theme.colors.outline,
+        borderRadius: theme.shape.cornerMedium,
       }}
       accessibilityIgnoresInvertColors
     />
@@ -228,13 +238,12 @@ export default function TrekDetailScreen() {
           scroll={scroll}
           contentStyle={contentStyle}
           headerHeights={headerHeights}
-          backdropDelay={BACKDROP_DELAY}
           header={
             <AppBar
               insetTop
               title={trek.name}
               canGoBack
-              onBackPress={router.back}
+              onBackPress={goBack}
               style={[headerSurface, barInset]}
               containerColor="transparent"
               trailing={
@@ -271,22 +280,13 @@ export default function TrekDetailScreen() {
   )
 }
 
-/**
- * How long the contour sheet waits on native, in ms. Its mount and first draw
- * block the main thread, and the FLIP clock runs through any block, so the
- * photo skips the frames of its flight. Web has no FLIP, so it does not wait.
- */
-const BACKDROP_DELAY = Platform.OS === 'web' ? 0 : hero.duration
-
 /** The column cap from `expanded` up, where the facts sit beside the text. */
 const DETAIL_MAX_WIDTH = 1200
 
-/** Width over height of the hero on a wide window. */
-const WIDE_HERO_RATIO = 3 / 2
+/** The height of the hero on a wide window, in points. */
+const WIDE_HERO_HEIGHT = 300
 
 const FACT_PANEL_WIDTH = 360
-
-const FACTS_PER_ROW = 3
 
 const READING_COLUMN: ViewStyle = { ...MAIN_COLUMN, gap: 20 }
 
@@ -297,6 +297,28 @@ const FACT_GRID: ViewStyle = {
 }
 
 const FACT_CELL: ViewStyle = { width: '50%', paddingEnd: 12 }
+
+const ROUTE_TRACK: ViewStyle = {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: 3,
+  padding: 3,
+  borderRadius: 10,
+}
+
+/** `flexBasis`: three routes wrap to a second row on a phone. */
+const ROUTE_PART: ViewStyle = {
+  flexGrow: 1,
+  flexBasis: 120,
+  minHeight: 44,
+  paddingHorizontal: 8,
+  paddingVertical: 6,
+  borderRadius: 8,
+  alignItems: 'center',
+  justifyContent: 'center',
+}
+
+const FEATURE_ROW: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 6 }
 
 /** Delay before the first block rises, in ms. */
 const RISE_DELAY = 160
@@ -337,7 +359,6 @@ interface BodyProps {
 function CompactBody({ trek, route, onRoute }: BodyProps) {
   const extract = trek.enrichment?.extract
   const full = useDetailLevel() === 'full'
-  const rows = chunk(facts(trek, route, full), FACTS_PER_ROW)
 
   // `Stagger` gives each block its own delay, in reading order. The first
   // block waits for the hero to cover most of its flight.
@@ -345,19 +366,12 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
     <Stagger interval={RISE_INTERVAL} delay={RISE_DELAY}>
       <Rise>
         <Plate>
-          <SheetHeading trek={trek} />
-          <Divider />
+          <SheetHeading trek={trek} route={route} />
           <RoutePicker trek={trek} route={route} onRoute={onRoute} />
-
-          {rows.map((row) => (
-            <Row key={row[0].label} gap="lg" wrap>
-              {row.map((fact) => (
-                <Field key={fact.label} {...fact} />
-              ))}
-            </Row>
-          ))}
-
+          <FactGrid trek={trek} route={route} />
+          <TrailFeatures trek={trek} />
           <RouteNote route={route} />
+          <Divider />
           <Daylight trek={trek} route={route} />
           {full ? <GridReference trek={trek} /> : null}
           <BaseInMaps route={route} />
@@ -383,6 +397,7 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
 
       <Rise>
         <Plate>
+          <SectionTitle>About</SectionTitle>
           {extract ? (
             <Typography variant="bodyMedium">{extract}</Typography>
           ) : null}
@@ -442,6 +457,7 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
 
           <Rise>
             <Plate>
+              <SectionTitle>About</SectionTitle>
               {extract ? (
                 <Typography variant="bodyLarge">{extract}</Typography>
               ) : null}
@@ -490,16 +506,10 @@ function FactPanel({ trek, route, onRoute }: BodyProps) {
 
   return (
     <Plate>
-      <SheetHeading trek={trek} />
-      <Divider />
+      <SheetHeading trek={trek} route={route} />
       <RoutePicker trek={trek} route={route} onRoute={onRoute} />
-      <View style={FACT_GRID}>
-        {facts(trek, route, full).map((fact) => (
-          <View key={fact.label} style={FACT_CELL}>
-            <Field {...fact} />
-          </View>
-        ))}
-      </View>
+      <FactGrid trek={trek} route={route} />
+      <TrailFeatures trek={trek} />
       <RouteNote route={route} />
       {full ? <GridReference trek={trek} /> : null}
       <BaseInMaps route={route} />
@@ -507,52 +517,160 @@ function FactPanel({ trek, route, onRoute }: BodyProps) {
   )
 }
 
-function SheetHeading({ trek }: { trek: EnrichedTrek }) {
+function SheetHeading({
+  trek,
+  route,
+}: {
+  trek: EnrichedTrek
+  route: Route
+}) {
   const theme = useTheme()
   const full = useDetailLevel() === 'full'
 
   return (
     <Column gap="xs">
-      <Typography variant="labelSmall" color={theme.colors.primary}>
-        {full ? `${sheetName(trek.lat, trek.lon)} · ` : ''}
-        {trek.district.toUpperCase()}
-      </Typography>
-      <Typography variant="titleMedium">{trek.nameMr}</Typography>
+      <Row justify="space-between" align="center" gap="sm">
+        <Typography
+          variant="labelSmall"
+          color={theme.colors.onSurfaceVariant}
+          style={{ flexShrink: 1 }}
+        >
+          {trek.district} · {trek.nameMr}
+          {full ? ` · Sheet ${sheetName(trek.lat, trek.lon)}` : ''}
+        </Typography>
+        <GradePill grade={route.difficulty} />
+      </Row>
       <Typography variant="bodyLarge">{trek.subtitle}</Typography>
     </Column>
   )
 }
 
+/** The heading of one block of the page. */
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <Typography variant="titleMedium" level={2}>
+      {children}
+    </Typography>
+  )
+}
+
+function FactGrid({ trek, route }: { trek: EnrichedTrek; route: Route }) {
+  const full = useDetailLevel() === 'full'
+
+  return (
+    <View style={FACT_GRID}>
+      {facts(trek, route, full).map((fact) => (
+        <View key={fact.label} style={FACT_CELL}>
+          <FactField {...fact} />
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/** What the reader meets on the trail, the hardest first. */
+function TrailFeatures({ trek }: { trek: EnrichedTrek }) {
+  const theme = useTheme()
+  const features = trailFeatures(trek)
+  if (features.length === 0) return null
+
+  return (
+    <Column gap="sm">
+      <Typography variant="labelSmall" color={theme.colors.onSurfaceVariant}>
+        On the trail
+      </Typography>
+      <View style={FEATURE_ROW}>
+        {features.map((feature) => (
+          <FeatureTag key={feature}>{feature}</FeatureTag>
+        ))}
+      </View>
+    </Column>
+  )
+}
+
 /**
- * A chip for each way up, when a trek has more than one. Pressing the
- * selected chip keeps it: a trek always shows one route.
+ * A switch with one part for each way up, when a trek has more than one. A
+ * press on the selected part keeps it: a trek always shows one route.
  */
 function RoutePicker({ trek, route, onRoute }: BodyProps) {
   const theme = useTheme()
   if (trek.routes.length < 2) return null
 
-  const names = new Map(trek.routes.map((entry) => [entry.id, entry.name]))
-
   return (
-    <Legend
-      label="ROUTE"
-      color={theme.colors.onSurfaceVariant}
-      values={trek.routes.map((entry) => entry.id)}
-      selected={route.id}
-      onToggle={onRoute}
-      display={(id) => names.get(id) ?? id}
-    />
+    <Column gap="sm">
+      <Typography variant="labelSmall" color={theme.colors.onSurfaceVariant}>
+        Route
+      </Typography>
+      <View
+        role="radiogroup"
+        aria-label="Route"
+        style={[ROUTE_TRACK, { backgroundColor: theme.colors.surfaceVariant }]}
+      >
+        {trek.routes.map((entry) => {
+          const selected = entry.id === route.id
+
+          return (
+            <Pressable
+              key={entry.id}
+              role="radio"
+              aria-checked={selected}
+              onPress={() => onRoute(entry.id)}
+              style={[
+                ROUTE_PART,
+                selected
+                  ? {
+                      backgroundColor: theme.colors.surfaceContainerLowest,
+                      ...theme.elevation.level1,
+                    }
+                  : null,
+              ]}
+            >
+              <Typography
+                variant={selected ? 'labelLargeEmphasized' : 'labelLarge'}
+                color={
+                  selected
+                    ? theme.colors.onSurface
+                    : theme.colors.onSurfaceVariant
+                }
+                style={{ textAlign: 'center' }}
+              >
+                {entry.name}
+              </Typography>
+            </Pressable>
+          )
+        })}
+      </View>
+    </Column>
   )
 }
 
+/**
+ * The note of a route is mostly about safety: ladders, wet rock, water that
+ * isn't safe to drink. So it gets a box and a sign, apart from the text.
+ */
 function RouteNote({ route }: { route: Route }) {
-  const theme = useTheme()
+  const caution = useCaution()
   if (!route.note) return null
 
   return (
-    <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
-      {route.note}
-    </Typography>
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: 10,
+        padding: 12,
+        borderRadius: 10,
+        backgroundColor: caution.container,
+      }}
+    >
+      <Icon source="alert-outline" size={20} color={caution.text} />
+      <Typography
+        variant="bodyMedium"
+        color={caution.text}
+        style={{ flex: 1 }}
+      >
+        {route.note}
+      </Typography>
+    </View>
   )
 }
 
@@ -577,16 +695,14 @@ function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
   const rule =
     plan?.fitsInDaylight === false
       ? `No start in daylight allows ${parts}.`
-      : `START BY allows ${parts}.`
+      : `This start allows ${parts}.`
 
   if (!full) {
     return (
       <Column gap="sm">
-        <Typography variant="labelSmall" color={theme.colors.primary}>
-          {plan ? `TODAY · ${dayLabel(today)}` : 'TODAY'}
-        </Typography>
-        <Field
-          label="START BY"
+        <FactField
+          icon={STAT_ICON.start}
+          label={plan ? `Today, ${dayLabel(today)} · start by` : 'Today · start by'}
           value={plan?.fitsInDaylight ? clockTime(plan.startBy) : UNKNOWN}
         />
         <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
@@ -600,14 +716,15 @@ function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
 
   return (
     <Column gap="sm">
-      <Typography variant="labelSmall" color={theme.colors.primary}>
-        {plan ? `DAYLIGHT · ${dayLabel(today)} · IST` : 'DAYLIGHT · IST'}
-      </Typography>
-      <Row gap="lg" wrap>
-        <Field label="SUNRISE" value={time(plan?.sunrise)} />
-        <Field label="SUNSET" value={time(plan?.sunset)} />
-        <Field
-          label="START BY"
+      <SectionTitle>
+        {plan ? `Daylight today, ${dayLabel(today)} (IST)` : 'Daylight today (IST)'}
+      </SectionTitle>
+      <Row gap="xl" wrap>
+        <FactField label="Sunrise" value={time(plan?.sunrise)} />
+        <FactField label="Sunset" value={time(plan?.sunset)} />
+        <FactField
+          icon={STAT_ICON.start}
+          label="Start by"
           value={plan?.fitsInDaylight ? clockTime(plan.startBy) : UNKNOWN}
         />
       </Row>
@@ -623,8 +740,8 @@ function GridReference({ trek }: { trek: EnrichedTrek }) {
   if (!at) return null
 
   return (
-    <Field
-      label="GRID REFERENCE"
+    <FactField
+      label="Position"
       value={`${at.lat.toFixed(4)}° N  ${at.lon.toFixed(4)}° E`}
     />
   )
@@ -656,34 +773,50 @@ function Note({ trek }: { trek: EnrichedTrek }) {
   )
 }
 
-interface Fact {
-  label: string
-  value: string
-  /** A sign before the value, such as `GradeMark`. */
-  mark?: ReactNode
-}
-
 /** Shown for a figure that no source gives. */
 const UNKNOWN = '—'
+
+function seasons(trek: EnrichedTrek) {
+  return capitalise(trek.season.join(', '))
+}
 
 /**
  * The `simple` level uses plain words and leaves out a figure that no source
  * gives. A `—` there looks like a fault to a reader who doesn't know the data.
+ * The grade isn't here: the heading shows it.
  */
 function plainFacts(trek: EnrichedTrek, route: Route): Fact[] {
   return [
     {
-      label: 'GRADE',
-      value: route.difficulty,
-      mark: <GradeMark grade={route.difficulty} />,
+      label: 'Time up',
+      value: formatHours(route.ascentHours),
+      icon: STAT_ICON.time,
     },
-    { label: 'TIME UP', value: formatHours(route.ascentHours) },
     ...(route.distanceKm === undefined
       ? []
-      : [{ label: 'DISTANCE', value: `${route.distanceKm} km` }]),
-    { label: 'HEIGHT', value: `${trek.elevationM} m` },
-    { label: 'WATER', value: WATER_LABEL[route.water] },
-    { label: 'SEASON', value: trek.season.join(', ') },
+      : [
+          {
+            label: 'Distance',
+            value: `${route.distanceKm} km`,
+            icon: STAT_ICON.distance,
+          },
+        ]),
+    {
+      label: 'Height gain',
+      value: `${elevationGain(trek, route)} m`,
+      icon: STAT_ICON.gain,
+    },
+    {
+      label: 'Summit height',
+      value: `${trek.elevationM} m`,
+      icon: STAT_ICON.height,
+    },
+    {
+      label: 'Water on the trail',
+      value: WATER_LABEL[route.water],
+      icon: STAT_ICON.water,
+    },
+    { label: 'Best season', value: seasons(trek), icon: STAT_ICON.season },
   ]
 }
 
@@ -693,47 +826,38 @@ function facts(trek: EnrichedTrek, route: Route, full: boolean): Fact[] {
   const slope = gradient(trek, route)
 
   return [
-    { label: 'HEIGHT', value: `${trek.elevationM} m` },
-    { label: 'GAIN', value: `${elevationGain(trek, route)} m` },
     {
-      label: 'GRADIENT',
-      value: slope === undefined ? UNKNOWN : `${slope.toFixed(1)}%`,
+      label: 'Time up',
+      value: formatHours(route.ascentHours),
+      icon: STAT_ICON.time,
     },
     {
-      label: 'DISTANCE',
+      label: 'Distance',
       value:
         route.distanceKm === undefined ? UNKNOWN : `${route.distanceKm} km`,
+      icon: STAT_ICON.distance,
     },
-    { label: 'ASCENT', value: formatHours(route.ascentHours) },
-    { label: 'WATER', value: WATER_LABEL[route.water] },
-    { label: 'BASE', value: route.baseVillage },
     {
-      label: 'GRADE',
-      value: route.difficulty,
-      mark: <GradeMark grade={route.difficulty} />,
+      label: 'Height gain',
+      value: `${elevationGain(trek, route)} m`,
+      icon: STAT_ICON.gain,
     },
-    { label: 'SEASON', value: trek.season.join(', ') },
+    {
+      label: 'Gradient',
+      value: slope === undefined ? UNKNOWN : `${slope.toFixed(1)}%`,
+      icon: STAT_ICON.gradient,
+    },
+    {
+      label: 'Summit height',
+      value: `${trek.elevationM} m`,
+      icon: STAT_ICON.height,
+    },
+    { label: 'Base village', value: route.baseVillage, icon: STAT_ICON.base },
+    {
+      label: 'Water on the trail',
+      value: WATER_LABEL[route.water],
+      icon: STAT_ICON.water,
+    },
+    { label: 'Best season', value: seasons(trek), icon: STAT_ICON.season },
   ]
-}
-
-function chunk<T>(items: T[], size: number) {
-  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, (index + 1) * size),
-  )
-}
-
-function Field({ label, value, mark }: Fact) {
-  const theme = useTheme()
-
-  return (
-    <Column>
-      <Typography variant="labelSmall" color={theme.colors.onSurfaceVariant}>
-        {label}
-      </Typography>
-      <Row gap="sm" align="center">
-        {mark}
-        <Typography variant="labelLarge">{value}</Typography>
-      </Row>
-    </Column>
-  )
 }

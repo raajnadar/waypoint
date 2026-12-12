@@ -220,7 +220,7 @@ export function forecastWarnings(days: ForecastDay[]): ForecastWarning[] {
   return warnings
 }
 
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const WEEKDAY_NAMES = [
   'Sunday',
   'Monday',
@@ -237,7 +237,7 @@ function dateParts(date: string) {
   return { day, weekday }
 }
 
-/** `SAT 5`. The dates are already in India, so no offset applies. */
+/** `Sat 5`. The dates are already in India, so no offset applies. */
 export function forecastDayLabel(date: string) {
   const { day, weekday } = dateParts(date)
   return `${WEEKDAYS[weekday]} ${day}`

@@ -5,9 +5,9 @@ import {
   Column,
   IconButton,
   Row,
-  TextField,
   Typography,
 } from '@rootnative/components'
+import { Icon } from '@rootnative/components/icon'
 import {
   useBreakpointValue,
   useTheme,
@@ -15,7 +15,7 @@ import {
 } from '@rootnative/core'
 import { Motion } from '@rootnative/inertia'
 import { useState, type ReactElement } from 'react'
-import { Platform } from 'react-native'
+import { Platform, TextInput, View, type TextStyle } from 'react-native'
 import type {
   Difficulty,
   EnrichedTrek,
@@ -25,9 +25,10 @@ import type {
 } from '../data/types'
 import { useDetailLevel, type DetailLevel } from '../data/detail'
 import { distanceKm, type Point } from '../data/here'
-import { elevationGain } from '../data/types'
+import { capitalise, elevationGain } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { GradeMark } from './GradeMark'
+import { Tip } from './Tip'
 
 /**
  * The sheet legend: which plates are on the desk, and in which order. Every
@@ -255,9 +256,9 @@ interface FilterBarProps {
 function activeAxes(filter: TrekFilter, level: DetailLevel) {
   const { sort } = filter
   const axes: [string, string | null][] = [
-    ['GRADE', filter.difficulty],
-    ['SEASON', filter.season],
-    ['SORT', sort === null || sort === 'near' ? null : sortWord(sort, level)],
+    ['Difficulty', filter.difficulty],
+    ['Season', filter.season],
+    ['Sort by', sort === null || sort === 'near' ? null : sortWord(sort, level)],
   ]
   return axes.filter((axis): axis is [string, string] => axis[1] !== null)
 }
@@ -303,7 +304,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
   const legend = (
     <>
       <Legend
-        label="GRADE"
+        label="Difficulty"
         color={color}
         captionAbove={captionAbove}
         values={DIFFICULTIES}
@@ -312,7 +313,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
         mark={(value) => <GradeMark grade={value} />}
       />
       <Legend
-        label="SEASON"
+        label="Season"
         color={color}
         captionAbove={captionAbove}
         values={SEASONS}
@@ -320,7 +321,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
         onToggle={(value) => toggle('season', value)}
       />
       <Legend
-        label="SORT"
+        label="Sort by"
         color={color}
         captionAbove={captionAbove}
         values={SORT_CHIPS}
@@ -338,9 +339,6 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
     return (
       <Column gap="md">
         <Row gap="sm" align="center">
-          <Typography variant="labelSmall" color={color} style={CAPTION_STYLE}>
-            FIND
-          </Typography>
           {find}
           {near}
         </Row>
@@ -369,7 +367,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
       ) : active.length > 0 ? (
         <Row gap="sm" align="center">
           <Typography variant="labelSmall" color={color} style={CONTROLS_STYLE}>
-            {active.map(([label, value]) => `${label} ${value}`).join(' · ')}
+            {active.map(([label, value]) => `${label}: ${value}`).join(' · ')}
           </Typography>
           <Button
             variant="text"
@@ -381,9 +379,9 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
                 sort: filter.sort === 'near' ? 'near' : null,
               })
             }
-            accessibilityLabel="Clear the grade, season and sort"
+            accessibilityLabel="Clear the difficulty, season and sort"
           >
-            clear
+            Clear
           </Button>
         </Row>
       ) : null}
@@ -418,22 +416,24 @@ function LegendToggle({ open, count, onToggle }: LegendToggleProps) {
         the square turns into a round, dark disc. `aria-expanded` carries the
         state, and the fill is the fill of a selected chip.
       */}
-      <IconButton
-        icon="tune-variant"
-        variant="outlined"
-        size="medium"
-        shape="square"
-        onPress={() => onToggle(!open)}
-        accessibilityLabel="Legend"
-        aria-expanded={open}
-        containerColor={withAlpha(
-          open ? theme.colors.secondaryContainer : theme.colors.surface,
-          SURFACE_ALPHA,
-        )}
-        // `containerColor` also sets the border, so the veil erases the
-        // outline. State it back, the same as on a chip.
-        style={{ borderWidth: 1, borderColor: theme.colors.outline }}
-      />
+      <Tip text="Filters">
+        <IconButton
+          icon="tune-variant"
+          variant="outlined"
+          size="small"
+          shape="square"
+          onPress={() => onToggle(!open)}
+          accessibilityLabel="Filters"
+          aria-expanded={open}
+          containerColor={withAlpha(
+            open ? theme.colors.secondaryContainer : theme.colors.surfaceContainerLow,
+            SURFACE_ALPHA,
+          )}
+          // `containerColor` also sets the border, so the veil erases the
+          // outline. State it back, the same as on a chip.
+          style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+        />
+      </Tip>
     </Badge>
   )
 }
@@ -447,38 +447,40 @@ function NearToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   const theme = useTheme()
 
   return (
-    <IconButton
-      icon="crosshairs-gps"
-      variant="outlined"
-      size="medium"
-      shape="square"
-      onPress={onToggle}
-      accessibilityLabel="Nearest first"
-      // The pressed state as the chips state it: a web button takes
-      // `aria-pressed`, and native has only `selected`.
-      {...(Platform.OS === 'web'
-        ? { 'aria-pressed': on }
-        : { 'aria-selected': on })}
-      containerColor={withAlpha(
-        on ? theme.colors.secondaryContainer : theme.colors.surface,
-        SURFACE_ALPHA,
-      )}
-      style={{ borderWidth: 1, borderColor: theme.colors.outline }}
-    />
+    <Tip text="Sort by nearest">
+      <IconButton
+        icon="crosshairs-gps"
+        variant="outlined"
+        size="small"
+        shape="square"
+        onPress={onToggle}
+        accessibilityLabel="Nearest first"
+        // The pressed state as the chips state it: a web button takes
+        // `aria-pressed`, and native has only `selected`.
+        {...(Platform.OS === 'web'
+          ? { 'aria-pressed': on }
+          : { 'aria-selected': on })}
+        containerColor={withAlpha(
+          on ? theme.colors.secondaryContainer : theme.colors.surfaceContainerLow,
+          SURFACE_ALPHA,
+        )}
+        style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+      />
+    </Tip>
   )
 }
 
 /** The narrowest window where each chip row fits beside its caption. */
 const SIDE_CAPTION_MIN_WIDTH = 400
 
-/** A find field wider than this is mostly empty paper. */
+/** A find field wider than this is mostly empty. */
 const FIND_MAX_WIDTH = 480
 
 /**
- * The width of the caption column. It holds the longest caption, `SEASON`,
- * so the field and each row of chips start on one vertical.
+ * The width of the caption column. It holds the longest caption,
+ * `Difficulty`, so the field and each row of chips start on one vertical.
  */
-const CAPTION_WIDTH = 52
+const CAPTION_WIDTH = 64
 
 const CAPTION_STYLE = { width: CAPTION_WIDTH }
 
@@ -497,34 +499,79 @@ interface FindProps {
   short?: boolean
 }
 
+/** The height of the find field, the same as the buttons beside it. */
+const FIND_HEIGHT = 40
+
 /**
- * The find field of the legend. An outlined `TextField`, not a `SearchBar`:
- * the bar keeps the `cornerFull` pill at every roundness, and the outlined
- * field takes the square corners of the theme.
+ * The find field. A plain `TextInput` in a box, not a `TextField`: the MD3
+ * field is 56pt high at the least, and readers found it too large on the web.
  */
 function Find({ query, onChange, short = false }: FindProps) {
   const theme = useTheme()
+  const [focused, setFocused] = useState(false)
+  const body = theme.typography.bodyMedium
 
   return (
-    <TextField
-      variant="outlined"
-      value={query}
-      onChangeText={onChange}
-      placeholder={short ? 'Name or village' : 'Name, district or village'}
-      accessibilityLabel="Find a trek"
-      role="searchbox"
-      inputMode="search"
-      enterKeyHint="search"
-      autoCapitalize="none"
-      autoCorrect={false}
-      leadingIcon="magnify"
-      trailingIcon={query ? 'close' : undefined}
-      onTrailingIconPress={() => onChange('')}
-      trailingIconAccessibilityLabel="Clear the search"
-      // The same veil as the chips, so a contour line doesn't cross the text.
-      containerColor={withAlpha(theme.colors.surface, SURFACE_ALPHA)}
-      style={FIND_STYLE}
-    />
+    <View
+      style={[
+        FIND_STYLE,
+        {
+          height: FIND_HEIGHT,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          paddingStart: 12,
+          paddingEnd: 4,
+          borderRadius: theme.shape.cornerMedium,
+          borderWidth: 1,
+          borderColor: focused ? theme.colors.primary : theme.colors.outline,
+          backgroundColor: theme.colors.surfaceContainerLow,
+        },
+      ]}
+    >
+      <Icon source="magnify" size={20} color={theme.colors.onSurfaceVariant} />
+      <TextInput
+        value={query}
+        onChangeText={onChange}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        placeholder={short ? 'Name or village' : 'Name, district or village'}
+        placeholderTextColor={theme.colors.onSurfaceVariant}
+        accessibilityLabel="Find a trek"
+        role="searchbox"
+        inputMode="search"
+        enterKeyHint="search"
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={[
+          {
+            flex: 1,
+            minWidth: 0,
+            height: '100%',
+            padding: 0,
+            fontFamily: body.fontFamily,
+            // 16: a smaller size makes Safari on iOS zoom the page on focus.
+            fontSize: 16,
+            color: theme.colors.onSurface,
+          },
+          // The box shows the focus, so the input needs no ring of its own.
+          Platform.OS === 'web'
+            ? ({ outlineStyle: 'none' } as unknown as TextStyle)
+            : null,
+        ]}
+      />
+      {query ? (
+        <Tip text="Clear">
+          <IconButton
+            icon="close"
+            variant="standard"
+            size="extraSmall"
+            accessibilityLabel="Clear the search"
+            onPress={() => onChange('')}
+          />
+        </Tip>
+      ) : null}
+    </View>
   )
 }
 
@@ -576,18 +623,25 @@ export function Legend<T extends string>({
           // A filter chip paints nothing until it is selected, so the
           // contour runs through an unselected one and its label. This
           // gives it the same veil every other foreground surface carries.
-          containerColor={withAlpha(
+          containerColor={
             selected === value
-              ? theme.colors.secondaryContainer
-              : theme.colors.surface,
-            SURFACE_ALPHA,
-          )}
+              ? theme.colors.primary
+              : theme.colors.surfaceContainerLow
+          }
+          contentColor={
+            selected === value ? theme.colors.onPrimary : undefined
+          }
           // `containerColor` also sets the border, so the veil erases the
           // outline. The outline is the chip in this theme, so state it
           // back.
-          style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+          style={{
+            borderWidth: 1,
+            borderColor:
+              selected === value ? theme.colors.primary : theme.colors.outline,
+            borderRadius: theme.shape.cornerFull,
+          }}
         >
-          {display(value)}
+          {capitalise(display(value))}
         </Chip>
       ))}
     </Row>

@@ -1,22 +1,16 @@
-import {
-  Card,
-  Column,
-  Divider,
-  Row,
-  Skeleton,
-  Typography,
-} from '@rootnative/components'
+import { Card, Row, Skeleton, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { Motion, usePresence } from '@rootnative/inertia'
 import type { Href } from 'expo-router'
-import type { ReactNode } from 'react'
+import { View, type ViewStyle } from 'react-native'
 import { useDetailLevel } from '../data/detail'
 import type { EnrichedTrek, Route, SeasonMark } from '../data/types'
-import { elevationGain, formatHours } from '../data/types'
+import { elevationGain, formatHours, trailFeatures } from '../data/types'
 import { SURFACE_ALPHA, withAlpha } from '../theme/color'
 import { plate } from '../theme/motion'
-import { GradeMark } from './GradeMark'
+import { GradePill } from './GradeMark'
 import { LinkPressable } from './LinkPressable'
+import { IconStat, STAT_ICON } from './Stat'
 
 /**
  * One trek, as a plate pasted onto the sheet.
@@ -63,13 +57,18 @@ interface TrekCardProps {
 }
 
 /**
- * The caption text of each mark. `OFF SEASON`, not `OUT OF SEASON`: the
+ * The caption text of each mark. `Off season`, not `Out of season`: the
  * longer text wraps the caption on the narrowest plate.
  */
 const SEASON_MARK_LABEL: Record<SeasonMark, string> = {
-  'in-season': 'IN SEASON',
-  'off-season': 'OFF SEASON',
+  'in-season': 'In season',
+  'off-season': 'Off season',
 }
+
+/** How many trail features a plate names. The others go into `+2`. */
+const PLATE_FEATURES = 3
+
+const FEATURE_ROW: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 6 }
 
 /** Resting lift of a plate above the sheet, in points. */
 const LIFT = 3
@@ -125,8 +124,8 @@ export function TrekCard({
   const full = useDetailLevel() === 'full'
   const leaving = presence?.isPresent === false
 
-  // Survey of India convention: a peak takes italic, a fort stays roman.
-  const isSummit = trek.features.includes('summit')
+  const features = trailFeatures(trek)
+  const moreFeatures = features.length - PLATE_FEATURES
 
   const photo = trek.enrichment?.imageUrl
   // Under 0.5 km rounds to "0 KM", which looks like a fault.
@@ -156,7 +155,7 @@ export function TrekCard({
             }
           : undefined
       }
-      // Only the lift animates. The hard offset shadow belongs to the `<Card>`
+      // Only the lift animates. The shadow belongs to the `<Card>`
       // below, so a `shadowOffset` key here would drive a shadow with no colour
       // to paint with. The press layer wins over the hover layer, so a
       // pressed plate sinks even under the pointer.
@@ -177,9 +176,9 @@ export function TrekCard({
           theme.colors.surfaceContainerLow,
           SURFACE_ALPHA,
         )}
-        // A hard offset shadow has almost no ground to fall on at night, so a
-        // hairline keeps the card readable there. `flexGrow` makes the plates
-        // in one grid row the same height.
+        // A shadow has almost no ground to fall on at night, so a hairline
+        // keeps the card readable there. `flexGrow` makes the plates in one
+        // grid row the same height.
         style={{
           flexGrow: 1,
           borderWidth: 1,
@@ -230,25 +229,34 @@ export function TrekCard({
         ) : null}
 
         <Card.Content>
-          <Typography
-            variant="labelSmall"
-            color={theme.colors.onSurfaceVariant}
-          >
-            {trek.district.toUpperCase()}
-            {km === undefined ? '' : ` · ${km} KM`}
-            {/*
-              In the caption line, not as a tag: the gallery knows the date
-              only after hydration, and a new tag can wrap its row and push
-              the plate taller after the first paint.
-            */}
+          {/*
+            In the caption line, not as a tag: the gallery knows the date
+            only after hydration, and a new tag can wrap its row and push
+            the plate taller after the first paint.
+          */}
+          <Row justify="space-between" align="center" gap="sm">
+            <Typography
+              variant="labelSmall"
+              color={theme.colors.onSurfaceVariant}
+            >
+              {trek.district}
+              {km === undefined ? '' : ` · ${km} km away`}
+            </Typography>
             {seasonMark ? (
-              <Typography variant="labelSmall" color={theme.colors.primary}>
-                {` · ${SEASON_MARK_LABEL[seasonMark]}`}
+              <Typography
+                variant="labelSmallEmphasized"
+                color={
+                  seasonMark === 'in-season'
+                    ? theme.colors.tertiary
+                    : theme.colors.onSurfaceVariant
+                }
+              >
+                {SEASON_MARK_LABEL[seasonMark]}
               </Typography>
             ) : null}
-          </Typography>
+          </Row>
 
-          <Typography variant={isSummit ? 'headlineSmall' : 'titleLarge'}>
+          <Typography variant="headlineSmall">
             {trek.name}{' '}
             <Typography
               variant="titleSmall"
@@ -262,50 +270,58 @@ export function TrekCard({
             {trek.subtitle}
           </Typography>
 
-          <Divider style={{ marginTop: theme.spacing.sm }} />
-
           {/*
-            Time, not gradient: half the routes have no sourced distance, and
-            a plate with a blank figure reads as a printing fault.
+            `wrap`: on a 320pt phone the figures are wider than the card.
+            The `simple` level leaves out the summit height, and keeps the
+            row.
           */}
-          {/*
-            `wrap`: on a 320pt phone the longest row, Korigad's, is wider
-            than the card, and its last stat ran past the edge.
-          */}
-          {/*
-            The `simple` level keeps one row of the same height, so a change
-            of level doesn't move the plates.
-          */}
-          <Row
-            justify={full ? 'space-between' : 'flex-start'}
-            wrap
-            columnGap={full ? 'md' : 'xl'}
-            rowGap="sm"
-            py="xs"
-          >
-            <Stat
-              label="GRADE"
-              value={route.difficulty}
-              mark={<GradeMark grade={route.difficulty} />}
+          <Row wrap align="center" columnGap="lg" rowGap="sm" py="sm">
+            <GradePill grade={route.difficulty} />
+            <IconStat
+              icon={STAT_ICON.time}
+              name="Time up"
+              value={`${formatHours(route.ascentHours)} up`}
             />
-            <Stat
-              label={full ? 'ASCENT' : 'TIME UP'}
-              value={formatHours(route.ascentHours)}
+            <IconStat
+              icon={STAT_ICON.gain}
+              name="Height gain"
+              value={`${elevationGain(trek, route)} m`}
             />
+            {/* Half the routes have no sourced distance. */}
+            {route.distanceKm === undefined ? null : (
+              <IconStat
+                icon={STAT_ICON.distance}
+                name="Distance"
+                value={`${route.distanceKm} km`}
+              />
+            )}
             {full ? (
-              <>
-                <Stat label="GAIN" value={`${elevationGain(trek, route)} m`} />
-                <Stat label="HEIGHT" value={`${trek.elevationM} m`} />
-              </>
+              <IconStat
+                icon={STAT_ICON.height}
+                name="Summit height"
+                value={`${trek.elevationM} m`}
+              />
             ) : null}
           </Row>
+
+          {features.length > 0 ? (
+            <View style={FEATURE_ROW}>
+              {features.slice(0, PLATE_FEATURES).map((feature) => (
+                <FeatureTag key={feature}>{feature}</FeatureTag>
+              ))}
+              {moreFeatures > 0 ? (
+                <FeatureTag>{`+${moreFeatures}`}</FeatureTag>
+              ) : null}
+            </View>
+          ) : null}
 
           <Typography
             variant="labelSmall"
             color={theme.colors.onSurfaceVariant}
+            style={{ marginTop: theme.spacing.sm }}
           >
-            FROM {route.baseVillage.toUpperCase()}
-            {trek.routes.length > 1 ? ` · ${trek.routes.length} ROUTES` : ''}
+            From {route.baseVillage}
+            {trek.routes.length > 1 ? ` · ${trek.routes.length} routes` : ''}
           </Typography>
         </Card.Content>
       </Card>
@@ -313,25 +329,22 @@ export function TrekCard({
   )
 }
 
-interface StatProps {
-  label: string
-  value: string
-  /** A sign before the value, such as `GradeMark`. */
-  mark?: ReactNode
-}
-
-function Stat({ label, value, mark }: StatProps) {
+/** One trail feature, as a tag. Also on the trek page. */
+export function FeatureTag({ children }: { children: string }) {
   const theme = useTheme()
 
   return (
-    <Column>
-      <Typography variant="labelSmall" color={theme.colors.onSurfaceVariant}>
-        {label}
+    <View
+      style={{
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+        backgroundColor: theme.colors.surfaceVariant,
+      }}
+    >
+      <Typography variant="labelMedium">
+        {children}
       </Typography>
-      <Row gap="sm" align="center">
-        {mark}
-        <Typography variant="labelLarge">{value}</Typography>
-      </Row>
-    </Column>
+    </View>
   )
 }

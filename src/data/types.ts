@@ -201,7 +201,46 @@ export function seasonMarks(treks: Trek[], season: Season) {
 }
 
 export const WATER_LABEL: Record<Water, string> = {
-  'all-year': 'all year',
-  seasonal: 'seasonal',
-  none: 'none',
+  'all-year': 'All year',
+  seasonal: 'Seasonal',
+  none: 'None',
+}
+
+/** `monsoon` as `Monsoon`, for a value that starts a line. */
+export function capitalise(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/**
+ * What a trekker meets on the trail, the hardest first, so a short list
+ * keeps the features that need care. `summit` and `fort` aren't here: they
+ * name the kind of place, and the map symbol shows it.
+ */
+const TRAIL_FEATURES: readonly (readonly [feature: string, label: string])[] = [
+  ['rock-patch', 'Rock patch'],
+  ['ladders', 'Ladders'],
+  ['cliff', 'Cliff'],
+  ['pinnacle', 'Pinnacle'],
+  ['steps', 'Steps'],
+  ['caves', 'Caves'],
+  ['forest', 'Forest'],
+  ['waterfall', 'Waterfall'],
+  ['lake', 'Lake'],
+  ['cistern', 'Cistern'],
+  ['plateau', 'Plateau'],
+  ['temple', 'Temple'],
+  ['gate', 'Gate'],
+  ['bastion', 'Bastion'],
+  ['balekilla', 'Balekilla'],
+  ['machi', 'Machi'],
+  ['inscription', 'Inscription'],
+  ['battlefield', 'Battlefield'],
+  ['memorial', 'Memorial'],
+]
+
+/** The labels of the trail features of a trek, the hardest first. */
+export function trailFeatures(trek: Trek) {
+  return TRAIL_FEATURES.filter(([feature]) =>
+    trek.features.includes(feature),
+  ).map(([, label]) => label)
 }

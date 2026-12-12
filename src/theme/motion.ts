@@ -108,11 +108,3 @@ export function withDelay<T extends DelayableTransition>(
 ): T {
   return { ...transition, delay }
 }
-
-/**
- * Delay before contour ring `index` of `total` starts drawing. The summit ring
- * draws first, so the eye reads the terrain outward from the high point.
- */
-export function ringDelay(index: number, total: number) {
-  return (index / Math.max(total, 1)) * 700
-}
