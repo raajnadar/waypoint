@@ -36,6 +36,14 @@ interface PageMetadataInput {
   image?: string
 }
 
+/** The link preview of a page without a photo: the logo on the sheet paper. */
+const LOGO_CARD = {
+  url: `${SITE_URL}/og-image.png`,
+  width: 1200,
+  height: 630,
+  alt: 'Waypoint: Sahyadri treks',
+}
+
 /**
  * The tags a crawler reads in the static HTML: title, description and link
  * preview. Only the static render runs `generateMetadata`, so each screen also
@@ -49,7 +57,7 @@ export function pageMetadata({
 }: PageMetadataInput): Metadata {
   const title = pageTitle(name)
   const url = `${SITE_URL}${path}`
-  const images = image ? [image] : undefined
+  const preview = image ? { url: image } : LOGO_CARD
 
   return {
     title,
@@ -62,13 +70,13 @@ export function pageMetadata({
       url,
       siteName: SITE_NAME,
       type: 'website',
-      images,
+      images: [preview],
     },
     twitter: {
-      card: image ? 'summary_large_image' : 'summary',
+      card: 'summary_large_image',
       title,
       description,
-      images,
+      images: [preview.url],
     },
   }
 }

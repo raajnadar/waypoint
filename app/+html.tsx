@@ -4,6 +4,7 @@ import {
 } from '@rootnative/inertia/static-export'
 import { useServerDocumentContext } from 'expo-router/html'
 import type { PropsWithChildren } from 'react'
+import { SITE_NAME, SITE_URL } from '../src/data/site'
 import { KEY, SHEET_PENDING } from '../src/theme/savedMode'
 import { CONTOUR } from '../src/theme/survey'
 
@@ -36,6 +37,17 @@ export default function Html({ children }: PropsWithChildren) {
         <style id="document-scroll" dangerouslySetInnerHTML={{ __html: CSS }} />
 
         <link rel="manifest" href={`${BASE_URL}/manifest.webmanifest`} />
+        {/* Without `sizes`, Chrome takes the ICO and not the SVG. */}
+        <link rel="icon" href={`${BASE_URL}/favicon.ico`} sizes="32x32" />
+        <link
+          rel="icon"
+          href={`${BASE_URL}/favicon.svg`}
+          type="image/svg+xml"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: STRUCTURED_DATA }}
+        />
         {/* The light paper of `survey.ts`, the first sheet on the web. */}
         <meta name="theme-color" content={CONTOUR.light.paper} />
         {/*
@@ -92,6 +104,29 @@ export default function Html({ children }: PropsWithChildren) {
  */
 const BASE_URL =
   process.env.NODE_ENV === 'production' ? (process.env.EXPO_BASE_URL ?? '') : ''
+
+/**
+ * The site name and the logo for search results. Google reads the name from
+ * `WebSite` and the logo from `Organization`.
+ */
+const STRUCTURED_DATA = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      logo: `${SITE_URL}/icons/icon-512.png`,
+    },
+  ],
+})
 
 /**
  * Registers `public/sw.js` after the page loads, so the worker's downloads

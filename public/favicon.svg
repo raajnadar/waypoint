@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120.00 120.00" width="120" height="120" role="img" aria-label="Waypoint"><title>Waypoint</title>
+<style>@media (prefers-color-scheme: dark){.land{fill:#EDE4D2}}</style>
+<g transform="translate(0 8)">
+<path d="M0 102 L22 66 L32 66 L44 80 L58 58 L66 62 L80 42 L96 42 L120 102 Z" class="land" fill="#22362B" fill-rule="evenodd"/>
+<path d="M88 2c-8.3 0-15 6.7-15 15 0 10 15 25 15 25s15-15 15-25c0-8.3-6.7-15-15-15z M93.5 17a5.5 5.5 0 1 0-11 0a5.5 5.5 0 1 0 11 0z" fill="#B4532A" fill-rule="evenodd"/>
+</g>
+</svg>

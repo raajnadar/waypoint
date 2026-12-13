@@ -24,6 +24,8 @@ const SKIP = [
   /^404\.html$/,
   /^\+not-found\.html$/,
   /^_sitemap\.html$/,
+  // Only a link preview reads it.
+  /^og-image\.png$/,
   // The template of a dynamic route. Each trek has its own page.
   /\[[^\]]+\]\.html$/,
   // Only builds from before v2 read it.

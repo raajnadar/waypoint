@@ -1,71 +1,94 @@
-# RootNative UI Example
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/waypoint-logo-on-dark.svg">
+    <img src=".github/assets/waypoint-logo.svg" alt="Waypoint, Sahyadri treks" width="420">
+  </picture>
+</h1>
 
-A Maharashtra trek discovery app built with [RootNative UI](https://github.com/rootnative/ui) and [Expo Router](https://docs.expo.dev/router/introduction/).
+<p align="center">
+  Find a trek in the Sahyadri range of Maharashtra, and plan the day.<br>
+  <a href="https://waypoint.raajnadar.in/"><b>waypoint.raajnadar.in</b></a>
+</p>
 
-The app uses a "Survey" theme: the paper and sepia ink colours of a topographic map sheet, on a plain field guide layout. Each trek shows its facts with icons, a coloured difficulty pill and tags for what you meet on the trail. RootNative UI ships Material Design 3 as its default skin, and this example changes that look with theme tokens only.
+Waypoint shows the treks of the Sahyadri with their routes, the time up, the
+grade, the weather and the way to the base village. It runs on iOS, Android
+and the web, and it works offline after the first visit.
 
-## Live demo
+Waypoint is also an example app for [RootNative UI](https://github.com/rootnative/ui).
+RootNative UI ships Material Design 3 as its default look. Waypoint changes
+that look with theme tokens only.
 
-**https://waypoint.raajnadar.in/**
+## Open it
 
-Scan to open the demo on a phone:
+Open **https://waypoint.raajnadar.in/** in a browser on a phone or a computer.
+You can install it from the browser as an app.
 
-<img src="assets/qr-web.svg" alt="QR code that links to https://waypoint.raajnadar.in/" width="180" height="180">
+## Features
 
-This QR code opens the **web build** in the phone browser. It does not open Expo Go. To run the app in Expo Go, start the dev server as shown below — `expo start` prints its own QR code in the terminal.
+- Find a trek by name, district or village. Filter the treks by grade and
+  season.
+- Sort the treks by height, climb or time up.
+- Sort the treks by distance from you. The location button beside the find
+  field asks for your location. The app keeps it in memory for the session,
+  and doesn't save it or send it anywhere.
+- A map with one dot for each trek, in the colour of its grade. Pinch, pan
+  and double tap zoom the map.
+- A five-day forecast for each summit from [Open-Meteo](https://open-meteo.com/),
+  with a warning for heavy rain and thunderstorms. Open-Meteo needs no key.
+- A daylight plan: the latest time to start, from the sunset and the time up
+  and down.
+- How to get there: the train, bus and jeep to each base village.
+- A Simple or Full detail level in the settings menu. Full adds figures: the
+  summit height on a card, and the gradient and the sunrise on the trek page.
+- Light and dark themes.
+- Offline use: the web app installs from the browser, and the phone app keeps
+  a saved copy on disk.
+- A tooltip on each icon button: hover on the web, long press on a phone.
+
+## Built with
+
+- Expo SDK 58 and Expo Router
+- `@rootnative/core`: the theme system, with Material Design 3 tokens
+- `@rootnative/components`: the UI components, such as `AppBar`, `Card` and
+  `Typography`
+- `@rootnative/inertia`: the animation layer
+- `@rootnative/impulse`: the gestures that zoom the map
+
+The "Survey" theme in `src/theme/survey.ts` gives the app the paper and ink
+colours of a topographic map sheet. It uses Spectral for the trek names, IBM
+Plex Sans for all other text, round corners and soft shadows.
 
 ## Run it locally
 
-The package manager is **yarn** (`yarn.lock`).
+You need Node 24 (see `.nvmrc`) and yarn.
 
 ```bash
 yarn install
 npx expo start
 ```
 
-Then press `i` for iOS, `a` for Android, or `w` for web. To open the app on a phone, install [Expo Go](https://expo.dev/go) and scan the QR code that `expo start` prints.
-
-## What's included
-
-- Expo SDK 58 with Expo Router
-- `@rootnative/core` — theme system with Material Design 3 tokens
-- `@rootnative/components` — UI components (Button, Card, Typography, and more)
-- `@rootnative/inertia` — the animation layer
-- `@rootnative/impulse` — gesture hooks: pinch, pan and double tap zoom the map
-- `ThemeProvider` already wired up in the root layout
-- A custom "Survey" theme, light and dark: Spectral for the trek names, IBM
-  Plex Sans for all other text, round corners and soft shadows
-- A plain map of the treks, with one dot for each trek in the colour of its
-  difficulty
-- A Simple or Full detail level in the settings menu. Full adds figures: the
-  summit height on a plate, and the gradient and the sunrise on the detail page
-- A tooltip on each icon button: hover on the web, long press on a phone
-- Offline use: a service worker and an install manifest on the web, and a
-  saved copy on disk on iOS and Android
-- A five-day forecast for each summit from [Open-Meteo](https://open-meteo.com/),
-  which needs no key, with a warning for heavy rain and thunderstorms
-- How to get there: the train, bus and jeep to each base village
-- Sort by distance: the location button beside the find field asks for your
-  location, then orders the treks by the straight-line distance to each base
-  village. The app keeps the
-  position in memory for the session, and doesn't save it or send it anywhere
+Then press `i` for iOS, `a` for Android, or `w` for web. To open the app on a
+phone, install [Expo Go](https://expo.dev/go) and scan the QR code that
+`expo start` prints.
 
 ## Data
 
-The trek records are one JSON file in this repo, served by the same GitHub
-Pages deployment as the web app:
+The trek records are one JSON file in this repo. The same GitHub Pages
+deployment serves it with the web app:
 
 ```
 public/api/v2/treks.json
 https://waypoint.raajnadar.in/api/v2/treks.json
 ```
 
-Expo copies `public/` into the web export as is, so a push that edits the
+Expo copies `public/` into the web export as it is, so a push that edits the
 file publishes it with the site. The app fetches the hosted file on start.
-`src/data/useTreks.ts` also imports the same file at build time, so the list
-renders at once and the app has a fallback when the fetch fails. There is one
-copy. Photos and extracts aren't in the file. The app fetches them from
-Wikipedia with each trek's `wikiTitle`.
+`src/data/useTreks.ts` also imports the same file at build time. So the list
+shows at once, and the app has a fallback when the fetch fails. There is one
+copy.
+
+Photos and extracts aren't in the file. The app fetches them from Wikipedia
+with the `wikiTitle` of each trek.
 
 `public/api/v1/treks.json` is the old shape, with one route for each trek.
 Builds from before v2 read it, so don't edit or delete it.
@@ -75,60 +98,67 @@ minutes to reach a device.
 
 ### The trek record
 
-| Field        | Type                                       | Meaning                                                 |
-| ------------ | ------------------------------------------ | ------------------------------------------------------- |
-| `id`         | string, lower case, `a-z 0-9 -`            | Stable key. The app routes to `/trek/<id>`.             |
-| `name`       | string                                     | Display name.                                           |
-| `nameMr`     | string                                     | The name in Marathi, in Devanagari.                     |
-| `subtitle`   | string                                     | One line under the name.                                |
+| Field        | Type                                       | Meaning                                                  |
+| ------------ | ------------------------------------------ | -------------------------------------------------------- |
+| `id`         | string, lower case, `a-z 0-9 -`            | Stable key. The app routes to `/trek/<id>`.              |
+| `name`       | string                                     | Display name.                                            |
+| `nameMr`     | string                                     | The name in Marathi, in Devanagari.                      |
+| `subtitle`   | string                                     | One line under the name.                                 |
 | `wikiTitle`  | string                                     | Wikipedia page title. The app fetches the photo with it. |
-| `district`   | string                                     | District of Maharashtra.                                |
-| `elevationM` | number                                     | Summit elevation, metres.                               |
-| `lat`, `lon` | number                                     | Summit position. The app gets the sheet number from it. |
-| `season`     | array of `monsoon` \| `winter` \| `summer` | Best seasons. At least one. The app filters on it.      |
-| `features`   | array of string                            | Tags. The plate and the detail screen show the trail tags. |
-| `note`       | string                                     | One or two sentences for the detail screen.             |
-| `routes`     | array of routes, at least one              | Ways up. The usual route comes first.                   |
-| `sources`    | array of URLs                              | Where the route data comes from.                        |
-| `verify`     | array of field names, optional             | Trek fields that need a second source.                  |
+| `district`   | string                                     | District of Maharashtra.                                 |
+| `elevationM` | number                                     | Summit elevation, metres.                                |
+| `lat`, `lon` | number                                     | Summit position. The app gets the sheet number from it.  |
+| `season`     | array of `monsoon` \| `winter` \| `summer` | Best seasons. At least one. The app filters on it.       |
+| `features`   | array of string                            | Tags. The card and the trek page show the trail tags.    |
+| `note`       | string                                     | One or two sentences for the trek page.                  |
+| `routes`     | array of routes, at least one              | Ways up. The usual route comes first.                    |
+| `sources`    | array of URLs                              | Where the route data comes from.                         |
+| `verify`     | array of field names, optional             | Trek fields that need a second source.                   |
 
 ### The route record
 
-| Field              | Type                           | Meaning                                                         |
-| ------------------ | ------------------------------ | --------------------------------------------------------------- |
-| `id`               | string, lower case             | Unique in its trek. The detail URL carries it as `?route=`.     |
-| `name`             | string                         | Route name, such as `Pachnai` or `Chor Darwaja (Gunjavane)`.    |
-| `baseVillage`      | string                         | Where the ascent starts.                                        |
-| `baseLat`, `baseLon` | number                       | Position of the base village.                                   |
-| `baseElevationM`   | number                         | Base height, metres, from the terrain model. Below `elevationM`. |
-| `distanceKm`       | number, optional               | One way. Leave it out when no source gives it.                  |
-| `ascentHours`      | `[min, max]`                   | Time up, hours, as the sources give it.                         |
-| `difficulty`       | `easy` \| `moderate` \| `hard` | Grade. The grade filter matches any route.                      |
-| `water`            | `all-year` \| `seasonal` \| `none` | Drinking water after the base village.                      |
-| `note`             | string, optional               | A fact a hiker needs: ladders, a permit, a closure.             |
-| `transit`          | object, optional               | How to reach the base village by train, bus or jeep. See below. |
-| `verify`           | array of field names, optional | Route fields with one source, sources that disagree, or none.   |
+| Field                | Type                               | Meaning                                                          |
+| -------------------- | ---------------------------------- | ---------------------------------------------------------------- |
+| `id`                 | string, lower case                 | Unique in its trek. The trek page URL carries it as `?route=`.   |
+| `name`               | string                             | Route name, such as `Pachnai` or `Chor Darwaja (Gunjavane)`.     |
+| `baseVillage`        | string                             | Where the ascent starts.                                         |
+| `baseLat`, `baseLon` | number                             | Position of the base village.                                    |
+| `baseElevationM`     | number                             | Base height, metres, from the terrain model. Below `elevationM`. |
+| `distanceKm`         | number, optional                   | One way. Leave it out when no source gives it.                   |
+| `ascentHours`        | `[min, max]`                       | Time up, hours, as the sources give it.                          |
+| `difficulty`         | `easy` \| `moderate` \| `hard`     | Grade. The grade filter matches any route.                       |
+| `water`              | `all-year` \| `seasonal` \| `none` | Drinking water after the base village.                           |
+| `note`               | string, optional                   | A fact a hiker needs: ladders, a permit, a closure.              |
+| `transit`            | object, optional                   | How to reach the base village by train, bus or jeep. See below.  |
+| `verify`             | array of field names, optional     | Route fields with one source, sources that disagree, or none.    |
 
-`transit.legs` is the trip in order. Each leg has `modes` (`train`, `bus`,
-`jeep`, `auto`, `taxi` or `walk`, the usual one first) and `to`. It can also
-have `from`, `hours` as `[min, max]`, and a `note`. A train leg has no `from`,
-because a line has many stations to board at. `transit.note` gives another way
-in, a warning, or the part of the trip that no source covers. The detail page
-shows it in the "Getting to" block. The facts come from trek sites, and most
-have one source or sources that disagree, so most routes list `transit` in
-`verify`.
+`transit.legs` is the trip in order. Each leg has `modes` and `to`:
 
-The daylight plan on the detail page reads the `max` of `ascentHours`. It adds
-a descent of 60% of that, rounded up to half an hour, and 1 hour to spare.
-"Start by" is sunset minus that sum, rounded down to 15 minutes. Sunrise and
-sunset are for the summit position, today in India. The app calculates them in
-`src/data/daylight.ts`, with no network.
+- `modes` is `train`, `bus`, `jeep`, `auto`, `taxi` or `walk`, with the usual
+  one first.
+- A leg can also have `from`, `hours` as `[min, max]`, and a `note`.
+- A train leg has no `from`, because a line has many stations to board at.
+
+`transit.note` gives another way in, a warning, or the part of the trip that no
+source covers. The trek page shows it in the "Getting to" block. The facts come
+from trek sites, and most have one source or sources that disagree. So most
+routes list `transit` in `verify`.
+
+The daylight plan on the trek page reads the `max` of `ascentHours`:
+
+1. It adds a descent of 60% of that time, rounded up to half an hour.
+2. It adds 1 hour to spare.
+3. "Start by" is the sunset minus that sum, rounded down to 15 minutes.
+
+The sunrise and the sunset are for the summit position, today in India.
+`src/data/daylight.ts` calculates them with no network.
 
 The grades follow one rule:
 
 - `easy`: a clear path or steps, under about 2 hours up, nothing exposed.
 - `moderate`: about 2 to 4 hours, or short rock where hands help.
-- `hard`: over about 4 hours, exposed rock-cut steps, ladders on exposed rock, or a guide or rope for most hikers.
+- `hard`: over about 4 hours, exposed rock-cut steps, ladders on exposed rock,
+  or a guide or rope for most hikers.
 
 The seasons follow the months in India:
 
@@ -136,17 +166,17 @@ The seasons follow the months in India:
 - `winter`: October to February.
 - `summer`: March to May.
 
-A plate shows a season mark for the month now. Only the smaller group of
-treks gets a mark. When most treks are in season, the treks out of season
-show "Off season". Else, the treks in season show "In season".
+A card shows a season mark for the current month. Only the smaller group of
+treks gets a mark. When most treks are in season, the treks out of season show
+"Off season". If not, the treks in season show "In season".
 
-The plate and the detail page show `features` as trail tags, the hardest
-first: rock patch, ladders, cliff, and so on. `summit` and `fort` aren't tags.
-The list of tags and their order is `TRAIL_FEATURES` in `src/data/types.ts`. A
+The card and the trek page show `features` as trail tags, the hardest first:
+rock patch, ladders, cliff, and so on. `summit` and `fort` aren't tags. The
+list of tags and their order is `TRAIL_FEATURES` in `src/data/types.ts`. A
 feature that isn't in that list doesn't show.
 
-The TypeScript types are `Trek` and `Route` in `src/data/types.ts`. A field
-added to the JSON must be added there too.
+The TypeScript types are `Trek` and `Route` in `src/data/types.ts`. When you
+add a field to the JSON, add it there too.
 
 ### Edit a record
 
@@ -159,7 +189,7 @@ added to the JSON must be added there too.
 ## Offline
 
 The app works with no network after one visit on the web, or one launch on a
-phone. When the treks come from a saved copy, the gallery shows
+phone. When the treks come from a saved copy, the Home screen shows
 `Offline · saved 2 Dec` with the date of that copy.
 
 ### On iOS and Android
@@ -194,41 +224,74 @@ computer:
 2. Run `node scripts/pwa/precache.mjs dist`.
 3. Serve `dist/` at the root path `/`, as GitHub Pages does.
 
-The PNG icons in `public/icons/` come from `icon.svg`. When you change it,
-render it again at 512, 192 and 180 px.
+## Logo and icons
+
+The icons are renders of the Waypoint logo SVGs. When the logo changes, render
+each one again at the same size.
+
+| File                                                     | Size (px)       | Use                                                        |
+| -------------------------------------------------------- | --------------- | ---------------------------------------------------------- |
+| `assets/icon.png`                                        | 1024            | The app icon. Square corners, because iOS rounds them.     |
+| `assets/adaptive-icon.png`                               | 1024            | The Android icon, on the terracotta `#B4532A` background.  |
+| `assets/adaptive-icon-monochrome.png`                    | 1024            | The Android themed icon.                                   |
+| `assets/splash.png`, `assets/splash-dark.png`            | 960 × 832       | The splash screen, light and dark.                         |
+| `public/favicon.ico`, `public/favicon.svg`               | 16, 32, 48; SVG | The browser tab icon. The SVG changes colour in dark mode. |
+| `public/icons/icon-192.png`, `public/icons/icon-512.png` | 192, 512        | The icon of the installed web app.                         |
+| `public/icons/icon-maskable-512.png`                     | 512             | The icon of the installed web app on Android.              |
+| `public/icons/apple-touch-icon.png`                      | 180             | The home screen icon on an iPhone. Square corners.         |
+| `public/og-image.png`                                    | 1200 × 630      | The link preview of a page without a photo.                |
+| `.github/assets/waypoint-logo*.svg`                      | —               | The logo in this README.                                   |
+
+The Android and maskable icons keep the mark in the safe circle, so no mask
+cuts it. Android 12 and later cut the splash image to a circle. So keep
+`imageWidth` of the splash in `app.json` at 140 or less.
+
+The Home header draws the mark in `src/components/LogoMark.tsx`.
 
 ## Project structure
 
 ```
 app/
-├── _layout.tsx       # Root layout with ThemeProvider
-├── index.tsx         # Trek list screen
-├── map.tsx           # Map screen, for a phone
-└── trek/[id].tsx     # Trek detail screen
+├── +html.tsx           # The web page shell: icons, the worker, search data
+├── _layout.tsx         # Root layout with ThemeProvider
+├── index.tsx           # Home: the trek list
+├── map.tsx             # The map, for a phone
+└── trek/[id].tsx       # The trek page
 src/
-├── components/       # TrekCard, FilterBar, SheetIndex (the map), Stat, Tip
-├── data/             # Trek types, the data fetch, the Wikipedia fetch, the saved copy
-├── offline/          # The page side of the service worker
-└── theme/            # Survey theme, fonts, colour mode
-assets/               # App icons, splash screen, demo QR code
-public/api/v2/        # treks.json, served with the web export (v1 for old builds)
-public/sw.js          # The service worker, for offline use on the web
-public/manifest.webmanifest  # Lets a browser install the site
-public/icons/         # The install icons, from icon.svg
-scripts/pwa/          # precache.mjs writes the list of app files into the worker
-app.json              # Expo config
-package.json
-tsconfig.json
-CLAUDE.md             # Points AI agents at the RootNative LLM docs
+├── components/         # TrekCard, FilterBar, SheetIndex (the map), LogoMark, Stat, Tip
+├── data/               # Trek types, the data fetch, the Wikipedia fetch, the saved copy
+├── offline/            # The page side of the service worker
+└── theme/              # Survey theme, fonts, colour mode
+assets/                 # App icons, splash screens
+public/
+├── api/v2/             # treks.json, served with the web export (v1 for old builds)
+├── icons/              # The install icons
+├── favicon.ico, .svg   # The browser tab icon
+├── og-image.png        # The link preview of a page without a photo
+├── manifest.webmanifest  # Lets a browser install the site
+└── sw.js               # The service worker, for offline use on the web
+scripts/pwa/            # precache.mjs writes the list of app files into the worker
+.github/
+├── assets/             # The logo in this README
+└── workflows/          # deploy-web.yml publishes the web build
+app.json                # Expo config
+CLAUDE.md               # Points AI agents at the RootNative LLM docs
 ```
 
 ## Deployment
 
-[.github/workflows/deploy-web.yml](.github/workflows/deploy-web.yml) deploys the web build to GitHub Pages. It runs on a push to `main` and on manual dispatch.
+[`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml)
+publishes the web build to GitHub Pages on each push to `main`. You can also
+start it by hand. It runs these steps:
 
-The workflow runs `yarn install --frozen-lockfile`, then `npx expo export --platform web`, then `node scripts/pwa/precache.mjs dist` (see [Offline](#offline)), then copies `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves `404.html` for an unknown path. It uploads `dist/` as the Pages artifact.
+1. `yarn install --frozen-lockfile`
+2. `npx expo export --platform web`
+3. `node scripts/pwa/precache.mjs dist` (see [Offline](#offline))
+4. Copy `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves
+   `404.html` for an unknown path.
+5. Upload `dist/` as the Pages artifact.
 
-Two points about [app.json](app.json) make this work:
+Two settings in [app.json](app.json) make this work:
 
 - `web.output` is `static`, so the export writes pre-rendered HTML files.
 - There is no `experiments.baseUrl`, because Pages serves this site from the
@@ -236,18 +299,19 @@ Two points about [app.json](app.json) make this work:
   subpath, such as `<user>.github.io/<repo>/`, set `experiments.baseUrl` to
   that subpath. Every bundled asset then gets that prefix.
 
-To turn the deployment on, set **Settings → Pages → Source** to **GitHub Actions** in the repository.
+To turn on the deployment, set **Settings → Pages → Source** to
+**GitHub Actions** in the repository.
 
-The custom domain is set in **Settings → Pages → Custom domain**, not in a
-`CNAME` file. GitHub ignores a `CNAME` file when an Actions workflow deploys
-the site. The DNS record is a `CNAME` from `waypoint.raajnadar.in` to
+The custom domain is in **Settings → Pages → Custom domain**, not in a `CNAME`
+file. GitHub ignores a `CNAME` file when an Actions workflow deploys the site.
+The DNS record is a `CNAME` from `waypoint.raajnadar.in` to
 `raajnadar.github.io`.
 
 `dist/` is in `.gitignore`. Never commit a build.
 
 ## Learn more
 
-- [Quick Start Guide](https://rootnative.github.io/ui/quick-start)
-- [RootNative Docs](https://rootnative.github.io/ui)
-- [Component API Reference](https://rootnative.github.io/ui/llms-full.txt)
-- [GitHub](https://github.com/rootnative/ui)
+- [RootNative UI quick start](https://rootnative.github.io/ui/quick-start)
+- [RootNative UI docs](https://rootnative.github.io/ui)
+- [Component API reference](https://rootnative.github.io/ui/llms-full.txt)
+- [RootNative UI on GitHub](https://github.com/rootnative/ui)

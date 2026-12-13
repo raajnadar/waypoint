@@ -34,6 +34,7 @@ import {
 } from '../src/components/FilterBar'
 import { useBarButton } from '../src/components/barButton'
 import { LampToggle } from '../src/components/LampToggle'
+import { LogoMark } from '../src/components/LogoMark'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
 import { SettingsMenu, SettingsMenuHost } from '../src/components/SettingsMenu'
 import { Tip } from '../src/components/Tip'
@@ -157,10 +158,10 @@ export function generateMetadata() {
 /**
  * The gallery: every surveyed route as a plate on the sheet.
  *
- * The header is an `AppBar variant="large"`, which collapses as the list
- * scrolls under it. `usePageScroll()` reads whichever thing scrolls — a
- * `ScrollView` on native, the document on web — and `PageScroll` renders the
- * matching body.
+ * The header is a small `AppBar` at every width. A tall bar on a wide screen
+ * put the logo alone on a row above the title. `usePageScroll()` reads
+ * whichever thing scrolls — a `ScrollView` on native, the document on web —
+ * and `PageScroll` renders the matching body.
  *
  * A plain scroller, not `Motion.FlatList`. `Presence` cannot share a list with
  * virtualisation: an exiting card must stay mounted until its exit finishes,
@@ -182,10 +183,7 @@ export default function GalleryScreen() {
   const full = useDetailLevel() === 'full'
   const contentStyle = useSheetContentStyle(GAP, GALLERY_MAX_WIDTH)
   const barInset = useSheetBarInset(contentStyle)
-  // A phone has no room for the tall bar: it pushed the first plate more
-  // than a third down the screen.
-  const barVariant = wide ? 'large' : 'small'
-  const headerHeights = useSheetHeaderHeights(barVariant)
+  const headerHeights = useSheetHeaderHeights('small')
   // The bar paints nothing until the page moves — see `useSheetHeaderSurface`.
   const headerSurface = useSheetHeaderSurface(scroll.scrollY)
   const { height: windowHeight } = useWindowDimensions()
@@ -354,9 +352,8 @@ export default function GalleryScreen() {
           header={
             <AppBar
               insetTop
-              variant={barVariant}
               title={TITLE}
-              scrollOffset={scroll.scrollY}
+              leading={<LogoMark />}
               style={[headerSurface, barInset]}
               // `headerSurface` draws the band. A container of `AppBar`'s own
               // underneath it would put a solid colour behind the fade.
@@ -459,11 +456,9 @@ export default function GalleryScreen() {
                 litId={litId}
                 onLight={setLitId}
                 top={headerHeights.collapsed + contentStyle.padding}
-                // At rest the page starts under the expanded bar, so the panel
-                // must fit below that, not below the collapsed bar.
                 maxHeight={
                   windowHeight -
-                  headerHeights.expanded -
+                  headerHeights.collapsed -
                   2 * contentStyle.padding -
                   MAP_PANEL_CHROME
                 }

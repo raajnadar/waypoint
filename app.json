@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Ui Example",
+    "name": "Waypoint",
     "slug": "ui-example",
     "scheme": "ui-example",
     "version": "1.0.0",
@@ -13,7 +13,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+        "backgroundColor": "#B4532A"
       }
     },
     "plugins": [
@@ -22,8 +23,13 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
+          "imageWidth": 140,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#EDE4D2",
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#1C1A17"
+          }
         }
       ],
       "expo-font",
@@ -37,8 +43,7 @@
       ]
     ],
     "web": {
-      "output": "static",
-      "favicon": "./assets/favicon.png"
+      "output": "static"
     },
     "extra": {
       "router": {}
