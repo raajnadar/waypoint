@@ -12,6 +12,7 @@ import { Platform, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   sheetHeaderBoxStyle,
+  useSheetColumnStyle,
   type SheetContentStyle,
   type SheetHeaderHeights,
 } from './sheetLayout'
@@ -151,20 +152,13 @@ export function PageScroll({
   // The column takes the bottom one, so its last row ends clear of the
   // indicator.
   const { top: statusBar, bottom: homeIndicator } = useSafeAreaInsets()
-
-  const column = (
-    <View
-      style={[
-        contentStyle,
-        {
-          paddingTop: contentStyle.padding + headerHeights.expanded + statusBar,
-          paddingBottom: contentStyle.padding + homeIndicator,
-        },
-      ]}
-    >
-      {children}
-    </View>
+  const columnStyle = useSheetColumnStyle(
+    contentStyle,
+    headerHeights.expanded + statusBar,
+    homeIndicator,
   )
+
+  const column = <View style={columnStyle}>{children}</View>
 
   const headerBox = (
     // `collapsable={false}`: the box paints nothing, so Fabric flattens it out
@@ -179,9 +173,7 @@ export function PageScroll({
     return (
       <>
         {headerBox}
-        <View style={{ flexGrow: 1, minHeight }}>
-          {column}
-        </View>
+        <View style={{ flexGrow: 1, minHeight }}>{column}</View>
       </>
     )
   }

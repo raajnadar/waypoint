@@ -1,4 +1,5 @@
 import {
+  breakpoints,
   defaultTopAppBarTokens,
   useBreakpointValue,
   useTheme,
@@ -10,6 +11,7 @@ import { useMemo } from 'react'
 import { HEADER_ALPHA, withAlpha } from '../theme/color'
 import {
   Platform,
+  StyleSheet,
   type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native'
@@ -31,15 +33,31 @@ export function isHiddenMeasure(event: LayoutChangeEvent) {
  */
 export const SHEET_MAX_WIDTH = 720
 
+/** The column padding below the `medium` breakpoint. */
+const PHONE_PADDING = 20
+
+/** The column padding from the `medium` breakpoint up. */
+const WIDE_PADDING = 32
+
 /**
- * Padding and centring for a sheet's scroll content. It is a
- * `contentContainerStyle`, so the scroll bar stays at the window edge while
- * the plates sit in a centred column.
+ * True on `@rootnative/web`, where a style can hold the values of each window
+ * width in `unstable_minWidth`. React Native and react-native-web don't have
+ * the key.
+ */
+const SUPPORTS_MIN_WIDTH =
+  Platform.OS === 'web' &&
+  (StyleSheet as unknown as { unstable_supportsMinWidth?: unknown })
+    .unstable_supportsMinWidth === true
+
+/**
+ * The padding and the cap of a sheet's column at the current window width.
+ * `PageScroll` makes the style of the column from them with
+ * `useSheetColumnStyle`.
  *
  * `wideMaxWidth` replaces the column cap from the `expanded` breakpoint up,
  * for a screen that lays two columns side by side there.
  *
- * The margin must come from `useBreakpointValue`, which is hydration-safe.
+ * The values must come from `useBreakpointValue`, which is hydration-safe.
  * `useWindowDimensions()` from `react-native` reads `width: 0` on the static
  * export, and React 19 adopts a server style on a mismatch, so a wide window
  * keeps the phone margin.
@@ -48,20 +66,98 @@ export function useSheetContentStyle(
   gap: number,
   wideMaxWidth = SHEET_MAX_WIDTH,
 ): SheetContentStyle {
-  const padding = useBreakpointValue({ compact: 20, medium: 32 })
+  const padding = useBreakpointValue({
+    compact: PHONE_PADDING,
+    medium: WIDE_PADDING,
+  })
   const maxWidth = useBreakpointValue({
     compact: SHEET_MAX_WIDTH,
     expanded: wideMaxWidth,
   })
 
+  return { padding, gap, maxWidth, wideMaxWidth }
+}
+
+const COLUMN: ViewStyle = { width: '100%', alignSelf: 'center' }
+
+function columnAt(
+  padding: number,
+  maxWidth: number,
+  top: number,
+  bottom: number,
+): ViewStyle {
   return {
-    padding,
-    gap,
-    width: '100%' as const,
     maxWidth,
-    alignSelf: 'center' as const,
+    paddingHorizontal: padding,
+    paddingTop: padding + top,
+    paddingBottom: padding + bottom,
   }
 }
+
+function useColumnAtCurrentWidth(
+  { padding, gap, maxWidth }: SheetContentStyle,
+  top: number,
+  bottom: number,
+): ViewStyle {
+  return useMemo(
+    () => ({ ...COLUMN, gap, ...columnAt(padding, maxWidth, top, bottom) }),
+    [padding, gap, maxWidth, top, bottom],
+  )
+}
+
+/**
+ * The style is frozen: the web runtime caches a frozen style by identity, and
+ * compiles a style with a nested value again on each render.
+ */
+function useColumnOfEachWidth(
+  { gap, wideMaxWidth }: SheetContentStyle,
+  top: number,
+  bottom: number,
+): ViewStyle {
+  return useMemo(() => {
+    const style: ViewStyle & {
+      unstable_minWidth: Record<number, ViewStyle>
+    } = {
+      ...COLUMN,
+      gap,
+      ...columnAt(PHONE_PADDING, SHEET_MAX_WIDTH, top, bottom),
+      unstable_minWidth: {
+        [breakpoints.medium]: columnAt(
+          WIDE_PADDING,
+          SHEET_MAX_WIDTH,
+          top,
+          bottom,
+        ),
+        [breakpoints.expanded]: columnAt(
+          WIDE_PADDING,
+          wideMaxWidth,
+          top,
+          bottom,
+        ),
+      },
+    }
+    return Object.freeze(style)
+  }, [gap, wideMaxWidth, top, bottom])
+}
+
+/**
+ * The style of a sheet's column: centred, with the padding of `content`, and
+ * `top` and `bottom` points more at its ends. The column sits inside the
+ * scroller, so the scroll bar stays at the window edge.
+ *
+ * On `@rootnative/web`, the style holds the padding and the cap of each
+ * breakpoint in `unstable_minWidth`, and the browser picks them with media
+ * queries. So the static export has the correct column at each window width
+ * before hydration. Elsewhere, the style holds the values of the current
+ * window width.
+ */
+export const useSheetColumnStyle: (
+  content: SheetContentStyle,
+  top: number,
+  bottom: number,
+) => ViewStyle = SUPPORTS_MIN_WIDTH
+  ? useColumnOfEachWidth
+  : useColumnAtCurrentWidth
 
 /**
  * True from the `expanded` breakpoint up, where a screen shows two columns.
@@ -128,14 +224,13 @@ export function stickyColumnStyle(top: number): ViewStyle | undefined {
 
 /**
  * What `useSheetContentStyle` returns. Callers read back `padding` and
- * `maxWidth`.
+ * `maxWidth`, the values at the current window width.
  */
 export type SheetContentStyle = {
   padding: number
   gap: number
-  width: '100%'
   maxWidth: number
-  alignSelf: 'center'
+  wideMaxWidth: number
 }
 
 /** The heights a screen lays its content around, in points. */
