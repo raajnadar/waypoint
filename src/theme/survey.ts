@@ -4,7 +4,7 @@ import {
   defaultTopAppBarTokens,
   lightTheme,
 } from '@rootnative/core'
-import type { Theme, TypographyToken } from '@rootnative/core'
+import type { MaterialTheme, TypographyToken } from '@rootnative/core'
 import type { Difficulty } from '../data/types'
 import { FACE } from './fonts'
 
@@ -35,7 +35,7 @@ const graticule = '#C8B99C' // grid rules and hairlines
 const water = '#5B7B8A' // rivers, cisterns
 const errorInk = '#8C2F1F' // correction-stamp red
 
-const lightColors: Theme['colors'] = {
+const lightColors: MaterialTheme['colors'] = {
   ...lightTheme.colors,
 
   primary: sepia,
@@ -101,7 +101,7 @@ const chalk = '#E4DAC8' // text: bone, not white
 const chalkSoft = '#A2988A' // secondary annotation
 const graticuleNight = '#453F38' // grid rules in the dark
 
-const darkColors: Theme['colors'] = {
+const darkColors: MaterialTheme['colors'] = {
   ...darkTheme.colors,
 
   primary: lamp,
@@ -168,7 +168,7 @@ function token(
  * Two faces. The serif names the land: the range and each trek. The sans
  * carries everything a reader scans: labels, figures, buttons and body text.
  */
-const typography: Theme['typography'] = {
+const typography: MaterialTheme['typography'] = {
   displayLarge: token(FACE.serifSemiBold, 54, 60, -1),
   displayMedium: token(FACE.serifSemiBold, 44, 50, -0.6),
   displaySmall: token(FACE.serifSemiBold, 35, 42, -0.3),
@@ -220,7 +220,10 @@ function soft(shadowColor: string) {
   })
 }
 
-function elevationSet(shadowColor: string, scale: number): Theme['elevation'] {
+function elevationSet(
+  shadowColor: string,
+  scale: number,
+): MaterialTheme['elevation'] {
   const at = soft(shadowColor)
   return {
     level0: at(0, 0),
@@ -255,14 +258,14 @@ const shared = {
   },
 }
 
-export const surveyLight: Theme = {
+export const surveyLight: MaterialTheme = {
   ...lightTheme,
   ...shared,
   colors: lightColors,
   elevation: elevationSet('#2A2118', 1),
 }
 
-export const surveyDark: Theme = {
+export const surveyDark: MaterialTheme = {
   ...darkTheme,
   ...shared,
   colors: darkColors,
