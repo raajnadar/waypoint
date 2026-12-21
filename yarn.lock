@@ -1470,15 +1470,15 @@
   resolved "https://registry.yarnpkg.com/@rootnative/impulse/-/impulse-0.0.4.tgz#cdc128ce9fb8a1c6cf5e4b99e4e906a0e78a693d"
   integrity sha512-zauqH0DzbcYljC3zfcYw3bHZlgEMZhKXEiqwJYv5yTvyYGhZ+9+f1QF+w6pJz3379nRNkpdH0xMCUzjrTNiLew==
 
-"@rootnative/inertia-svg@0.1.3":
-  version "0.1.3"
-  resolved "https://registry.yarnpkg.com/@rootnative/inertia-svg/-/inertia-svg-0.1.3.tgz#f2e4b14462c12a2ed055adf5daa79ffe20c519dc"
-  integrity sha512-KhcoZVYRHKt5ose2bbvgZK/53zY52oW0amS9c36xg/MmVdfUMCq5NxJlrhB3MS3s0uo/nO822SPlmtALfKmvKA==
+"@rootnative/inertia-svg@0.1.4":
+  version "0.1.4"
+  resolved "https://registry.yarnpkg.com/@rootnative/inertia-svg/-/inertia-svg-0.1.4.tgz#a62b28b8f681d5f0e0737efaec0dd7ea0f8ca156"
+  integrity sha512-Syg2TD4TNm6u+BadHXBVMSZIV3iRdH/LtGVe1VycdkxIADH1ol9q6ORmXprxs80Px5RfomPH69sK9pj6jTcacg==
 
-"@rootnative/inertia@0.1.3":
-  version "0.1.3"
-  resolved "https://registry.yarnpkg.com/@rootnative/inertia/-/inertia-0.1.3.tgz#0b8b3d736fbe98db8f8ed65cad0c40c7c7e0bd27"
-  integrity sha512-rvgK9BwKe+qVw6hpUFxYV1nk5xTmMer4nuijLqxDPRxcNqE9mwNKPtbDI8ivitEyx3sdBOa4FRLlOha1YyCRag==
+"@rootnative/inertia@0.1.4":
+  version "0.1.4"
+  resolved "https://registry.yarnpkg.com/@rootnative/inertia/-/inertia-0.1.4.tgz#704e6d57e6578f95fa936d6a4cf86460d33153db"
+  integrity sha512-d5ufn46q8ADeyPrB1KzcQubXtgR9Ukdzr6P8ZKKbUCrgHNEaBThzpRImO6qKSD0oU168NAevX9qSDJPq6f7opA==
 
 "@rootnative/loupe-probe@0.0.3":
   version "0.0.3"
