@@ -61,11 +61,12 @@ function ThemedStack() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts(FONTS)
+  const [fontsLoaded, fontError] = useFonts(FONTS)
 
   // Hold the paper colour until the faces are ready, so the first frame never
-  // flashes a system serif and then reflows.
-  if (!fontsLoaded) {
+  // flashes a system serif and then reflows. A face that fails to load falls
+  // back to a system one, because a blank page is worse.
+  if (!fontsLoaded && !fontError) {
     return <View style={{ flex: 1, backgroundColor: CONTOUR.light.paper }} />
   }
 
