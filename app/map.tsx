@@ -1,8 +1,7 @@
-import { AppBar, Column, Layout, Row, Typography } from '@rootnative/components'
+import { AppBar, Column, Layout, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import Head from 'expo-router/head'
 import { goBack } from '../src/components/goBack'
-import { LampToggle } from '../src/components/LampToggle'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
 import { SettingsMenu, SettingsMenuHost } from '../src/components/SettingsMenu'
 import { SheetIndex, SheetLegend } from '../src/components/SheetIndex'
@@ -61,12 +60,7 @@ export default function IndexMapScreen() {
               onBackPress={goBack}
               style={[headerSurface, barInset]}
               containerColor="transparent"
-              trailing={
-                <Row gap="xs" align="center">
-                  <LampToggle />
-                  <SettingsMenu />
-                </Row>
-              }
+              trailing={<SettingsMenu />}
             />
           }
         >

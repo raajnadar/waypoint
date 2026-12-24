@@ -1,6 +1,7 @@
 import { Motion } from '@rootnative/inertia'
 import { Link, type Href } from 'expo-router'
 import type { ComponentProps } from 'react'
+import { Keyboard, Platform } from 'react-native'
 
 type PressableProps = ComponentProps<typeof Motion.Pressable>
 
@@ -19,6 +20,13 @@ function SinglePress({
 }
 
 /**
+ * A page with `pressWithKeyboard` keeps the keyboard up on a press, and it
+ * would stay over the next screen. Web has no `pressWithKeyboard`.
+ */
+const closeKeyboard =
+  Platform.OS === 'web' ? undefined : () => Keyboard.dismiss()
+
+/**
  * A `Motion.Pressable` that opens `href`. On web it renders as an `<a href>`,
  * so Cmd-click, a new tab and Copy Link work.
  *
@@ -30,7 +38,7 @@ export function LinkPressable({
   ...props
 }: PressableProps & { href: Href }) {
   return (
-    <Link href={href} push asChild>
+    <Link href={href} push asChild onPress={closeKeyboard}>
       <SinglePress {...props} />
     </Link>
   )

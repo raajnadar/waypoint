@@ -14,7 +14,6 @@ import {
 } from '@rootnative/core'
 import { Motion } from '@rootnative/inertia'
 import { useState, type ReactElement } from 'react'
-import { Platform } from 'react-native'
 import type {
   Difficulty,
   EnrichedTrek,
@@ -56,13 +55,12 @@ export const NO_FILTER: TrekFilter = {
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'moderate', 'hard']
 const SEASONS: Season[] = ['monsoon', 'winter', 'summer']
-/** The SORT chips. `near` has its own button, because it uses the location. */
-const SORT_CHIPS: SortKey[] = ['height', 'gain', 'ascent']
-const SORTS: SortKey[] = [...SORT_CHIPS, 'near']
+/** `near` uses the location from the top bar, or asks for the device's. */
+const SORTS: SortKey[] = ['height', 'gain', 'ascent', 'near']
 
 /**
  * Which plates come first. A chip shows only the figure, the same word as on
- * the plate, so the row of three fits a phone. The count line and the chip's
+ * the plate, so the row fits a phone. The count line and the chip's
  * spoken name give the order.
  */
 export const SORT_ORDER: Record<SortKey, string> = {
@@ -249,16 +247,13 @@ interface FilterBarProps {
   onChange: (filter: TrekFilter) => void
 }
 
-/**
- * The chip axes that the filter sets, as caption and value. `near` shows on
- * its own button, so the legend doesn't count it.
- */
+/** The chip axes that the filter sets, as caption and value. */
 function activeAxes(filter: TrekFilter, level: DetailLevel) {
   const { sort } = filter
   const axes: [string, string | null][] = [
     ['Difficulty', filter.difficulty],
     ['Season', filter.season],
-    ['Sort by', sort === null || sort === 'near' ? null : sortWord(sort, level)],
+    ['Sort by', sort === null ? null : sortWord(sort, level)],
   ]
   return axes.filter((axis): axis is [string, string] => axis[1] !== null)
 }
@@ -296,15 +291,6 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
     />
   )
 
-  const near = (
-    <NearToggle
-      on={filter.sort === 'near'}
-      onToggle={() =>
-        onChange({ ...filter, sort: filter.sort === 'near' ? null : 'near' })
-      }
-    />
-  )
-
   const legend = (
     <>
       <Legend
@@ -328,7 +314,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
         label="Sort by"
         color={color}
         captionAbove={captionAbove}
-        values={SORT_CHIPS}
+        values={SORTS}
         selected={filter.sort}
         onToggle={(value) => toggle('sort', value)}
         display={(value) => sortWord(value, level)}
@@ -344,7 +330,6 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
       <Column gap="md">
         <Row gap="sm" align="center">
           {find}
-          {near}
         </Row>
         {legend}
       </Column>
@@ -355,7 +340,6 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
     <Column gap="md">
       <Row gap="sm" align="center">
         {find}
-        {near}
         <LegendToggle open={open} count={active.length} onToggle={setOpen} />
       </Row>
 
@@ -380,7 +364,7 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
                 ...filter,
                 difficulty: null,
                 season: null,
-                sort: filter.sort === 'near' ? 'near' : null,
+                sort: null,
               })
             }
             accessibilityLabel="Clear the difficulty, season and sort"
@@ -430,7 +414,9 @@ function LegendToggle({ open, count, onToggle }: LegendToggleProps) {
           accessibilityLabel="Filters"
           aria-expanded={open}
           containerColor={withAlpha(
-            open ? theme.colors.secondaryContainer : theme.colors.surfaceContainerLow,
+            open
+              ? theme.colors.secondaryContainer
+              : theme.colors.surfaceContainerLow,
             SURFACE_ALPHA,
           )}
           // `containerColor` also sets the border, so the veil erases the
@@ -439,38 +425,6 @@ function LegendToggle({ open, count, onToggle }: LegendToggleProps) {
         />
       </Tip>
     </Badge>
-  )
-}
-
-/**
- * Sorts the plates by distance from the reader. Not a `selected` toggle, for
- * the same reason as `LegendToggle`: the fill of a selected chip shows the
- * state, and the square keeps its shape.
- */
-function NearToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  const theme = useTheme()
-
-  return (
-    <Tip text="Sort by nearest">
-      <IconButton
-        icon="crosshairs-gps"
-        variant="outlined"
-        size="small"
-        shape="square"
-        onPress={onToggle}
-        accessibilityLabel="Nearest first"
-        // The pressed state as the chips state it: a web button takes
-        // `aria-pressed`, and native has only `selected`.
-        {...(Platform.OS === 'web'
-          ? { 'aria-pressed': on }
-          : { 'aria-selected': on })}
-        containerColor={withAlpha(
-          on ? theme.colors.secondaryContainer : theme.colors.surfaceContainerLow,
-          SURFACE_ALPHA,
-        )}
-        style={{ borderWidth: 1, borderColor: theme.colors.outline }}
-      />
-    </Tip>
   )
 }
 
@@ -541,9 +495,7 @@ export function Legend<T extends string>({
               ? theme.colors.primary
               : theme.colors.surfaceContainerLow
           }
-          contentColor={
-            selected === value ? theme.colors.onPrimary : undefined
-          }
+          contentColor={selected === value ? theme.colors.onPrimary : undefined}
           // `containerColor` also sets the border, so the veil erases the
           // outline. The outline is the chip in this theme, so state it
           // back.

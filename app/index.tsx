@@ -1,23 +1,17 @@
-import {
-  AppBar,
-  Column,
-  IconButton,
-  Layout,
-  Row,
-  Typography,
-} from '@rootnative/components'
+import { AppBar, Column, Layout, Row, Typography } from '@rootnative/components'
+import { FAB } from '@rootnative/components/fab'
 import { useTheme, useWindowDimensions } from '@rootnative/core'
 import { Motion, Presence, Stagger, usePresence } from '@rootnative/inertia'
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react'
-import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
+  Platform,
+  View,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   applyFilter,
   baseDistanceKm,
@@ -32,13 +26,10 @@ import {
   type SortKey,
   type TrekFilter,
 } from '../src/components/FilterBar'
-import { useBarButton } from '../src/components/barButton'
-import { LampToggle } from '../src/components/LampToggle'
 import { LocationButton } from '../src/components/LocationButton'
 import { LogoMark } from '../src/components/LogoMark'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
 import { SettingsMenu, SettingsMenuHost } from '../src/components/SettingsMenu'
-import { Tip } from '../src/components/Tip'
 import {
   degreeSheets,
   SheetIndex,
@@ -67,7 +58,7 @@ import { useHydrated } from '../src/components/useHydrated'
 import { useSettledText } from '../src/components/useSettledText'
 import { useDetailLevel } from '../src/data/detail'
 import { findHere, useHere, type Here } from '../src/data/here'
-import { pageMetadata, pageTitle } from '../src/data/site'
+import { pageMetadata, pageTitle, SITE_NAME } from '../src/data/site'
 import { seasonAt, seasonMarks, type EnrichedTrek } from '../src/data/types'
 import { BUNDLED_TREKS, useTreks } from '../src/data/useTreks'
 import { plate } from '../src/theme/motion'
@@ -177,7 +168,6 @@ export function generateMetadata() {
  */
 export default function GalleryScreen() {
   const theme = useTheme()
-  const barButton = useBarButton()
   const { treks, loading, savedAt } = useTreks()
   const scroll = usePageScroll()
   const wide = useWideSheet()
@@ -344,37 +334,23 @@ export default function GalleryScreen() {
           contentStyle={contentStyle}
           headerHeights={headerHeights}
           minHeight={holdHeight}
+          pressWithKeyboard
           header={
             <AppBar
               insetTop
-              title={TITLE}
+              // The bar names the app. The range is the heading of the page.
+              title={SITE_NAME}
+              titleLevel={2}
               leading={<LogoMark />}
               style={[headerSurface, barInset]}
               // `headerSurface` draws the band. A container of `AppBar`'s own
               // underneath it would put a solid colour behind the fade.
               containerColor="transparent"
-              // `trailing` rather than `actions`: the toggle renders two stacked
-              // faces, where `actions` builds only icon and text buttons.
+              // `trailing` rather than `actions`: each button opens a menu,
+              // where `actions` builds only icon and text buttons.
               trailing={
                 <Row gap="xs" align="center">
-                  {/*
-                    A wide window shows the map beside the plates, so the
-                    location button takes the place of the map button. A
-                    phone bar has no room for a fourth button.
-                  */}
-                  {wide ? (
-                    <LocationButton />
-                  ) : (
-                    <Tip text="Map">
-                      <IconButton
-                        icon="map-outline"
-                        {...barButton}
-                        accessibilityLabel="Open the map"
-                        onPress={() => router.push('/map')}
-                      />
-                    </Tip>
-                  )}
-                  <LampToggle />
+                  <LocationButton />
                   <SettingsMenu />
                 </Row>
               }
@@ -384,6 +360,9 @@ export default function GalleryScreen() {
           <View style={SPLIT_ROW}>
             <View style={LIST_COLUMN}>
               <Column gap="lg">
+                <Typography variant="headlineMedium" level={1}>
+                  {TITLE}
+                </Typography>
                 <FilterBar filter={fieldFilter} onChange={handleFilter} />
 
                 {/*
@@ -448,6 +427,9 @@ export default function GalleryScreen() {
                   No treks match these filters.
                 </Typography>
               ) : null}
+
+              {/* The last plate scrolls up clear of the Map button. */}
+              {wide ? null : <View style={{ height: MAP_FAB_HEIGHT }} />}
             </View>
 
             {wide ? (
@@ -466,6 +448,7 @@ export default function GalleryScreen() {
             ) : null}
           </View>
         </PageScroll>
+        {wide ? null : <MapFab />}
       </SettingsMenuHost>
     </Layout>
   )
@@ -582,6 +565,47 @@ function PlateLayer({
     >
       {children}
     </Motion.View>
+  )
+}
+
+/** The height of an extended FAB. */
+const MAP_FAB_HEIGHT = 56
+
+/** Between the Map button and the bottom edge, above the home indicator. */
+const MAP_FAB_MARGIN = 16
+
+/**
+ * On web the document scrolls, so the button holds its place in the window.
+ * On native the page is a `ScrollView`, and the button sits over it.
+ */
+const FLOAT = {
+  position: Platform.OS === 'web' ? 'fixed' : 'absolute',
+  left: 0,
+  right: 0,
+  alignItems: 'center',
+  pointerEvents: 'box-none',
+} as unknown as ViewStyle
+
+/**
+ * Opens the map on a phone, where no map sits beside the plates. It floats
+ * at the bottom, so the bar keeps only the location and the settings.
+ */
+function MapFab() {
+  const theme = useTheme()
+  const { bottom } = useSafeAreaInsets()
+
+  return (
+    <View style={[FLOAT, { bottom: bottom + MAP_FAB_MARGIN }]}>
+      <FAB
+        icon="map-outline"
+        label="Map"
+        variant="surface"
+        accessibilityLabel="Open the map"
+        onPress={() => router.push('/map')}
+        // The hairline of a plate, so the button reads as paper of the sheet.
+        style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+      />
+    </View>
   )
 }
 

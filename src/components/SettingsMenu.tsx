@@ -1,7 +1,7 @@
 import { IconButton } from '@rootnative/components'
 import { Menu } from '@rootnative/components/menu'
 import { PortalHost } from '@rootnative/components/portal'
-import { useTheme } from '@rootnative/core'
+import { useTheme, useThemeMode, type ThemeMode } from '@rootnative/core'
 import type { ReactNode } from 'react'
 import { Platform, type ViewStyle } from 'react-native'
 import {
@@ -37,19 +37,31 @@ export function useChosenItem() {
   }
 }
 
+const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
+
+const THEME_LABEL: Record<ThemeMode, string> = {
+  system: 'System',
+  light: 'Light',
+  dark: 'Dark',
+}
+
 /**
  * The settings of the whole app, as a menu on the button in the top bar. The
  * app saves each one on the device, not in the URL, so a shared link opens
  * with the settings of the reader who opens it.
  *
- * A press on a level keeps the menu open, so the reader sees the page change
- * behind it.
+ * A press on a level or a theme keeps the menu open, so the reader sees the
+ * page change behind it.
  */
 export function SettingsMenu() {
   const theme = useTheme()
   const level = useDetailLevel()
+  const { mode, setMode } = useThemeMode()
   const barButton = useBarButton()
   const chosen = useChosenItem()
+  // The outline of a plate, so the menu reads as paper of the same sheet. Each
+  // group has it, because the surface of a menu with two groups is clear.
+  const outline = { borderWidth: 1, borderColor: theme.colors.outline }
 
   return (
     <Menu
@@ -57,8 +69,6 @@ export function SettingsMenu() {
       align="end"
       offset={4}
       hostName={OVERLAY_HOST}
-      // The outline of a plate, so the menu reads as paper of the same sheet.
-      style={{ borderWidth: 1, borderColor: theme.colors.outline }}
       anchor={
         <Tip text="Settings">
           <IconButton
@@ -69,7 +79,7 @@ export function SettingsMenu() {
         </Tip>
       }
     >
-      <Menu.Group label="Detail">
+      <Menu.Group label="Detail" style={outline}>
         {DETAIL_LEVELS.map((entry) => (
           <Menu.Item
             key={entry}
@@ -80,6 +90,22 @@ export function SettingsMenu() {
             {...(level === entry ? chosen : null)}
             closeOnPress={false}
             onPress={() => setDetailLevel(entry)}
+          />
+        ))}
+      </Menu.Group>
+      <Menu.Group label="Theme" style={outline}>
+        {THEME_MODES.map((entry) => (
+          <Menu.Item
+            key={entry}
+            label={THEME_LABEL[entry]}
+            supportingText={
+              entry === 'system' ? 'The same as your device' : undefined
+            }
+            selected={mode === entry}
+            selectedLeadingIcon="check"
+            {...(mode === entry ? chosen : null)}
+            closeOnPress={false}
+            onPress={() => setMode(entry)}
           />
         ))}
       </Menu.Group>

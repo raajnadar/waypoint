@@ -27,10 +27,7 @@ You can install it from the browser as an app.
 
 - Find a trek by name, district or village. Filter the treks by grade and
   season.
-- Sort the treks by height, climb or time up.
-- Sort the treks by distance from you. The location button beside the find
-  field asks for your location. The app keeps it in memory for the session,
-  and doesn't save it or send it anywhere.
+- Sort the treks by height, climb, time up or distance from you.
 - Directions to a trek. The location button in the top bar uses your
   location, or a place that you type, such as your town or your station.
   Then each card shows how far its base village is, and the trek page opens
@@ -40,7 +37,8 @@ You can install it from the browser as an app.
   data: only the words you type go to it, and the place you choose stays on
   your device.
 - A map with one dot for each trek, in the colour of its grade. Pinch, pan
-  and double tap zoom the map.
+  and double tap zoom the map. On a phone, the Map button at the bottom of
+  the screen opens it.
 - A five-day forecast for each summit from [Open-Meteo](https://open-meteo.com/),
   with a warning for heavy rain and thunderstorms. Open-Meteo needs no key.
 - A daylight plan: the latest time to start, from the sunset and the time up
@@ -48,7 +46,7 @@ You can install it from the browser as an app.
 - How to get there: the train, bus and jeep to each base village.
 - A Simple or Full detail level in the settings menu. Full adds figures: the
   summit height on a card, and the gradient and the sunrise on the trek page.
-- Light and dark themes.
+- Light and dark themes, or the theme of your device, in the settings menu.
 - Offline use: the web app installs from the browser, and the phone app keeps
   a saved copy on disk.
 - A tooltip on each icon button: hover on the web, long press on a phone.
