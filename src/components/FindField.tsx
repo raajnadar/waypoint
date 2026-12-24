@@ -1,7 +1,7 @@
 import { IconButton } from '@rootnative/components'
 import { Icon } from '@rootnative/components/icon'
 import { useTheme } from '@rootnative/core'
-import { useState } from 'react'
+import { useState, type ComponentRef, type Ref } from 'react'
 import {
   Platform,
   TextInput,
@@ -25,6 +25,7 @@ interface FindFieldProps extends Pick<
   /** The name of the field for a screen reader. */
   label: string
   placeholder: string
+  ref?: Ref<ComponentRef<typeof TextInput>>
 }
 
 /** The height of the find field, the same as the buttons beside it. */

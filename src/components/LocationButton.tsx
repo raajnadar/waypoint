@@ -1,9 +1,10 @@
 import { IconButton } from '@rootnative/components'
 import { Menu } from '@rootnative/components/menu'
 import { useTheme } from '@rootnative/core'
-import { router } from 'expo-router'
+import { useState } from 'react'
 import { locate, useHere, type Here } from '../data/here'
 import { useBarButton } from './barButton'
+import { PlacePicker } from './PlacePicker'
 import { useChosenItem } from './SettingsMenu'
 import { OVERLAY_HOST, Tip } from './Tip'
 
@@ -79,49 +80,53 @@ export function LocationButton() {
   const fromDevice = here.status === 'found' && !place
 
   const chosen = useChosenItem()
+  const [choosing, setChoosing] = useState(false)
 
   return (
-    <Menu
-      variant="vertical"
-      align="end"
-      offset={4}
-      hostName={OVERLAY_HOST}
-      style={{
-        borderWidth: 1,
-        borderColor: theme.colors.outline,
-        maxWidth: MENU_MAX_WIDTH,
-      }}
-      anchor={
-        <Tip text={face.tip}>
-          <IconButton
-            {...barButton}
-            icon={face.icon}
-            containerColor={
-              here.status === 'found'
-                ? theme.colors.secondaryContainer
-                : barButton.containerColor
-            }
-            accessibilityLabel={face.label}
-          />
-        </Tip>
-      }
-    >
-      <Menu.Item
-        label="Use my location"
-        leadingIcon="crosshairs-gps"
-        supportingText={fromDevice ? 'On' : DEVICE_STATE[here.status]}
-        selected={fromDevice}
-        {...(fromDevice ? chosen : null)}
-        onPress={locate}
-      />
-      <Menu.Item
-        label="Choose a place"
-        leadingIcon="map-search-outline"
-        supportingText={place ?? 'A town, an area or a station'}
-        selected={place !== undefined}
-        {...(place !== undefined ? chosen : null)}
-        onPress={() => router.push('/place')}
-      />
-    </Menu>
+    <>
+      <Menu
+        variant="vertical"
+        align="end"
+        offset={4}
+        hostName={OVERLAY_HOST}
+        style={{
+          borderWidth: 1,
+          borderColor: theme.colors.outline,
+          maxWidth: MENU_MAX_WIDTH,
+        }}
+        anchor={
+          <Tip text={face.tip}>
+            <IconButton
+              {...barButton}
+              icon={face.icon}
+              containerColor={
+                here.status === 'found'
+                  ? theme.colors.secondaryContainer
+                  : barButton.containerColor
+              }
+              accessibilityLabel={face.label}
+            />
+          </Tip>
+        }
+      >
+        <Menu.Item
+          label="Use my location"
+          leadingIcon="crosshairs-gps"
+          supportingText={fromDevice ? 'On' : DEVICE_STATE[here.status]}
+          selected={fromDevice}
+          {...(fromDevice ? chosen : null)}
+          onPress={locate}
+        />
+        <Menu.Item
+          label="Choose a place"
+          leadingIcon="map-search-outline"
+          supportingText={place ?? 'A town, an area or a station'}
+          selected={place !== undefined}
+          {...(place !== undefined ? chosen : null)}
+          onPress={() => setChoosing(true)}
+        />
+      </Menu>
+      <PlacePicker visible={choosing} onClose={() => setChoosing(false)} />
+    </>
   )
 }

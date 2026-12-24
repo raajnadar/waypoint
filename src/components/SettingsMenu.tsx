@@ -117,10 +117,13 @@ export function SettingsMenu() {
  * The menu puts itself at the place of its button in the window. On the web
  * the document scrolls, and a host as tall as the page would open the menu a
  * scroll offset away from the button.
+ *
+ * The top bar has `zIndex: 1`, and the scrim of a sheet must cover it.
  */
-const WINDOW_FILL = Platform.select({
-  web: { position: 'fixed' } as unknown as ViewStyle,
-})
+const WINDOW_FILL: ViewStyle = {
+  zIndex: 2,
+  ...Platform.select({ web: { position: 'fixed' } as unknown as ViewStyle }),
+}
 
 /**
  * On the web the page grows with its content — see `PAGE_FILL`. The `flex: 1`

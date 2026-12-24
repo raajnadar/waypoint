@@ -30,13 +30,6 @@ const DETAIL_OPTIONS =
         animationDuration: 240,
       } as const)
 
-/**
- * A trek page is a modal on native, and a screen with no presentation above a
- * modal opens as a sheet on iOS, with the status bar inset inside it.
- */
-const PLACE_OPTIONS =
-  Platform.OS === 'web' ? {} : ({ presentation: 'fullScreenModal' } as const)
-
 // Reads the active theme, so it must sit below ThemeModeProvider.
 function ThemedStack() {
   const theme = useTheme()
@@ -52,7 +45,6 @@ function ThemedStack() {
         }}
       >
         <Stack.Screen name="trek/[id]" options={DETAIL_OPTIONS} />
-        <Stack.Screen name="place" options={PLACE_OPTIONS} />
       </Stack>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <LoupeProbe route={pathname} colorScheme={scheme} />
