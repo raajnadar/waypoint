@@ -32,28 +32,45 @@ export function mapsUrl({ lat, lon, label }: Place) {
   }
 }
 
+/**
+ * A route to `place` in the maps app of the platform. The link gives no
+ * start, so the maps app starts from its own live fix. The fix of this app
+ * is approximate, and from a start far from the reader a maps app gives only
+ * a preview, not turn-by-turn directions. `geo:` has no route, so Android
+ * gets the Google Maps link.
+ */
+export function directionsUrl({ lat, lon }: Place) {
+  const to = `${lat},${lon}`
+
+  return Platform.OS === 'ios'
+    ? `https://maps.apple.com/?daddr=${to}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${to}`
+}
+
 const NEW_TAB = { target: '_blank', rel: 'noopener' }
 
 /**
- * Opens `place` in a maps app. On the web it is an `<a>` with a new-tab
- * target, so `Link` leaves the click to the browser.
+ * Opens `place` in a maps app, as a pin or as a route to it. On the web it is
+ * an `<a>` with a new-tab target, so `Link` leaves the click to the browser.
  */
 export function MapsLink({
   place,
+  directions = false,
   children,
 }: {
   place: Place
+  directions?: boolean
   children: string
 }) {
   return (
-    <Link href={mapsUrl(place)} asChild>
+    <Link href={directions ? directionsUrl(place) : mapsUrl(place)} asChild>
       <Button
         // The one filled button of the page: the reader's next step.
         variant="filled"
         // `square` rests at the theme corner, the same as the cards.
         shape="square"
         style={{ width: '100%' }}
-        leadingIcon="map-marker-outline"
+        leadingIcon={directions ? 'directions' : 'map-marker-outline'}
         hrefAttrs={NEW_TAB}
       >
         {children}

@@ -31,6 +31,9 @@ You can install it from the browser as an app.
 - Sort the treks by distance from you. The location button beside the find
   field asks for your location. The app keeps it in memory for the session,
   and doesn't save it or send it anywhere.
+- Directions to a trek. The location button in the top bar of a trek page
+  asks for your location. Then each card shows how far its base village is,
+  and the trek page opens a route to the village in your maps app.
 - A map with one dot for each trek, in the colour of its grade. Pinch, pan
   and double tap zoom the map.
 - A five-day forecast for each summit from [Open-Meteo](https://open-meteo.com/),

@@ -34,6 +34,7 @@ import {
 } from '../src/components/FilterBar'
 import { useBarButton } from '../src/components/barButton'
 import { LampToggle } from '../src/components/LampToggle'
+import { LocationButton } from '../src/components/LocationButton'
 import { LogoMark } from '../src/components/LogoMark'
 import { PageScroll, usePageScroll } from '../src/components/pageScroll'
 import { SettingsMenu, SettingsMenuHost } from '../src/components/SettingsMenu'
@@ -285,11 +286,7 @@ export default function GalleryScreen() {
     if (treks.length > 0) setDealt(true)
   }, [treks.length])
 
-  function renderPlate(
-    trek: EnrichedTrek,
-    index: number,
-    plateOrder: PlateOrder,
-  ) {
+  function renderPlate(trek: EnrichedTrek, index: number) {
     // A grade filter can pick a route other than the usual one. The link
     // carries it, so the detail opens on it.
     const route = routeForFilter(trek, filter)
@@ -313,9 +310,7 @@ export default function GalleryScreen() {
           animateLayout={focused && gridReady}
           lit={trek.id === litId}
           seasonMark={marks?.get(trek.id)}
-          distanceKm={
-            plateOrder === 'near' && at ? baseDistanceKm(at, route) : undefined
-          }
+          distanceKm={at ? baseDistanceKm(at, route) : undefined}
           onHover={(hovered) => setLitId(hovered ? trek.id : null)}
         />
       </Stagger>
@@ -362,7 +357,14 @@ export default function GalleryScreen() {
               // faces, where `actions` builds only icon and text buttons.
               trailing={
                 <Row gap="xs" align="center">
-                  {wide ? null : (
+                  {/*
+                    A wide window shows the map beside the plates, so the
+                    location button takes the place of the map button. A
+                    phone bar has no room for a fourth button.
+                  */}
+                  {wide ? (
+                    <LocationButton />
+                  ) : (
                     <Tip text="Map">
                       <IconButton
                         icon="map-outline"
@@ -434,9 +436,7 @@ export default function GalleryScreen() {
                   listKey={listKey}
                   style={columns > 1 ? GRID_ROWS : GRID_COLUMN}
                 >
-                  {visible.map((trek, index) =>
-                    renderPlate(trek, index, order),
-                  )}
+                  {visible.map((trek, index) => renderPlate(trek, index))}
                 </SwappedPlates>
               </View>
 

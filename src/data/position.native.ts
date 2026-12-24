@@ -1,4 +1,5 @@
 import * as Location from 'expo-location'
+import { Linking } from 'react-native'
 import type { Fix, FixOptions } from './here'
 
 /**
@@ -26,6 +27,17 @@ export async function currentPosition({
     status: 'found',
     at: { lat: fix.coords.latitude, lon: fix.coords.longitude },
   }
+}
+
+/**
+ * After one refusal iOS doesn't show the prompt again, and Android stops
+ * after two. Then only the settings of the app can give the permission.
+ */
+export async function openSettingsIfBlocked() {
+  const permission = await Location.getForegroundPermissionsAsync()
+  if (permission.granted || permission.canAskAgain) return false
+  await Linking.openSettings()
+  return true
 }
 
 /** `getCurrentPositionAsync` has no time limit of its own. */

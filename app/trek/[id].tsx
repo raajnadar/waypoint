@@ -21,6 +21,7 @@ import { Forecast } from '../../src/components/Forecast'
 import { GettingThere } from '../../src/components/GettingThere'
 import { goBack } from '../../src/components/goBack'
 import { GradePill } from '../../src/components/GradeMark'
+import { LocationButton } from '../../src/components/LocationButton'
 import { ModalProbe } from '../../src/components/ModalProbe'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
 import {
@@ -59,6 +60,7 @@ import {
   daylightPlan,
 } from '../../src/data/daylight'
 import { useDetailLevel } from '../../src/data/detail'
+import { distanceKm, useHere } from '../../src/data/here'
 import {
   capitalise,
   elevationGain,
@@ -248,6 +250,7 @@ export default function TrekDetailScreen() {
               containerColor="transparent"
               trailing={
                 <Row gap="xs" align="center">
+                  <LocationButton />
                   <ShareButton
                     title={trek.name}
                     message={trekDescription(trek, route)}
@@ -749,17 +752,36 @@ function GridReference({ trek }: { trek: EnrichedTrek }) {
 
 /**
  * The pin is the base village, not the summit: the reader drives to the
- * base, and the route switch changes it.
+ * base, and the route switch changes it. When the app knows the reader's
+ * position, the button gives a route, and a line gives the distance.
  */
 function BaseInMaps({ route }: { route: Route }) {
+  const theme = useTheme()
+  const here = useHere()
   const place = {
     lat: route.baseLat,
     lon: route.baseLon,
     label: route.baseVillage,
   }
 
+  if (here.status !== 'found') {
+    return (
+      <MapsLink place={place}>{`Open ${route.baseVillage} in Maps`}</MapsLink>
+    )
+  }
+
+  // Under 0.5 km rounds to "0 km", which looks like a fault.
+  const km = Math.max(1, Math.round(distanceKm(here.at, place)))
+
   return (
-    <MapsLink place={place}>{`Open ${route.baseVillage} in Maps`}</MapsLink>
+    <Column gap="sm">
+      <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
+        {`${route.baseVillage} is ${km} km from you in a straight line.`}
+      </Typography>
+      <MapsLink place={place} directions>
+        {`Directions to ${route.baseVillage}`}
+      </MapsLink>
+    </Column>
   )
 }
 

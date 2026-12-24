@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { currentPosition } from './position'
+import { currentPosition, openSettingsIfBlocked } from './position'
 
 /** A position in decimal degrees. */
 export interface Point {
@@ -46,18 +46,48 @@ function subscribe(listener: () => void) {
   }
 }
 
+let asking: Promise<void> | undefined
+
 /**
- * Asks for the reader's position, once in a session. The position stays in
- * memory: the app doesn't save it or send it anywhere.
+ * Asks for the reader's position, once in a session, or again with `again`.
+ * The position stays in memory: the app doesn't save it or send it anywhere.
  */
-export async function findHere() {
-  if (here.status === 'finding' || here.status === 'found') return
-  update({ status: 'finding' })
+export function findHere({ again = false } = {}) {
+  if (asking) return asking
+  if (here.status === 'found' && !again) return Promise.resolve()
+  asking = ask().finally(() => {
+    asking = undefined
+  })
+  return asking
+}
+
+/**
+ * A new fix keeps the old one on the page while it comes, so the plates of
+ * the `near` order don't fall back to the data order. A new fix that fails
+ * keeps the old one, but a refusal removes it.
+ */
+async function ask() {
+  const last = here.status === 'found' ? here : undefined
+  if (!last) update({ status: 'finding' })
+  let fix: Fix
   try {
-    update(await currentPosition(FIX_OPTIONS))
+    fix = await currentPosition(FIX_OPTIONS)
   } catch {
-    update({ status: 'failed' })
+    fix = { status: 'failed' }
   }
+  update(last && fix.status === 'failed' ? last : fix)
+}
+
+/**
+ * The location button: asks for the position, or for a new one. After a
+ * refusal that the system remembers, it opens the settings of the app.
+ */
+export async function locate() {
+  if (here.status === 'denied') {
+    const opened = await openSettingsIfBlocked().catch(() => false)
+    if (opened) return
+  }
+  await findHere({ again: true })
 }
 
 /** The reader's position. The static export and the first render don't know it. */

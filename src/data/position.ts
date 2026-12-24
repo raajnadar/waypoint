@@ -28,3 +28,8 @@ export function currentPosition({
     )
   })
 }
+
+/** A page can't open the settings of the browser. */
+export async function openSettingsIfBlocked() {
+  return false
+}
