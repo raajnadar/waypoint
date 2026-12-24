@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
+import type { ChosenPlace } from './chosenPlace'
 import { currentPosition, openSettingsIfBlocked } from './position'
+import { forgetPlace, loadPlace, savePlace } from './savedPlace'
 
 /** A position in decimal degrees. */
 export interface Point {
@@ -11,7 +13,8 @@ export interface Point {
 export type Here =
   | { status: 'unknown' }
   | { status: 'finding' }
-  | { status: 'found'; at: Point }
+  /** `place` names a place the reader chose. A fix of the device has none. */
+  | { status: 'found'; at: Point; place?: string }
   /** The reader or the system refused the location permission. */
   | { status: 'denied' }
   /** No location service, or no fix in time. */
@@ -31,7 +34,12 @@ const FIX_OPTIONS: FixOptions = { timeoutMs: 15_000, maxAgeMs: 10 * 60_000 }
 
 const UNKNOWN: Here = { status: 'unknown' }
 
-let here: Here = UNKNOWN
+function placeHere({ name, lat, lon }: ChosenPlace): Here {
+  return { status: 'found', at: { lat, lon }, place: name }
+}
+
+const saved = loadPlace()
+let here: Here = saved ? placeHere(saved) : UNKNOWN
 const listeners = new Set<() => void>()
 
 function update(next: Here) {
@@ -49,8 +57,9 @@ function subscribe(listener: () => void) {
 let asking: Promise<void> | undefined
 
 /**
- * Asks for the reader's position, once in a session, or again with `again`.
- * The position stays in memory: the app doesn't save it or send it anywhere.
+ * Asks the device for the reader's position, once in a session, or again
+ * with `again`. A chosen place counts as a position. A fix stays in memory:
+ * the app doesn't save it or send it anywhere.
  */
 export function findHere({ again = false } = {}) {
   if (asking) return asking
@@ -64,7 +73,8 @@ export function findHere({ again = false } = {}) {
 /**
  * A new fix keeps the old one on the page while it comes, so the plates of
  * the `near` order don't fall back to the data order. A new fix that fails
- * keeps the old one, but a refusal removes it.
+ * keeps the old one, but a refusal removes it. A chosen place counts as the
+ * old one, and the device copy goes when a fix or a refusal replaces it.
  */
 async function ask() {
   const last = here.status === 'found' ? here : undefined
@@ -75,12 +85,21 @@ async function ask() {
   } catch {
     fix = { status: 'failed' }
   }
-  update(last && fix.status === 'failed' ? last : fix)
+  const next = last && fix.status === 'failed' ? last : fix
+  if (last?.place && next !== last) forgetPlace()
+  update(next)
+}
+
+/** The start the reader chose by name. It stays on the device. */
+export function choosePlace(place: ChosenPlace) {
+  savePlace(place)
+  update(placeHere(place))
 }
 
 /**
- * The location button: asks for the position, or for a new one. After a
- * refusal that the system remembers, it opens the settings of the app.
+ * "Use my location": asks the device for the position, or for a new
+ * one. After a refusal that the system remembers, it opens the settings of
+ * the app.
  */
 export async function locate() {
   if (here.status === 'denied') {

@@ -128,6 +128,12 @@ type PageScrollProps = {
    * the scroller can stay where it is.
    */
   minHeight?: number
+  /**
+   * A press on a row while the keyboard shows acts at once, not only closes
+   * the keyboard. For a page whose rows answer a field above them. Native
+   * only: on web a press always acts.
+   */
+  pressWithKeyboard?: boolean
   children: ReactNode
 }
 
@@ -145,6 +151,7 @@ export function PageScroll({
   header,
   headerHeights,
   minHeight,
+  pressWithKeyboard = false,
   children,
 }: PageScrollProps) {
   // The page runs edge to edge, so the sheet shows behind the status bar and
@@ -191,6 +198,7 @@ export function PageScroll({
         // shows once the page moves.
         scrollIndicatorInsets={{ top: headerHeights.collapsed + statusBar }}
         keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps={pressWithKeyboard ? 'handled' : 'never'}
       >
         {column}
       </Motion.ScrollView>

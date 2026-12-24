@@ -753,7 +753,8 @@ function GridReference({ trek }: { trek: EnrichedTrek }) {
 /**
  * The pin is the base village, not the summit: the reader drives to the
  * base, and the route switch changes it. When the app knows the reader's
- * position, the button gives a route, and a line gives the distance.
+ * position, the button gives a route, and a line gives the distance. A
+ * place the reader chose is the start of the route: they may not be there.
  */
 function BaseInMaps({ route }: { route: Route }) {
   const theme = useTheme()
@@ -776,9 +777,13 @@ function BaseInMaps({ route }: { route: Route }) {
   return (
     <Column gap="sm">
       <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
-        {`${route.baseVillage} is ${km} km from you in a straight line.`}
+        {`${route.baseVillage} is ${km} km from ${here.place ?? 'you'} in a straight line.`}
       </Typography>
-      <MapsLink place={place} directions>
+      <MapsLink
+        place={place}
+        directions
+        start={here.place ? here.at : undefined}
+      >
         {`Directions to ${route.baseVillage}`}
       </MapsLink>
     </Column>

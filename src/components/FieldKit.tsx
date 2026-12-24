@@ -4,6 +4,7 @@ import { Motion, Presence } from '@rootnative/inertia'
 import { Link } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Platform, Share } from 'react-native'
+import type { Point } from '../data/here'
 import { useBarButton } from './barButton'
 import { Tip } from './Tip'
 
@@ -33,18 +34,20 @@ export function mapsUrl({ lat, lon, label }: Place) {
 }
 
 /**
- * A route to `place` in the maps app of the platform. The link gives no
- * start, so the maps app starts from its own live fix. The fix of this app
- * is approximate, and from a start far from the reader a maps app gives only
- * a preview, not turn-by-turn directions. `geo:` has no route, so Android
- * gets the Google Maps link.
+ * A route to `place` in the maps app of the platform, from `start` when the
+ * reader chose one. With no `start`, the maps app starts from its own live
+ * fix. The fix of this app is approximate, and from a start far from the
+ * reader a maps app gives only a preview, not turn-by-turn directions.
+ * `geo:` has no route, so Android gets the Google Maps link.
  */
-export function directionsUrl({ lat, lon }: Place) {
+export function directionsUrl({ lat, lon }: Place, start?: Point) {
   const to = `${lat},${lon}`
+  const from = start ? `${start.lat},${start.lon}` : undefined
 
-  return Platform.OS === 'ios'
-    ? `https://maps.apple.com/?daddr=${to}`
-    : `https://www.google.com/maps/dir/?api=1&destination=${to}`
+  if (Platform.OS === 'ios') {
+    return `https://maps.apple.com/?${from ? `saddr=${from}&` : ''}daddr=${to}`
+  }
+  return `https://www.google.com/maps/dir/?api=1${from ? `&origin=${from}` : ''}&destination=${to}`
 }
 
 const NEW_TAB = { target: '_blank', rel: 'noopener' }
@@ -56,14 +59,19 @@ const NEW_TAB = { target: '_blank', rel: 'noopener' }
 export function MapsLink({
   place,
   directions = false,
+  start,
   children,
 }: {
   place: Place
   directions?: boolean
+  /** Where the route starts. Only with `directions`. */
+  start?: Point
   children: string
 }) {
+  const href = directions ? directionsUrl(place, start) : mapsUrl(place)
+
   return (
-    <Link href={directions ? directionsUrl(place) : mapsUrl(place)} asChild>
+    <Link href={href} asChild>
       <Button
         // The one filled button of the page: the reader's next step.
         variant="filled"

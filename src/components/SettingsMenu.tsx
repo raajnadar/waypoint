@@ -24,6 +24,20 @@ const DETAIL_HELP: Record<DetailLevel, string> = {
 }
 
 /**
+ * The colours of a chosen menu item: the fill of a selected chip. The menu's
+ * own selection is the tertiary green, which this sheet keeps for the easy
+ * grade.
+ */
+export function useChosenItem() {
+  const theme = useTheme()
+
+  return {
+    containerColor: theme.colors.secondaryContainer,
+    contentColor: theme.colors.onSecondaryContainer,
+  }
+}
+
+/**
  * The settings of the whole app, as a menu on the button in the top bar. The
  * app saves each one on the device, not in the URL, so a shared link opens
  * with the settings of the reader who opens it.
@@ -35,47 +49,41 @@ export function SettingsMenu() {
   const theme = useTheme()
   const level = useDetailLevel()
   const barButton = useBarButton()
+  const chosen = useChosenItem()
 
   return (
-    <Tip text="Settings">
-      <Menu
-        variant="vertical"
-        align="end"
-        offset={4}
-        hostName={OVERLAY_HOST}
-        // The outline of a plate, so the menu reads as paper of the same sheet.
-        style={{ borderWidth: 1, borderColor: theme.colors.outline }}
-        anchor={
+    <Menu
+      variant="vertical"
+      align="end"
+      offset={4}
+      hostName={OVERLAY_HOST}
+      // The outline of a plate, so the menu reads as paper of the same sheet.
+      style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+      anchor={
+        <Tip text="Settings">
           <IconButton
             icon="cog-outline"
             {...barButton}
             accessibilityLabel="Settings"
           />
-        }
-      >
-        <Menu.Group label="Detail">
-          {DETAIL_LEVELS.map((entry) => (
-            <Menu.Item
-              key={entry}
-              label={DETAIL_LABEL[entry]}
-              supportingText={DETAIL_HELP[entry]}
-              selected={level === entry}
-              selectedLeadingIcon="check"
-              // The fill of a selected chip. The menu's own selection is the
-              // tertiary green, which this sheet keeps for the easy grade.
-              {...(level === entry
-                ? {
-                    containerColor: theme.colors.secondaryContainer,
-                    contentColor: theme.colors.onSecondaryContainer,
-                  }
-                : null)}
-              closeOnPress={false}
-              onPress={() => setDetailLevel(entry)}
-            />
-          ))}
-        </Menu.Group>
-      </Menu>
-    </Tip>
+        </Tip>
+      }
+    >
+      <Menu.Group label="Detail">
+        {DETAIL_LEVELS.map((entry) => (
+          <Menu.Item
+            key={entry}
+            label={DETAIL_LABEL[entry]}
+            supportingText={DETAIL_HELP[entry]}
+            selected={level === entry}
+            selectedLeadingIcon="check"
+            {...(level === entry ? chosen : null)}
+            closeOnPress={false}
+            onPress={() => setDetailLevel(entry)}
+          />
+        ))}
+      </Menu.Group>
+    </Menu>
   )
 }
 
