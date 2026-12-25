@@ -54,20 +54,24 @@ function subscribe(listener: () => void) {
   }
 }
 
-let asking: Promise<void> | undefined
+let asking: Promise<Fix['status']> | undefined
+
+/** Goes up with each chosen place, so a fix that comes later can't replace it. */
+let choices = 0
 
 /**
  * Asks the device for the reader's position, once in a session, or again
  * with `again`. A chosen place counts as a position. A fix stays in memory:
  * the app doesn't save it or send it anywhere.
  */
-export function findHere({ again = false } = {}) {
+export function findHere({ again = false } = {}): Promise<Fix['status']> {
   if (asking) return asking
-  if (here.status === 'found' && !again) return Promise.resolve()
-  asking = ask().finally(() => {
-    asking = undefined
+  if (here.status === 'found' && !again) return Promise.resolve('found')
+  const request: Promise<Fix['status']> = ask().finally(() => {
+    if (asking === request) asking = undefined
   })
-  return asking
+  asking = request
+  return request
 }
 
 /**
@@ -76,7 +80,8 @@ export function findHere({ again = false } = {}) {
  * keeps the old one, but a refusal removes it. A chosen place counts as the
  * old one, and the device copy goes when a fix or a refusal replaces it.
  */
-async function ask() {
+async function ask(): Promise<Fix['status']> {
+  const choicesBefore = choices
   const last = here.status === 'found' ? here : undefined
   if (!last) update({ status: 'finding' })
   let fix: Fix
@@ -85,13 +90,17 @@ async function ask() {
   } catch {
     fix = { status: 'failed' }
   }
+  if (choices !== choicesBefore) return 'found'
   const next = last && fix.status === 'failed' ? last : fix
   if (last?.place && next !== last) forgetPlace()
   update(next)
+  return fix.status
 }
 
 /** The start the reader chose by name. It stays on the device. */
 export function choosePlace(place: ChosenPlace) {
+  choices += 1
+  asking = undefined
   savePlace(place)
   update(placeHere(place))
 }
@@ -99,14 +108,14 @@ export function choosePlace(place: ChosenPlace) {
 /**
  * "Use my location": asks the device for the position, or for a new
  * one. After a refusal that the system remembers, it opens the settings of
- * the app.
+ * the app. The answer is `failed` also when an older position stays.
  */
-export async function locate() {
+export async function locate(): Promise<Fix['status']> {
   if (here.status === 'denied') {
     const opened = await openSettingsIfBlocked().catch(() => false)
-    if (opened) return
+    if (opened) return 'denied'
   }
-  await findHere({ again: true })
+  return findHere({ again: true })
 }
 
 /** The reader's position. The static export and the first render don't know it. */

@@ -11,7 +11,6 @@ export const OVERLAY_HOST = 'settings-menu'
 interface TipProps {
   text: string
   children: ReactElement<ButtonProps>
-  onPress?: () => void
 }
 
 interface ButtonProps {
@@ -25,12 +24,8 @@ interface ButtonProps {
  *
  * The screen needs a `SettingsMenuHost` around it. On the web the root host
  * is as tall as the page, so a tooltip there opens a scroll offset away.
- *
- * As the `anchor` of a `Menu`, it hands the props that the menu adds to the
- * button. Don't put it around the `Menu`: the focus of an item then opens the
- * tooltip over the menu.
  */
-export function Tip({ text, children, ...anchorProps }: TipProps) {
+export function Tip({ text, children }: TipProps) {
   return (
     <Tooltip
       side="bottom"
@@ -38,7 +33,7 @@ export function Tip({ text, children, ...anchorProps }: TipProps) {
       anchor={
         // The tooltip calls the handlers and reads the label of its anchor, so
         // the anchor needs the props of the button too.
-        <TipButton {...children.props} {...anchorProps} button={children} />
+        <TipButton {...children.props} button={children} />
       }
     >
       {text}
@@ -48,7 +43,7 @@ export function Tip({ text, children, ...anchorProps }: TipProps) {
 
 /**
  * The button, with a focus that opens the tooltip for the keyboard only. On
- * the web a tap focuses the button too, and so does a menu that closes.
+ * the web a tap focuses the button too, and so does a dialog that closes.
  */
 function TipButton({
   button,

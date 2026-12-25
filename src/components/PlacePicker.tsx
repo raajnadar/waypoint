@@ -1,4 +1,4 @@
-import { Column, Row, Typography } from '@rootnative/components'
+import { Column, IconButton, Row, Typography } from '@rootnative/components'
 import { BottomSheet } from '@rootnative/components/bottom-sheet'
 import { Icon } from '@rootnative/components/icon'
 import { List, ListItem } from '@rootnative/components/list'
@@ -12,7 +12,7 @@ import {
   View,
   type TextInput,
 } from 'react-native'
-import { choosePlace } from '../data/here'
+import { choosePlace, locate, useHere, type Here } from '../data/here'
 import {
   OSM_COPYRIGHT_URL,
   PLACE_SOURCE_URL,
@@ -20,13 +20,23 @@ import {
   type FoundPlace,
   type PlaceSearch,
 } from '../data/places'
+import { useBarButton } from './barButton'
 import { FindField } from './FindField'
 import { useWideSheet } from './sheetLayout'
-import { OVERLAY_HOST } from './Tip'
+import { OVERLAY_HOST, Tip } from './Tip'
 import { useSettledText } from './useSettledText'
 import { WindowDialog } from './WindowDialog'
 
-const TITLE = 'Choose a place'
+const TITLE = 'Your location'
+
+const USE_MY_LOCATION = 'Use my location'
+
+/** Under the field, until the device gives a position. */
+const DEVICE_HINT: Partial<Record<Here['status'], string>> = {
+  finding: 'Finding you…',
+  denied: 'Location is off. Allow it for this app, or type a place.',
+  failed: 'No location found. Try again, or type a place.',
+}
 
 /** How long the field must stay still before the app asks Photon. */
 const SEARCH_SETTLE_MS = 300
@@ -50,8 +60,8 @@ interface PlacePickerProps {
 }
 
 /**
- * The reader types where they start from, and picks it from a list. The app
- * then measures and routes from that place, as from a position of the device.
+ * The reader sets where they start from: the position of the device, or a
+ * place they type and pick from a list. The app measures and routes from it.
  *
  * A sheet from the bottom, or a dialog on a wide web window. Native keeps the
  * sheet at each size: a dialog doesn't move for the keyboard, and its body
@@ -75,7 +85,7 @@ export function PlacePicker({ visible, onClose }: PlacePickerProps) {
         maxWidth={DIALOG_WIDTH}
       >
         <View style={{ height: DIALOG_BODY_HEIGHT }}>
-          <PlaceSearchPanel onChosen={close} />
+          <LocationPanel onDone={close} focusSearch />
         </View>
       </WindowDialog>
     )
@@ -93,51 +103,69 @@ export function PlacePicker({ visible, onClose }: PlacePickerProps) {
         <Typography variant="titleLarge" level={2}>
           {TITLE}
         </Typography>
-        <PlaceSearchPanel onChosen={close} />
+        <LocationPanel onDone={close} />
       </View>
     </BottomSheet>
   )
 }
 
+interface LocationPanelProps {
+  onDone: () => void
+  /** Not for the sheet: a phone keyboard there would hide half the choices. */
+  focusSearch?: boolean
+}
+
 /** Mounts with each opening, so each search starts empty. */
-function PlaceSearchPanel({ onChosen }: { onChosen: () => void }) {
+function LocationPanel({ onDone, focusSearch = false }: LocationPanelProps) {
   const theme = useTheme()
   const muted = theme.colors.onSurfaceVariant
   const [query, setQuery] = useState('')
   const settled = useSettledText(query.trim(), SEARCH_SETTLE_MS)
   const search = usePlaceSearch(settled)
+  const device = useDeviceStart(onDone)
+  const barButton = useBarButton()
   const field = useRef<ComponentRef<typeof TextInput>>(null)
 
-  // On web the sheet and the dialog move the focus to their first control
-  // when they open, and that is after `autoFocus`. The field takes it in the
-  // next frame. The sheet starts below the window, so a plain focus would
-  // scroll the page.
+  // The dialog moves the focus to its first control when it opens, and that is
+  // after `autoFocus`. The field takes it in the next frame.
   useEffect(() => {
-    if (Platform.OS !== 'web') return
+    if (!focusSearch) return
     const frame = requestAnimationFrame(() => {
       const input = field.current as unknown as HTMLElement | null
       input?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [focusSearch])
 
   function choose({ name, lat, lon }: FoundPlace) {
     choosePlace({ name, lat, lon })
-    onChosen()
+    onDone()
   }
 
   return (
     <View style={{ flex: 1, gap: 16 }}>
-      <Row>
+      <Row gap={8} align="center">
         <FindField
           query={query}
           onChange={setQuery}
           label="Find a place"
           placeholder="Town, area or station"
           ref={field}
-          autoFocus={Platform.OS !== 'web'}
           autoCapitalize="words"
         />
+        <Tip text={USE_MY_LOCATION}>
+          <IconButton
+            {...barButton}
+            icon="crosshairs-gps"
+            iconColor={theme.colors.primary}
+            accessibilityLabel={USE_MY_LOCATION}
+            aria-busy={device.status === 'finding'}
+            onPress={() => {
+              setQuery('')
+              device.find()
+            }}
+          />
+        </Tip>
       </Row>
       <ScrollView
         style={{ flex: 1 }}
@@ -145,7 +173,19 @@ function PlaceSearchPanel({ onChosen }: { onChosen: () => void }) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <Results search={search} query={settled} onChoose={choose} />
+        {query ? (
+          <Results search={search} query={settled} onChoose={choose} />
+        ) : (
+          <>
+            <StartRow />
+            <View aria-live="polite">
+              <Hint>
+                {DEVICE_HINT[device.status] ??
+                  'Type a place, or use the button beside the field to find you.'}
+              </Hint>
+            </View>
+          </>
+        )}
 
         <Column gap="xs">
           <Typography variant="bodySmall" color={muted}>
@@ -164,6 +204,58 @@ function PlaceSearchPanel({ onChosen }: { onChosen: () => void }) {
         </Column>
       </ScrollView>
     </View>
+  )
+}
+
+/** Calls `onFound` on a fix. `status` says why there is none. */
+function useDeviceStart(onFound: () => void) {
+  const here = useHere()
+  const [attempt, setAttempt] = useState<'finding' | 'denied' | 'failed'>()
+  const mounted = useRef(false)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  async function find() {
+    setAttempt('finding')
+    const result = await locate()
+    if (!mounted.current) return
+    setAttempt(result === 'found' ? undefined : result)
+    if (result === 'found') onFound()
+  }
+
+  return { status: attempt ?? here.status, find }
+}
+
+/** The start the app uses now. */
+function StartRow() {
+  const theme = useTheme()
+  const here = useHere()
+  if (here.status !== 'found') return null
+  const { primary } = theme.colors
+
+  return (
+    <ListItem
+      headlineText={here.place ?? 'Your location'}
+      supportingText={here.place ? 'The place you chose' : 'From this device'}
+      leadingContent={
+        <Icon
+          source={here.place ? 'map-marker-account' : 'crosshairs-gps'}
+          size={24}
+          color={primary}
+        />
+      }
+      trailingContent={<Icon source="check" size={24} color={primary} />}
+      style={{
+        borderWidth: 1,
+        borderColor: primary,
+        borderRadius: theme.shape.cornerMedium,
+      }}
+    />
   )
 }
 

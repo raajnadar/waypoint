@@ -26,20 +26,6 @@ const DETAIL_HELP: Record<DetailLevel, string> = {
   full: 'All the figures',
 }
 
-/**
- * The colours of a chosen menu item: the fill of a selected chip. The menu's
- * own selection is the tertiary green, which this sheet keeps for the easy
- * grade.
- */
-export function useChosenItem() {
-  const theme = useTheme()
-
-  return {
-    containerColor: theme.colors.secondaryContainer,
-    contentColor: theme.colors.onSecondaryContainer,
-  }
-}
-
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
 const THEME_LABEL: Record<ThemeMode, string> = {
@@ -205,8 +191,8 @@ function OptionGroup<T extends string>({
 }
 
 /**
- * A menu puts itself at the place of its button in the window. On the web the
- * document scrolls, and a host as tall as the page would open the menu a
+ * A tooltip puts itself at the place of its button in the window. On the web the
+ * document scrolls, and a host as tall as the page would open the tooltip a
  * scroll offset away from the button.
  *
  * The top bar has `zIndex: 1`, and the scrim of a sheet must cover it.
