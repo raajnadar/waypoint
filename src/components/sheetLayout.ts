@@ -33,11 +33,14 @@ export function isHiddenMeasure(event: LayoutChangeEvent) {
  */
 export const SHEET_MAX_WIDTH = 720
 
+/** The gap between two plates of a page. */
+export const PLATE_GAP = 12
+
 /** The column padding below the `medium` breakpoint. */
-const PHONE_PADDING = 20
+const PHONE_PADDING = 12
 
 /** The column padding from the `medium` breakpoint up. */
-const WIDE_PADDING = 32
+const WIDE_PADDING = 20
 
 /**
  * True on `@rootnative/web`, where a style can hold the values of each window
@@ -202,7 +205,7 @@ export function useSheetBarInset(
 export const SPLIT_ROW: ViewStyle = {
   flexDirection: 'row',
   alignItems: 'flex-start',
-  gap: 32,
+  gap: 16,
 }
 
 /** The column of a `SPLIT_ROW` that takes the width the side column leaves. */

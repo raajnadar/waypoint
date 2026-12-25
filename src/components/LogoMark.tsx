@@ -27,12 +27,12 @@ const HEIGHT = (WIDTH * 100) / 120
 const LIFT = Platform.select({ ios: 9.3, android: 6.5, default: 7.3 })
 
 /**
- * The bar adds 8 before the slot and 8 after it. So 12 puts the mark on the
- * 20pt gutter, and 4 gives a 12pt gap to the collapsed title.
+ * The bar adds 8 before the slot, so 4 puts the mark on the 12pt gutter. The
+ * bar centres a slot narrower than 48, and 12 at the end fills it to 48.
  */
 const SLOT: ViewStyle = {
-  paddingStart: 12,
-  paddingEnd: 4,
+  paddingStart: 4,
+  paddingEnd: 12,
   transform: [{ translateY: -LIFT }],
 }
 

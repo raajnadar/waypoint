@@ -32,6 +32,7 @@ import { sheetName } from '../../src/components/SheetIndex'
 import {
   MAIN_COLUMN,
   PAGE_FILL,
+  PLATE_GAP,
   SPLIT_ROW,
   stickyColumnStyle,
   useSheetBarInset,
@@ -40,11 +41,7 @@ import {
   useSheetHeaderSurface,
   useWideSheet,
 } from '../../src/components/sheetLayout'
-import {
-  FactField,
-  STAT_ICON,
-  type Fact,
-} from '../../src/components/Stat'
+import { FactField, STAT_ICON, type Fact } from '../../src/components/Stat'
 import { FeatureTag, PHOTO_HEIGHT } from '../../src/components/TrekCard'
 import { useHydrated } from '../../src/components/useHydrated'
 import {
@@ -135,7 +132,7 @@ export default function TrekDetailScreen() {
   // hydration, the same as the gallery filter.
   const hydrated = useHydrated()
   const wide = useWideSheet()
-  const contentStyle = useSheetContentStyle(20, DETAIL_MAX_WIDTH)
+  const contentStyle = useSheetContentStyle(PLATE_GAP, DETAIL_MAX_WIDTH)
   const barInset = useSheetBarInset(contentStyle, { leading: true })
   const headerHeights = useSheetHeaderHeights('small')
   // This bar does not collapse, but the hook still owns which thing scrolls.
@@ -291,7 +288,7 @@ const WIDE_HERO_HEIGHT = 300
 
 const FACT_PANEL_WIDTH = 360
 
-const READING_COLUMN: ViewStyle = { ...MAIN_COLUMN, gap: 20 }
+const READING_COLUMN: ViewStyle = { ...MAIN_COLUMN, gap: PLATE_GAP }
 
 const FACT_GRID: ViewStyle = {
   flexDirection: 'row',
@@ -321,7 +318,11 @@ const ROUTE_PART: ViewStyle = {
   justifyContent: 'center',
 }
 
-const FEATURE_ROW: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 6 }
+const FEATURE_ROW: ViewStyle = {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: 6,
+}
 
 /** Delay before the first block rises, in ms. */
 const RISE_DELAY = 160
@@ -520,13 +521,7 @@ function FactPanel({ trek, route, onRoute }: BodyProps) {
   )
 }
 
-function SheetHeading({
-  trek,
-  route,
-}: {
-  trek: EnrichedTrek
-  route: Route
-}) {
+function SheetHeading({ trek, route }: { trek: EnrichedTrek; route: Route }) {
   const theme = useTheme()
   const full = useDetailLevel() === 'full'
 
@@ -666,11 +661,7 @@ function RouteNote({ route }: { route: Route }) {
       }}
     >
       <Icon source="alert-outline" size={20} color={caution.text} />
-      <Typography
-        variant="bodyMedium"
-        color={caution.text}
-        style={{ flex: 1 }}
-      >
+      <Typography variant="bodyMedium" color={caution.text} style={{ flex: 1 }}>
         {route.note}
       </Typography>
     </View>
@@ -705,7 +696,9 @@ function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
       <Column gap="sm">
         <FactField
           icon={STAT_ICON.start}
-          label={plan ? `Today, ${dayLabel(today)} · start by` : 'Today · start by'}
+          label={
+            plan ? `Today, ${dayLabel(today)} · start by` : 'Today · start by'
+          }
           value={plan?.fitsInDaylight ? clockTime(plan.startBy) : UNKNOWN}
         />
         <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
@@ -720,7 +713,9 @@ function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
   return (
     <Column gap="sm">
       <SectionTitle>
-        {plan ? `Daylight today, ${dayLabel(today)} (IST)` : 'Daylight today (IST)'}
+        {plan
+          ? `Daylight today, ${dayLabel(today)} (IST)`
+          : 'Daylight today (IST)'}
       </SectionTitle>
       <Row gap="xl" wrap>
         <FactField label="Sunrise" value={time(plan?.sunrise)} />

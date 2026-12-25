@@ -241,7 +241,7 @@ const shared = {
   // Tighter than MD3: a label sits close to the figure it names.
   spacing: { xs: 3, sm: 6, md: 10, lg: 16, xl: 24 },
 
-  // 8 + 12 sums to the 20 of the phone gutter in `useSheetContentStyle`, so
+  // 8 + 4 sums to the 12 of the phone gutter in `useSheetContentStyle`, so
   // the title lands on the same vertical as the caption under it, expanded and
   // collapsed. `useSheetBarInset` pads the bar out to each wider gutter.
   //
@@ -252,7 +252,7 @@ const shared = {
   topAppBar: {
     ...defaultTopAppBarTokens,
     horizontalPadding: 8,
-    titleStartInset: 12,
+    titleStartInset: 4,
     largeContainerHeight: 104,
     largeTitleBottomPadding: 8,
   },

@@ -39,6 +39,7 @@ import {
   isHiddenMeasure,
   MAIN_COLUMN,
   PAGE_FILL,
+  PLATE_GAP,
   SPLIT_ROW,
   stickyColumnStyle,
   useSheetBarInset,
@@ -73,15 +74,6 @@ const MIN_PLATE_WIDTH = 300
 
 const MAX_COLUMNS = 3
 
-/** The gap between two plates, and between the legend and the plates. */
-const GAP = 24
-
-/**
- * The gap between two plates in one column. Tighter than `GAP`: a phone shows
- * about two plates, and each point of gap is a point less of the second one.
- */
-const STACK_GAP = 16
-
 /** How long the find field must stay still before the list filters. */
 const SEARCH_SETTLE_MS = 250
 
@@ -93,13 +85,13 @@ const MAP_PANEL_WIDTH = 380
  */
 const MAP_PANEL_CHROME = 148
 
-const LIST_COLUMN: ViewStyle = { ...MAIN_COLUMN, gap: GAP }
+const LIST_COLUMN: ViewStyle = { ...MAIN_COLUMN, gap: PLATE_GAP }
 
-const GRID_COLUMN: ViewStyle = { gap: STACK_GAP }
+const GRID_COLUMN: ViewStyle = { gap: PLATE_GAP }
 const GRID_ROWS: ViewStyle = {
   flexDirection: 'row',
   flexWrap: 'wrap',
-  gap: GAP,
+  gap: PLATE_GAP,
 }
 
 /** The order the plates stand in. `data` is the order of the data. */
@@ -135,7 +127,7 @@ function savedCaption(savedAt: string) {
 
 /** How many plates fit side by side in a list of this width. */
 function gridColumns(width: number) {
-  const fit = Math.floor((width + GAP) / (MIN_PLATE_WIDTH + GAP))
+  const fit = Math.floor((width + PLATE_GAP) / (MIN_PLATE_WIDTH + PLATE_GAP))
   return Math.min(Math.max(fit, 1), MAX_COLUMNS)
 }
 
@@ -172,7 +164,7 @@ export default function GalleryScreen() {
   const scroll = usePageScroll()
   const wide = useWideSheet()
   const full = useDetailLevel() === 'full'
-  const contentStyle = useSheetContentStyle(GAP, GALLERY_MAX_WIDTH)
+  const contentStyle = useSheetContentStyle(PLATE_GAP, GALLERY_MAX_WIDTH)
   const barInset = useSheetBarInset(contentStyle)
   const headerHeights = useSheetHeaderHeights('small')
   // The bar paints nothing until the page moves — see `useSheetHeaderSurface`.
@@ -189,7 +181,7 @@ export default function GalleryScreen() {
   const columns = gridColumns(gridWidth)
   const plateWidth =
     columns > 1
-      ? Math.floor((gridWidth - (columns - 1) * GAP) / columns)
+      ? Math.floor((gridWidth - (columns - 1) * PLATE_GAP) / columns)
       : undefined
 
   function handleGridLayout(event: LayoutChangeEvent) {
