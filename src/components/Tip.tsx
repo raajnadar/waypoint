@@ -3,8 +3,8 @@ import { cloneElement, type ReactElement } from 'react'
 import { Platform, type FocusEvent } from 'react-native'
 
 /**
- * The host of each overlay of a screen: the settings menu and the tooltips.
- * `SettingsMenuHost` renders it, as large as the window.
+ * The host of each overlay of a screen: the menus, the dialogs, the sheets and
+ * the tooltips. `SettingsMenuHost` renders it, as large as the window.
  */
 export const OVERLAY_HOST = 'settings-menu'
 

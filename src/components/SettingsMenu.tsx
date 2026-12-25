@@ -1,9 +1,11 @@
-import { IconButton } from '@rootnative/components'
-import { Menu } from '@rootnative/components/menu'
+import { IconButton, Typography } from '@rootnative/components'
+import { BottomSheet } from '@rootnative/components/bottom-sheet'
+import { List, ListItem } from '@rootnative/components/list'
 import { PortalHost } from '@rootnative/components/portal'
+import { Radio } from '@rootnative/components/radio'
 import { useTheme, useThemeMode, type ThemeMode } from '@rootnative/core'
-import type { ReactNode } from 'react'
-import { Platform, type ViewStyle } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Platform, ScrollView, type ViewStyle } from 'react-native'
 import {
   DETAIL_LEVELS,
   setDetailLevel,
@@ -12,6 +14,7 @@ import {
 } from '../data/detail'
 import { useBarButton } from './barButton'
 import { OVERLAY_HOST, Tip } from './Tip'
+import { WindowDialog } from './WindowDialog'
 
 const DETAIL_LABEL: Record<DetailLevel, string> = {
   simple: 'Simple',
@@ -45,77 +48,165 @@ const THEME_LABEL: Record<ThemeMode, string> = {
   dark: 'Dark',
 }
 
+const THEME_HELP: Partial<Record<ThemeMode, string>> = {
+  system: 'The same as your device',
+}
+
+const TITLE = 'Settings'
+
+const DIALOG_WIDTH = 400
+
+/** The same padding as the dialog, which has its own. */
+const SHEET_PADDING: ViewStyle = { paddingHorizontal: 24 }
+
 /**
- * The settings of the whole app, as a menu on the button in the top bar. The
- * app saves each one on the device, not in the URL, so a shared link opens
- * with the settings of the reader who opens it.
+ * Lines a list up with the title above it. `List` sets its side padding with
+ * a key for each side, and those win over `paddingHorizontal`.
+ */
+const FLUSH = {
+  paddingLeft: 0,
+  paddingRight: 0,
+  paddingStart: 0,
+  paddingEnd: 0,
+}
+
+/** The radio is 48 tall, a full touch target, so a row adds no padding. */
+const OPTION_ROW: ViewStyle = {
+  ...FLUSH,
+  alignItems: 'center',
+  paddingVertical: 0,
+  minHeight: 48,
+}
+/** The padding keeps help text that wraps, at a large text size, off the next row. */
+const OPTION_ROW_WITH_HELP: ViewStyle = { ...OPTION_ROW, paddingVertical: 4 }
+
+/**
+ * The settings of the whole app, on the button in the top bar: a dialog on the
+ * web, and a sheet from the bottom on native. The app saves each one on the
+ * device, not in the URL, so a shared link opens with the settings of the
+ * reader who opens it.
  *
- * A press on a level or a theme keeps the menu open, so the reader sees the
- * page change behind it.
+ * A press on a level or a theme keeps the options open, so the reader sees the
+ * page change behind them.
  */
 export function SettingsMenu() {
-  const theme = useTheme()
-  const level = useDetailLevel()
-  const { mode, setMode } = useThemeMode()
   const barButton = useBarButton()
-  const chosen = useChosenItem()
-  // The outline of a plate, so the menu reads as paper of the same sheet. Each
-  // group has it, because the surface of a menu with two groups is clear.
-  const outline = { borderWidth: 1, borderColor: theme.colors.outline }
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
 
   return (
-    <Menu
-      variant="vertical"
-      align="end"
-      offset={4}
-      hostName={OVERLAY_HOST}
-      anchor={
-        <Tip text="Settings">
-          <IconButton
-            icon="cog-outline"
-            {...barButton}
-            accessibilityLabel="Settings"
-          />
-        </Tip>
-      }
+    <>
+      <Tip text={TITLE}>
+        <IconButton
+          icon="cog-outline"
+          {...barButton}
+          accessibilityLabel={TITLE}
+          onPress={() => setOpen(true)}
+        />
+      </Tip>
+      {Platform.OS === 'web' ? (
+        <WindowDialog
+          visible={open}
+          onClose={close}
+          title={TITLE}
+          closeLabel="Done"
+          maxWidth={DIALOG_WIDTH}
+        >
+          <SettingsOptions />
+        </WindowDialog>
+      ) : (
+        <BottomSheet
+          visible={open}
+          onDismiss={close}
+          hostName={OVERLAY_HOST}
+          accessibilityLabel={TITLE}
+        >
+          <Typography variant="titleLarge" level={2} style={SHEET_PADDING}>
+            {TITLE}
+          </Typography>
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={SHEET_PADDING}
+          >
+            <SettingsOptions />
+          </ScrollView>
+        </BottomSheet>
+      )}
+    </>
+  )
+}
+
+function SettingsOptions() {
+  const level = useDetailLevel()
+  const { mode, setMode } = useThemeMode()
+
+  return (
+    <>
+      <OptionGroup
+        title="Detail"
+        options={DETAIL_LEVELS}
+        labels={DETAIL_LABEL}
+        help={DETAIL_HELP}
+        value={level}
+        onChange={setDetailLevel}
+      />
+      <OptionGroup
+        title="Theme"
+        options={THEME_MODES}
+        labels={THEME_LABEL}
+        help={THEME_HELP}
+        value={mode}
+        onChange={setMode}
+      />
+    </>
+  )
+}
+
+interface OptionGroupProps<T extends string> {
+  title: string
+  options: readonly T[]
+  labels: Record<T, string>
+  help: Partial<Record<T, string>>
+  value: T
+  onChange: (value: T) => void
+}
+
+function OptionGroup<T extends string>({
+  title,
+  options,
+  labels,
+  help,
+  value,
+  onChange,
+}: OptionGroupProps<T>) {
+  return (
+    <List
+      headline={title}
+      headingLevel={3}
+      headlineStyle={FLUSH}
+      role="radiogroup"
+      aria-label={title}
     >
-      <Menu.Group label="Detail" style={outline}>
-        {DETAIL_LEVELS.map((entry) => (
-          <Menu.Item
-            key={entry}
-            label={DETAIL_LABEL[entry]}
-            supportingText={DETAIL_HELP[entry]}
-            selected={level === entry}
-            selectedLeadingIcon="check"
-            {...(level === entry ? chosen : null)}
-            closeOnPress={false}
-            onPress={() => setDetailLevel(entry)}
-          />
-        ))}
-      </Menu.Group>
-      <Menu.Group label="Theme" style={outline}>
-        {THEME_MODES.map((entry) => (
-          <Menu.Item
-            key={entry}
-            label={THEME_LABEL[entry]}
-            supportingText={
-              entry === 'system' ? 'The same as your device' : undefined
-            }
-            selected={mode === entry}
-            selectedLeadingIcon="check"
-            {...(mode === entry ? chosen : null)}
-            closeOnPress={false}
-            onPress={() => setMode(entry)}
-          />
-        ))}
-      </Menu.Group>
-    </Menu>
+      {options.map((option) => (
+        <ListItem
+          key={option}
+          headlineText={labels[option]}
+          supportingText={help[option]}
+          supportingTextNumberOfLines={0}
+          leadingContent={<Radio value={value === option} />}
+          style={help[option] ? OPTION_ROW_WITH_HELP : OPTION_ROW}
+          role="radio"
+          aria-checked={value === option}
+          onPress={() => onChange(option)}
+        />
+      ))}
+    </List>
   )
 }
 
 /**
- * The menu puts itself at the place of its button in the window. On the web
- * the document scrolls, and a host as tall as the page would open the menu a
+ * A menu puts itself at the place of its button in the window. On the web the
+ * document scrolls, and a host as tall as the page would open the menu a
  * scroll offset away from the button.
  *
  * The top bar has `zIndex: 1`, and the scrim of a sheet must cover it.
@@ -134,7 +225,7 @@ const PAGE_GROW = Platform.select({
 })
 
 /**
- * Where the settings menu of one screen draws. Put it around the page of
+ * Where the settings and the other overlays of one screen draw. Put it around the page of
  * each screen that has a `SettingsMenu`.
  *
  * Each screen has a root host of its own, not one host around the app. On

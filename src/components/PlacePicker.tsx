@@ -1,9 +1,7 @@
-import { Button, Column, Row, Typography } from '@rootnative/components'
+import { Column, Row, Typography } from '@rootnative/components'
 import { BottomSheet } from '@rootnative/components/bottom-sheet'
-import { Dialog } from '@rootnative/components/dialog'
 import { Icon } from '@rootnative/components/icon'
 import { List, ListItem } from '@rootnative/components/list'
-import { Portal, PortalHost } from '@rootnative/components/portal'
 import { useTheme } from '@rootnative/core'
 import { Link } from 'expo-router'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
@@ -11,10 +9,8 @@ import {
   Keyboard,
   Platform,
   ScrollView,
-  StyleSheet,
   View,
   type TextInput,
-  type ViewStyle,
 } from 'react-native'
 import { choosePlace } from '../data/here'
 import {
@@ -28,6 +24,7 @@ import { FindField } from './FindField'
 import { useWideSheet } from './sheetLayout'
 import { OVERLAY_HOST } from './Tip'
 import { useSettledText } from './useSettledText'
+import { WindowDialog } from './WindowDialog'
 
 const TITLE = 'Choose a place'
 
@@ -47,11 +44,6 @@ const DIALOG_WIDTH = 480 + 2 * 24
 /** The search in the dialog. Fixed for the same reason as the sheet. */
 const DIALOG_BODY_HEIGHT = 380
 
-const DIALOG_HOST: ViewStyle = {
-  ...StyleSheet.absoluteFill,
-  pointerEvents: 'box-none',
-}
-
 interface PlacePickerProps {
   visible: boolean
   onClose: () => void
@@ -66,9 +58,7 @@ interface PlacePickerProps {
  * uses the first tap on a result to close the keyboard.
  */
 export function PlacePicker({ visible, onClose }: PlacePickerProps) {
-  const theme = useTheme()
   const wide = useWideSheet()
-  const outline = { borderWidth: 1, borderColor: theme.colors.outline }
 
   function close() {
     if (Platform.OS !== 'web') Keyboard.dismiss()
@@ -77,30 +67,17 @@ export function PlacePicker({ visible, onClose }: PlacePickerProps) {
 
   if (Platform.OS === 'web' && wide) {
     return (
-      // `Dialog` takes no host name, and the root host is as tall as the
-      // page. A root host inside the window host centres it in the window.
-      <Portal hostName={OVERLAY_HOST}>
-        <PortalHost style={DIALOG_HOST}>
-          <Dialog
-            visible={visible}
-            onDismiss={close}
-            containerColor={theme.colors.surfaceContainerLow}
-            style={[outline, { maxWidth: DIALOG_WIDTH }]}
-          >
-            <Dialog.Title>{TITLE}</Dialog.Title>
-            <Dialog.Content>
-              <View style={{ height: DIALOG_BODY_HEIGHT }}>
-                <PlaceSearchPanel onChosen={close} />
-              </View>
-            </Dialog.Content>
-            <Dialog.Actions>
-              <Button variant="text" onPress={close}>
-                Cancel
-              </Button>
-            </Dialog.Actions>
-          </Dialog>
-        </PortalHost>
-      </Portal>
+      <WindowDialog
+        visible={visible}
+        onClose={close}
+        title={TITLE}
+        closeLabel="Cancel"
+        maxWidth={DIALOG_WIDTH}
+      >
+        <View style={{ height: DIALOG_BODY_HEIGHT }}>
+          <PlaceSearchPanel onChosen={close} />
+        </View>
+      </WindowDialog>
     )
   }
 
