@@ -7,13 +7,10 @@ import {
   Row,
   Typography,
 } from '@rootnative/components'
-import {
-  useBreakpointValue,
-  useTheme,
-  useWindowDimensions,
-} from '@rootnative/core'
-import { Motion } from '@rootnative/inertia'
+import { BottomSheet } from '@rootnative/components/bottom-sheet'
+import { useTheme, useWindowDimensions } from '@rootnative/core'
 import { useState, type ReactElement } from 'react'
+import { Keyboard, Platform, ScrollView, type ViewStyle } from 'react-native'
 import type {
   Difficulty,
   EnrichedTrek,
@@ -24,10 +21,12 @@ import type {
 import { useDetailLevel, type DetailLevel } from '../data/detail'
 import { distanceKm, type Point } from '../data/here'
 import { capitalise, elevationGain } from '../data/types'
-import { SURFACE_ALPHA, withAlpha } from '../theme/color'
+import { useBarButton } from './barButton'
 import { FindField } from './FindField'
 import { GradeMark } from './GradeMark'
-import { Tip } from './Tip'
+import { useWideSheet } from './sheetLayout'
+import { OVERLAY_HOST, Tip } from './Tip'
+import { WindowDialog } from './WindowDialog'
 
 /**
  * The sheet legend: which plates are on the desk, and in which order. Every
@@ -245,6 +244,8 @@ type ChipAxis = 'difficulty' | 'season' | 'sort'
 interface FilterBarProps {
   filter: TrekFilter
   onChange: (filter: TrekFilter) => void
+  /** How many treks match, for the button that closes the popup. */
+  matches: number
 }
 
 /** The chip axes that the filter sets, as caption and value. */
@@ -258,45 +259,125 @@ function activeAxes(filter: TrekFilter, level: DetailLevel) {
   return axes.filter((axis): axis is [string, string] => axis[1] !== null)
 }
 
-export function FilterBar({ filter, onChange }: FilterBarProps) {
+/** The filter with no chip set. The find field has a clear button of its own. */
+function withoutChips(filter: TrekFilter): TrekFilter {
+  return { ...NO_FILTER, query: filter.query }
+}
+
+/** A narrower window has no room for the long placeholder. */
+const LONG_PLACEHOLDER_MIN_WIDTH = 400
+
+/**
+ * The find field and the button that opens the filters. Under them, only when
+ * a filter is set, what is set and a reset.
+ */
+export function FilterBar({ filter, onChange, matches }: FilterBarProps) {
   const theme = useTheme()
-  const color = theme.colors.onSurfaceVariant
-  // On a phone the three chip rows took the top half of the first screen, so
-  // they stay closed under a toggle there.
-  const compact = useBreakpointValue({ compact: true, medium: false })
-  // Beside the caption column, the grade chips need a 400pt window: a 360pt
-  // or 375pt phone wrapped the grade and season rows. The phone legend opens
-  // only on a press, so the export never renders this choice.
   const { width } = useWindowDimensions()
-  const captionAbove = compact && width < SIDE_CAPTION_MIN_WIDTH
   const [open, setOpen] = useState(false)
+  const active = activeAxes(filter, useDetailLevel())
+
+  return (
+    <Column gap="sm">
+      <Row gap="sm" align="center">
+        <FindField
+          query={filter.query}
+          onChange={(query) => onChange({ ...filter, query })}
+          label="Find a trek"
+          placeholder={
+            width < LONG_PLACEHOLDER_MIN_WIDTH
+              ? 'Name or village'
+              : 'Name, district or village'
+          }
+        />
+        <FiltersButton
+          count={active.length}
+          onPress={() => {
+            if (Platform.OS !== 'web') Keyboard.dismiss()
+            setOpen(true)
+          }}
+        />
+      </Row>
+
+      {active.length > 0 ? (
+        <Row gap="sm" align="center">
+          <Typography
+            variant="labelSmall"
+            color={theme.colors.onSurfaceVariant}
+            style={{ flexShrink: 1 }}
+          >
+            {active.map(([label, value]) => `${label}: ${value}`).join(' · ')}
+          </Typography>
+          <Button
+            variant="text"
+            onPress={() => onChange(withoutChips(filter))}
+            accessibilityLabel="Reset the filters"
+          >
+            Reset
+          </Button>
+        </Row>
+      ) : null}
+
+      <FilterPopup
+        visible={open}
+        onClose={() => setOpen(false)}
+        filter={filter}
+        onChange={onChange}
+        matches={matches}
+      />
+    </Column>
+  )
+}
+
+const TITLE = 'Filters'
+
+const DIALOG_WIDTH = 440
+
+/** The same padding as the dialog, which has its own. */
+const SHEET_PADDING: ViewStyle = { paddingHorizontal: 24 }
+
+interface FilterPopupProps extends FilterBarProps {
+  visible: boolean
+  onClose: () => void
+}
+
+/**
+ * All the chips, in a sheet from the bottom, or in a dialog on a wide web
+ * window. A chip filters at once, and the button at the end counts the treks,
+ * because the popup covers the list.
+ */
+function FilterPopup({
+  visible,
+  onClose,
+  filter,
+  onChange,
+  matches,
+}: FilterPopupProps) {
+  const wide = useWideSheet()
   const level = useDetailLevel()
-  const active = activeAxes(filter, level)
+  const closeLabel = `Show ${matches} ${matches === 1 ? 'trek' : 'treks'}`
+
+  const reset = (
+    <Button
+      variant="text"
+      disabled={activeAxes(filter, level).length === 0}
+      onPress={() => onChange(withoutChips(filter))}
+      accessibilityLabel="Reset the filters"
+    >
+      Reset
+    </Button>
+  )
 
   // Pressing the selected chip clears that axis, so the row needs no "All"
-  // chip and no reset button.
+  // chip.
   function toggle<K extends ChipAxis>(key: K, value: TrekFilter[K]) {
     onChange({ ...filter, [key]: filter[key] === value ? null : value })
   }
 
-  const find = (
-    <FindField
-      query={filter.query}
-      onChange={(query) => onChange({ ...filter, query })}
-      label="Find a trek"
-      // A phone under 400pt has no room for the long one.
-      placeholder={
-        captionAbove ? 'Name or village' : 'Name, district or village'
-      }
-    />
-  )
-
   const legend = (
-    <>
+    <Column gap="lg">
       <Legend
         label="Difficulty"
-        color={color}
-        captionAbove={captionAbove}
         values={DIFFICULTIES}
         selected={filter.difficulty}
         onToggle={(value) => toggle('difficulty', value)}
@@ -304,16 +385,12 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
       />
       <Legend
         label="Season"
-        color={color}
-        captionAbove={captionAbove}
         values={SEASONS}
         selected={filter.season}
         onToggle={(value) => toggle('season', value)}
       />
       <Legend
         label="Sort by"
-        color={color}
-        captionAbove={captionAbove}
         values={SORTS}
         selected={filter.sort}
         onToggle={(value) => toggle('sort', value)}
@@ -322,74 +399,63 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
           `sort by ${sortWord(value, level)}, ${SORT_ORDER[value]}`
         }
       />
-    </>
+    </Column>
   )
 
-  if (!compact) {
+  if (Platform.OS === 'web' && wide) {
     return (
-      <Column gap="md">
-        <Row gap="sm" align="center">
-          {find}
-        </Row>
+      <WindowDialog
+        visible={visible}
+        onClose={onClose}
+        title={TITLE}
+        closeLabel={closeLabel}
+        maxWidth={DIALOG_WIDTH}
+        action={reset}
+      >
         {legend}
-      </Column>
+      </WindowDialog>
     )
   }
 
   return (
-    <Column gap="md">
-      <Row gap="sm" align="center">
-        {find}
-        <LegendToggle open={open} count={active.length} onToggle={setOpen} />
+    <BottomSheet
+      visible={visible}
+      onDismiss={onClose}
+      hostName={OVERLAY_HOST}
+      accessibilityLabel={TITLE}
+    >
+      <Typography variant="titleLarge" level={2} style={SHEET_PADDING}>
+        {TITLE}
+      </Typography>
+      <ScrollView
+        style={{ flexGrow: 0, flexShrink: 1 }}
+        contentContainerStyle={[SHEET_PADDING, { paddingVertical: 16 }]}
+      >
+        {legend}
+      </ScrollView>
+      <Row
+        justify="space-between"
+        align="center"
+        style={[SHEET_PADDING, { paddingBottom: 16 }]}
+      >
+        {reset}
+        <Button variant="filled" onPress={onClose}>
+          {closeLabel}
+        </Button>
       </Row>
-
-      {open ? (
-        <Motion.View
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition="fold"
-          style={{ gap: theme.spacing.md }}
-        >
-          {legend}
-        </Motion.View>
-      ) : active.length > 0 ? (
-        <Row gap="sm" align="center">
-          <Typography variant="labelSmall" color={color} style={CONTROLS_STYLE}>
-            {active.map(([label, value]) => `${label}: ${value}`).join(' · ')}
-          </Typography>
-          <Button
-            variant="text"
-            onPress={() =>
-              onChange({
-                ...filter,
-                difficulty: null,
-                season: null,
-                sort: null,
-              })
-            }
-            accessibilityLabel="Clear the difficulty, season and sort"
-          >
-            Clear
-          </Button>
-        </Row>
-      ) : null}
-    </Column>
+    </BottomSheet>
   )
 }
 
-interface LegendToggleProps {
-  open: boolean
+interface FiltersButtonProps {
   /** How many chip axes the filter sets. */
   count: number
-  onToggle: (open: boolean) => void
+  onPress: () => void
 }
 
-/**
- * Opens the chip rows on a phone. The badge counts the axes that the filter
- * sets, so a closed legend still shows that it filters.
- */
-function LegendToggle({ open, count, onToggle }: LegendToggleProps) {
+function FiltersButton({ count, onPress }: FiltersButtonProps) {
   const theme = useTheme()
+  const barButton = useBarButton()
 
   return (
     <Badge
@@ -399,52 +465,20 @@ function LegendToggle({ open, count, onToggle }: LegendToggleProps) {
       contentColor={theme.colors.onPrimary}
       accessibilityLabel={`${count} set`}
     >
-      {/*
-        Not a `selected` toggle: a selected icon button inverts its shape, so
-        the square turns into a round, dark disc. `aria-expanded` carries the
-        state, and the fill is the fill of a selected chip.
-      */}
-      <Tip text="Filters">
+      <Tip text={TITLE}>
         <IconButton
+          {...barButton}
           icon="tune-variant"
-          variant="outlined"
-          size="small"
-          shape="square"
-          onPress={() => onToggle(!open)}
-          accessibilityLabel="Filters"
-          aria-expanded={open}
-          containerColor={withAlpha(
-            open
-              ? theme.colors.secondaryContainer
-              : theme.colors.surfaceContainerLow,
-            SURFACE_ALPHA,
-          )}
-          // `containerColor` also sets the border, so the veil erases the
-          // outline. State it back, the same as on a chip.
-          style={{ borderWidth: 1, borderColor: theme.colors.outline }}
+          onPress={onPress}
+          accessibilityLabel={TITLE}
         />
       </Tip>
     </Badge>
   )
 }
 
-/** The narrowest window where each chip row fits beside its caption. */
-const SIDE_CAPTION_MIN_WIDTH = 400
-
-/**
- * The width of the caption column. It holds the longest caption,
- * `Difficulty`, so the field and each row of chips start on one vertical.
- */
-const CAPTION_WIDTH = 64
-
-const CAPTION_STYLE = { width: CAPTION_WIDTH }
-
-/** The controls of a row, beside the caption. Wrapped chips stay in it. */
-const CONTROLS_STYLE = { flex: 1, minWidth: 0 }
-
 interface LegendProps<T extends string> {
   label: string
-  color: string
   values: readonly T[]
   selected: T | null
   onToggle: (value: T) => void
@@ -457,78 +491,65 @@ interface LegendProps<T extends string> {
    * so the sign shows only on the chips that aren't selected.
    */
   mark?: (value: T) => ReactElement
-  /** Puts the caption over the chips, so the chips get the whole width. */
-  captionAbove?: boolean
 }
 
-/** One axis of the legend: its mono caption and its chips. */
-export function Legend<T extends string>({
+/** One axis of the legend: its caption and its chips. */
+function Legend<T extends string>({
   label,
-  color,
   values,
   selected,
   onToggle,
   display = (value) => value,
   describe = (value) => `${label.toLowerCase()} ${display(value)}`,
   mark,
-  captionAbove = false,
 }: LegendProps<T>) {
   const theme = useTheme()
 
-  const chips = (
-    // `flex: 1` sizes the row beside the caption. In a column it would take
-    // the column's free height, which is none.
-    <Row gap="sm" wrap style={captionAbove ? undefined : CONTROLS_STYLE}>
-      {values.map((value) => (
-        <Chip
-          key={value}
-          variant="filter"
-          selected={selected === value}
-          leadingIcon={selected === value ? undefined : mark?.(value)}
-          onPress={() => onToggle(value)}
-          accessibilityLabel={describe(value)}
-          // A filter chip paints nothing until it is selected, so the
-          // contour runs through an unselected one and its label. This
-          // gives it the same veil every other foreground surface carries.
-          containerColor={
-            selected === value
-              ? theme.colors.primary
-              : theme.colors.surfaceContainerLow
-          }
-          contentColor={selected === value ? theme.colors.onPrimary : undefined}
-          // `containerColor` also sets the border, so the veil erases the
-          // outline. The outline is the chip in this theme, so state it
-          // back.
-          style={{
-            borderWidth: 1,
-            borderColor:
-              selected === value ? theme.colors.primary : theme.colors.outline,
-            borderRadius: theme.shape.cornerFull,
-          }}
-        >
-          {capitalise(display(value))}
-        </Chip>
-      ))}
-    </Row>
-  )
-
-  if (captionAbove) {
-    return (
-      <Column gap="xs">
-        <Typography variant="labelSmall" color={color}>
-          {label}
-        </Typography>
-        {chips}
-      </Column>
-    )
-  }
-
   return (
-    <Row gap="sm" align="center">
-      <Typography variant="labelSmall" color={color} style={CAPTION_STYLE}>
+    <Column gap="sm">
+      <Typography
+        variant="titleSmall"
+        level={3}
+        color={theme.colors.onSurfaceVariant}
+      >
         {label}
       </Typography>
-      {chips}
-    </Row>
+      <Row gap="sm" wrap>
+        {values.map((value) => (
+          <Chip
+            key={value}
+            variant="filter"
+            selected={selected === value}
+            leadingIcon={selected === value ? undefined : mark?.(value)}
+            onPress={() => onToggle(value)}
+            accessibilityLabel={describe(value)}
+            // A filter chip paints nothing until it is selected, so the
+            // contour runs through an unselected one and its label. This
+            // gives it the same veil every other foreground surface carries.
+            containerColor={
+              selected === value
+                ? theme.colors.primary
+                : theme.colors.surfaceContainerLow
+            }
+            contentColor={
+              selected === value ? theme.colors.onPrimary : undefined
+            }
+            // `containerColor` also sets the border, so the veil erases the
+            // outline. The outline is the chip in this theme, so state it
+            // back.
+            style={{
+              borderWidth: 1,
+              borderColor:
+                selected === value
+                  ? theme.colors.primary
+                  : theme.colors.outline,
+              borderRadius: theme.shape.cornerFull,
+            }}
+          >
+            {capitalise(display(value))}
+          </Chip>
+        ))}
+      </Row>
+    </Column>
   )
 }

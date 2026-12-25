@@ -20,6 +20,8 @@ interface WindowDialogProps {
   title: string
   closeLabel: string
   maxWidth: number
+  /** A second button, before the one that closes the dialog. */
+  action?: ReactNode
   children: ReactNode
 }
 
@@ -35,6 +37,7 @@ export function WindowDialog({
   title,
   closeLabel,
   maxWidth,
+  action,
   children,
 }: WindowDialogProps) {
   const theme = useTheme()
@@ -55,6 +58,7 @@ export function WindowDialog({
           <Dialog.Title>{title}</Dialog.Title>
           <Dialog.Content style={CONTENT}>{children}</Dialog.Content>
           <Dialog.Actions>
+            {action}
             <Button variant="text" onPress={onClose}>
               {closeLabel}
             </Button>

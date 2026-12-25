@@ -355,7 +355,11 @@ export default function GalleryScreen() {
                 <Typography variant="headlineMedium" level={1}>
                   {TITLE}
                 </Typography>
-                <FilterBar filter={fieldFilter} onChange={handleFilter} />
+                <FilterBar
+                  filter={fieldFilter}
+                  onChange={handleFilter}
+                  matches={visible.length}
+                />
 
                 {/*
                   Separate parts, so a narrow window wraps between them, not
