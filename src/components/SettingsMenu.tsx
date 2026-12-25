@@ -4,8 +4,8 @@ import { List, ListItem } from '@rootnative/components/list'
 import { PortalHost } from '@rootnative/components/portal'
 import { Radio } from '@rootnative/components/radio'
 import { useTheme, useThemeMode, type ThemeMode } from '@rootnative/core'
-import { useState, type ReactNode } from 'react'
-import { Platform, ScrollView, type ViewStyle } from 'react-native'
+import { useRef, useState, type ReactNode, type ComponentRef } from 'react'
+import { Platform, ScrollView, View, type ViewStyle } from 'react-native'
 import {
   DETAIL_LEVELS,
   setDetailLevel,
@@ -13,8 +13,9 @@ import {
   type DetailLevel,
 } from '../data/detail'
 import { useBarButton } from './barButton'
+import { useWideSheet } from './sheetLayout'
 import { OVERLAY_HOST, Tip } from './Tip'
-import { WindowDialog } from './WindowDialog'
+import { WindowPanel } from './WindowPanel'
 
 const DETAIL_LABEL: Record<DetailLevel, string> = {
   simple: 'Simple',
@@ -40,9 +41,8 @@ const THEME_HELP: Partial<Record<ThemeMode, string>> = {
 
 const TITLE = 'Settings'
 
-const DIALOG_WIDTH = 400
+const PANEL_WIDTH = 340
 
-/** The same padding as the dialog, which has its own. */
 const SHEET_PADDING: ViewStyle = { paddingHorizontal: 24 }
 
 /**
@@ -67,8 +67,8 @@ const OPTION_ROW: ViewStyle = {
 const OPTION_ROW_WITH_HELP: ViewStyle = { ...OPTION_ROW, paddingVertical: 4 }
 
 /**
- * The settings of the whole app, on the button in the top bar: a dialog on the
- * web, and a sheet from the bottom on native. The app saves each one on the
+ * The settings of the whole app, on the button in the top bar: a panel under
+ * it on a wide web window, else a sheet from the bottom. The app saves each one on the
  * device, not in the URL, so a shared link opens with the settings of the
  * reader who opens it.
  *
@@ -77,29 +77,34 @@ const OPTION_ROW_WITH_HELP: ViewStyle = { ...OPTION_ROW, paddingVertical: 4 }
  */
 export function SettingsMenu() {
   const barButton = useBarButton()
+  const wide = useWideSheet()
   const [open, setOpen] = useState(false)
+  const anchor = useRef<ComponentRef<typeof View>>(null)
   const close = () => setOpen(false)
 
   return (
     <>
-      <Tip text={TITLE}>
-        <IconButton
-          icon="cog-outline"
-          {...barButton}
-          accessibilityLabel={TITLE}
-          onPress={() => setOpen(true)}
-        />
-      </Tip>
-      {Platform.OS === 'web' ? (
-        <WindowDialog
+      <View ref={anchor}>
+        <Tip text={TITLE}>
+          <IconButton
+            icon="cog-outline"
+            {...barButton}
+            accessibilityLabel={TITLE}
+            aria-expanded={open}
+            onPress={() => setOpen(!open)}
+          />
+        </Tip>
+      </View>
+      {Platform.OS === 'web' && wide ? (
+        <WindowPanel
           visible={open}
           onClose={close}
           title={TITLE}
-          closeLabel="Done"
-          maxWidth={DIALOG_WIDTH}
+          anchor={anchor}
+          width={PANEL_WIDTH}
         >
           <SettingsOptions />
-        </WindowDialog>
+        </WindowPanel>
       ) : (
         <BottomSheet
           visible={open}
@@ -112,7 +117,7 @@ export function SettingsMenu() {
           </Typography>
           <ScrollView
             style={{ flexGrow: 0, flexShrink: 1 }}
-            contentContainerStyle={SHEET_PADDING}
+            contentContainerStyle={[SHEET_PADDING, { paddingBottom: 16 }]}
           >
             <SettingsOptions />
           </ScrollView>

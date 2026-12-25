@@ -4,7 +4,13 @@ import { Icon } from '@rootnative/components/icon'
 import { List, ListItem } from '@rootnative/components/list'
 import { useTheme } from '@rootnative/core'
 import { Link } from 'expo-router'
-import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type RefObject,
+} from 'react'
 import {
   Keyboard,
   Platform,
@@ -25,7 +31,7 @@ import { FindField } from './FindField'
 import { useWideSheet } from './sheetLayout'
 import { OVERLAY_HOST, Tip } from './Tip'
 import { useSettledText } from './useSettledText'
-import { WindowDialog } from './WindowDialog'
+import { PANEL_PADDING, WindowPanel } from './WindowPanel'
 
 const TITLE = 'Your location'
 
@@ -48,26 +54,25 @@ const SEARCH_SETTLE_MS = 300
  */
 const SHEET_SNAP_POINTS: ['90%'] = ['90%']
 
-/** The dialog is as wide as the widest find field, with its padding of 24. */
-const DIALOG_WIDTH = 480 + 2 * 24
+const PANEL_WIDTH = 380 + 2 * PANEL_PADDING
 
-/** The search in the dialog. Fixed for the same reason as the sheet. */
-const DIALOG_BODY_HEIGHT = 380
+/** The search in the panel. Fixed for the same reason as the sheet. */
+const PANEL_BODY_HEIGHT = 340
 
 interface PlacePickerProps {
   visible: boolean
   onClose: () => void
+  /** The box of the button that opens it. */
+  anchor: RefObject<ComponentRef<typeof View> | null>
 }
 
 /**
  * The reader sets where they start from: the position of the device, or a
  * place they type and pick from a list. The app measures and routes from it.
  *
- * A sheet from the bottom, or a dialog on a wide web window. Native keeps the
- * sheet at each size: a dialog doesn't move for the keyboard, and its body
- * uses the first tap on a result to close the keyboard.
+ * A sheet from the bottom, or a panel under the button on a wide web window.
  */
-export function PlacePicker({ visible, onClose }: PlacePickerProps) {
+export function PlacePicker({ visible, onClose, anchor }: PlacePickerProps) {
   const wide = useWideSheet()
 
   function close() {
@@ -77,17 +82,17 @@ export function PlacePicker({ visible, onClose }: PlacePickerProps) {
 
   if (Platform.OS === 'web' && wide) {
     return (
-      <WindowDialog
+      <WindowPanel
         visible={visible}
         onClose={close}
         title={TITLE}
-        closeLabel="Cancel"
-        maxWidth={DIALOG_WIDTH}
+        anchor={anchor}
+        width={PANEL_WIDTH}
       >
-        <View style={{ height: DIALOG_BODY_HEIGHT }}>
+        <View style={{ height: PANEL_BODY_HEIGHT }}>
           <LocationPanel onDone={close} focusSearch />
         </View>
-      </WindowDialog>
+      </WindowPanel>
     )
   }
 
@@ -126,8 +131,8 @@ function LocationPanel({ onDone, focusSearch = false }: LocationPanelProps) {
   const barButton = useBarButton()
   const field = useRef<ComponentRef<typeof TextInput>>(null)
 
-  // The dialog moves the focus to its first control when it opens, and that is
-  // after `autoFocus`. The field takes it in the next frame.
+  // The panel takes the focus when it opens, and that is after `autoFocus`.
+  // The field takes it in the next frame.
   useEffect(() => {
     if (!focusSearch) return
     const frame = requestAnimationFrame(() => {

@@ -9,8 +9,20 @@ import {
 } from '@rootnative/components'
 import { BottomSheet } from '@rootnative/components/bottom-sheet'
 import { useTheme, useWindowDimensions } from '@rootnative/core'
-import { useState, type ReactElement } from 'react'
-import { Keyboard, Platform, ScrollView, type ViewStyle } from 'react-native'
+import {
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject,
+  type ComponentRef,
+} from 'react'
+import {
+  Keyboard,
+  Platform,
+  ScrollView,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import type {
   Difficulty,
   EnrichedTrek,
@@ -26,7 +38,7 @@ import { FindField } from './FindField'
 import { GradeMark } from './GradeMark'
 import { useWideSheet } from './sheetLayout'
 import { OVERLAY_HOST, Tip } from './Tip'
-import { WindowDialog } from './WindowDialog'
+import { WindowPanel } from './WindowPanel'
 
 /**
  * The sheet legend: which plates are on the desk, and in which order. Every
@@ -244,7 +256,7 @@ type ChipAxis = 'difficulty' | 'season' | 'sort'
 interface FilterBarProps {
   filter: TrekFilter
   onChange: (filter: TrekFilter) => void
-  /** How many treks match, for the button that closes the popup. */
+  /** How many treks match, for the button that closes the sheet. */
   matches: number
 }
 
@@ -275,6 +287,7 @@ export function FilterBar({ filter, onChange, matches }: FilterBarProps) {
   const theme = useTheme()
   const { width } = useWindowDimensions()
   const [open, setOpen] = useState(false)
+  const anchor = useRef<ComponentRef<typeof View>>(null)
   const active = activeAxes(filter, useDetailLevel())
 
   return (
@@ -290,13 +303,16 @@ export function FilterBar({ filter, onChange, matches }: FilterBarProps) {
               : 'Name, district or village'
           }
         />
-        <FiltersButton
-          count={active.length}
-          onPress={() => {
-            if (Platform.OS !== 'web') Keyboard.dismiss()
-            setOpen(true)
-          }}
-        />
+        <View ref={anchor}>
+          <FiltersButton
+            open={open}
+            count={active.length}
+            onPress={() => {
+              if (Platform.OS !== 'web') Keyboard.dismiss()
+              setOpen(!open)
+            }}
+          />
+        </View>
       </Row>
 
       {active.length > 0 ? (
@@ -324,6 +340,7 @@ export function FilterBar({ filter, onChange, matches }: FilterBarProps) {
         filter={filter}
         onChange={onChange}
         matches={matches}
+        anchor={anchor}
       />
     </Column>
   )
@@ -331,20 +348,21 @@ export function FilterBar({ filter, onChange, matches }: FilterBarProps) {
 
 const TITLE = 'Filters'
 
-const DIALOG_WIDTH = 440
+const PANEL_WIDTH = 380
 
-/** The same padding as the dialog, which has its own. */
 const SHEET_PADDING: ViewStyle = { paddingHorizontal: 24 }
 
 interface FilterPopupProps extends FilterBarProps {
   visible: boolean
   onClose: () => void
+  /** The box of the button that opens it. */
+  anchor: RefObject<ComponentRef<typeof View> | null>
 }
 
 /**
- * All the chips, in a sheet from the bottom, or in a dialog on a wide web
- * window. A chip filters at once, and the button at the end counts the treks,
- * because the popup covers the list.
+ * All the chips, in a sheet from the bottom, or in a panel under the button on
+ * a wide web window. A chip filters at once. The sheet covers the list, so the
+ * button at its end counts the treks.
  */
 function FilterPopup({
   visible,
@@ -352,6 +370,7 @@ function FilterPopup({
   filter,
   onChange,
   matches,
+  anchor,
 }: FilterPopupProps) {
   const wide = useWideSheet()
   const level = useDetailLevel()
@@ -404,16 +423,16 @@ function FilterPopup({
 
   if (Platform.OS === 'web' && wide) {
     return (
-      <WindowDialog
+      <WindowPanel
         visible={visible}
         onClose={onClose}
         title={TITLE}
-        closeLabel={closeLabel}
-        maxWidth={DIALOG_WIDTH}
+        anchor={anchor}
+        width={PANEL_WIDTH}
         action={reset}
       >
         {legend}
-      </WindowDialog>
+      </WindowPanel>
     )
   }
 
@@ -448,12 +467,13 @@ function FilterPopup({
 }
 
 interface FiltersButtonProps {
+  open: boolean
   /** How many chip axes the filter sets. */
   count: number
   onPress: () => void
 }
 
-function FiltersButton({ count, onPress }: FiltersButtonProps) {
+function FiltersButton({ open, count, onPress }: FiltersButtonProps) {
   const theme = useTheme()
   const barButton = useBarButton()
 
@@ -471,6 +491,7 @@ function FiltersButton({ count, onPress }: FiltersButtonProps) {
           icon="tune-variant"
           onPress={onPress}
           accessibilityLabel={TITLE}
+          aria-expanded={open}
         />
       </Tip>
     </Badge>

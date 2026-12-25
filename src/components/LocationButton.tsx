@@ -1,6 +1,7 @@
 import { IconButton } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
-import { useState } from 'react'
+import { useRef, useState, type ComponentRef } from 'react'
+import { View } from 'react-native'
 import { useHere, type Here } from '../data/here'
 import { useBarButton } from './barButton'
 import { PlacePicker } from './PlacePicker'
@@ -65,23 +66,31 @@ export function LocationButton() {
   const here = useHere()
   const face = faceOf(here)
   const [open, setOpen] = useState(false)
+  const anchor = useRef<ComponentRef<typeof View>>(null)
 
   return (
     <>
-      <Tip text={face.tip}>
-        <IconButton
-          {...barButton}
-          icon={face.icon}
-          containerColor={
-            here.status === 'found'
-              ? theme.colors.secondaryContainer
-              : barButton.containerColor
-          }
-          accessibilityLabel={face.label}
-          onPress={() => setOpen(true)}
-        />
-      </Tip>
-      <PlacePicker visible={open} onClose={() => setOpen(false)} />
+      <View ref={anchor}>
+        <Tip text={face.tip}>
+          <IconButton
+            {...barButton}
+            icon={face.icon}
+            containerColor={
+              here.status === 'found'
+                ? theme.colors.secondaryContainer
+                : barButton.containerColor
+            }
+            accessibilityLabel={face.label}
+            aria-expanded={open}
+            onPress={() => setOpen(!open)}
+          />
+        </Tip>
+      </View>
+      <PlacePicker
+        visible={open}
+        onClose={() => setOpen(false)}
+        anchor={anchor}
+      />
     </>
   )
 }
