@@ -497,6 +497,8 @@ function FilterPopup({
       <ScrollView
         style={{ flexGrow: 0, flexShrink: 1 }}
         contentContainerStyle={[SHEET_PADDING, { paddingVertical: 16 }]}
+        // A chip takes the first tap while the number keyboard is open.
+        keyboardShouldPersistTaps="handled"
       >
         {legend}
       </ScrollView>

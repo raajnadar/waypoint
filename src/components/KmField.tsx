@@ -43,7 +43,6 @@ export function KmField({ value, onChange, label, placeholder }: KmFieldProps) {
         inputMode="numeric"
         enterKeyHint="done"
         autoCorrect={false}
-        selectTextOnFocus
         style={[
           {
             width: 72,
