@@ -10,6 +10,7 @@ import {
 import { BottomSheet } from '@rootnative/components/bottom-sheet'
 import { useTheme, useWindowDimensions } from '@rootnative/core'
 import {
+  useEffect,
   useRef,
   useState,
   type ReactElement,
@@ -36,6 +37,7 @@ import { capitalise, elevationGain } from '../data/types'
 import { useBarButton } from './barButton'
 import { FindField } from './FindField'
 import { GradeMark } from './GradeMark'
+import { KmField } from './KmField'
 import { useWideSheet } from './sheetLayout'
 import { OVERLAY_HOST, Tip } from './Tip'
 import { WindowPanel } from './WindowPanel'
@@ -51,6 +53,11 @@ export type SortKey = 'height' | 'gain' | 'ascent' | 'near'
 export interface TrekFilter {
   difficulty: Difficulty | null
   season: Season | null
+  /**
+   * The farthest a base village may be from its railway station, in km. Null
+   * keeps every trek.
+   */
+  stationKm: number | null
   /** Null keeps the order of the data. */
   sort: SortKey | null
   /** The text in the find field, as typed. */
@@ -60,12 +67,16 @@ export interface TrekFilter {
 export const NO_FILTER: TrekFilter = {
   difficulty: null,
   season: null,
+  stationKm: null,
   sort: null,
   query: '',
 }
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'moderate', 'hard']
 const SEASONS: Season[] = ['monsoon', 'winter', 'summer']
+/** The station limit when the reader types none. */
+const DEFAULT_STATION_KM = 10
+
 /** `near` uses the location from the top bar, or asks for the device's. */
 const SORTS: SortKey[] = ['height', 'gain', 'ascent', 'near']
 
@@ -105,6 +116,8 @@ function sortWord(sort: SortKey, level: DetailLevel) {
 export type FilterParams = {
   grade?: string
   season?: string
+  /** The station limit in whole km. */
+  station?: string
   sort?: string
   q?: string
 }
@@ -114,6 +127,7 @@ export function filterFromParams(params: FilterParams): TrekFilter {
   return {
     difficulty: pick(DIFFICULTIES, params.grade),
     season: pick(SEASONS, params.season),
+    stationKm: wholeKm(params.station),
     sort: pick(SORTS, params.sort),
     query: params.q ?? '',
   }
@@ -124,6 +138,7 @@ export function filterToParams(filter: TrekFilter) {
   return {
     grade: filter.difficulty ?? undefined,
     season: filter.season ?? undefined,
+    station: filter.stationKm?.toString(),
     sort: filter.sort ?? undefined,
     q: filter.query || undefined,
   }
@@ -131,6 +146,11 @@ export function filterToParams(filter: TrekFilter) {
 
 function pick<T extends string>(values: readonly T[], value?: string) {
   return values.find((candidate) => candidate === value) ?? null
+}
+
+/** Whole km from 1 to 999, or null for any other text. */
+function wholeKm(text = '') {
+  return /^[1-9]\d{0,2}$/.test(text) ? Number(text) : null
 }
 
 /** The words of a query. Each word must match, so more words find fewer treks. */
@@ -155,8 +175,26 @@ function trekText(trek: Trek) {
 }
 
 /**
+ * From the railway station of the route to its base village, in a straight
+ * line. Undefined when the data has no station.
+ */
+export function stationDistanceKm({ station, baseLat, baseLon }: Route) {
+  if (!station) return undefined
+  return distanceKm(station, { lat: baseLat, lon: baseLon })
+}
+
+/** True when this one route has the grade and is close enough to its station. */
+function routeFits(route: Route, { difficulty, stationKm }: TrekFilter) {
+  return (
+    (difficulty === null || route.difficulty === difficulty) &&
+    (stationKm === null || (stationDistanceKm(route) ?? Infinity) <= stationKm)
+  )
+}
+
+/**
  * Treks that match the filter. A null field means that axis is unfiltered. A
- * trek matches a grade when any of its routes has that grade.
+ * trek matches the grade and the station limit when one of its routes fits
+ * both.
  */
 export function applyFilter(treks: EnrichedTrek[], filter: TrekFilter) {
   const words = queryWords(filter.query)
@@ -165,8 +203,7 @@ export function applyFilter(treks: EnrichedTrek[], filter: TrekFilter) {
     const text = words.length > 0 ? trekText(trek) : ''
 
     return (
-      (filter.difficulty === null ||
-        trek.routes.some((route) => route.difficulty === filter.difficulty)) &&
+      trek.routes.some((route) => routeFits(route, filter)) &&
       (filter.season === null || trek.season.includes(filter.season)) &&
       words.every((word) => text.includes(word))
     )
@@ -174,16 +211,14 @@ export function applyFilter(treks: EnrichedTrek[], filter: TrekFilter) {
 }
 
 /**
- * The route the plate shows. With a grade filter, it is the first route of
- * that grade, and with no grade filter, the usual route. A route of that grade
- * that the find text names comes before it, so a search for a base village
- * shows the way up from that village.
+ * The route the plate shows: the first one that fits the grade and the station
+ * limit, or the usual route with neither set. A route that fits and that the
+ * find text names comes before it, so a search for a base village shows the
+ * way up from that village.
  */
 export function routeForFilter(trek: Trek, filter: TrekFilter) {
-  const graded = trek.routes.filter(
-    (route) => route.difficulty === filter.difficulty,
-  )
-  const candidates = graded.length > 0 ? graded : trek.routes
+  const fitting = trek.routes.filter((route) => routeFits(route, filter))
+  const candidates = fitting.length > 0 ? fitting : trek.routes
   // A word that the trek's own text holds says nothing about the route:
   // `har` finds Harihar, and must not pick its Harshewadi route.
   const own = ownText(trek)
@@ -258,14 +293,17 @@ interface FilterBarProps {
   onChange: (filter: TrekFilter) => void
   /** How many treks match, for the button that closes the sheet. */
   matches: number
+  /** False hides the station filter: an old copy of the data has no stations. */
+  hasStations: boolean
 }
 
 /** The chip axes that the filter sets, as caption and value. */
 function activeAxes(filter: TrekFilter, level: DetailLevel) {
-  const { sort } = filter
+  const { sort, stationKm } = filter
   const axes: [string, string | null][] = [
     ['Difficulty', filter.difficulty],
     ['Season', filter.season],
+    ['Station', stationKm === null ? null : `within ${stationKm} km`],
     ['Sort by', sort === null ? null : sortWord(sort, level)],
   ]
   return axes.filter((axis): axis is [string, string] => axis[1] !== null)
@@ -283,7 +321,12 @@ const LONG_PLACEHOLDER_MIN_WIDTH = 400
  * The find field and the button that opens the filters. Under them, only when
  * a filter is set, what is set and a reset.
  */
-export function FilterBar({ filter, onChange, matches }: FilterBarProps) {
+export function FilterBar({
+  filter,
+  onChange,
+  matches,
+  hasStations,
+}: FilterBarProps) {
   const theme = useTheme()
   const { width } = useWindowDimensions()
   const [open, setOpen] = useState(false)
@@ -340,6 +383,7 @@ export function FilterBar({ filter, onChange, matches }: FilterBarProps) {
         filter={filter}
         onChange={onChange}
         matches={matches}
+        hasStations={hasStations}
         anchor={anchor}
       />
     </Column>
@@ -370,6 +414,7 @@ function FilterPopup({
   filter,
   onChange,
   matches,
+  hasStations,
   anchor,
 }: FilterPopupProps) {
   const wide = useWideSheet()
@@ -408,6 +453,9 @@ function FilterPopup({
         selected={filter.season}
         onToggle={(value) => toggle('season', value)}
       />
+      {hasStations ? (
+        <StationLegend filter={filter} onChange={onChange} />
+      ) : null}
       <Legend
         label="Sort by"
         values={SORTS}
@@ -463,6 +511,74 @@ function FilterPopup({
         </Button>
       </Row>
     </BottomSheet>
+  )
+}
+
+const NEAR_STATION = ['near a station'] as const
+
+/** The list waits this long after a key, so `15` doesn't filter by 1 first. */
+const KM_SETTLE_MS = 400
+
+/** The station chip and, while it is on, a field for another limit. */
+function StationLegend({
+  filter,
+  onChange,
+}: Pick<FilterBarProps, 'filter' | 'onChange'>) {
+  const theme = useTheme()
+  const { stationKm } = filter
+  const on = stationKm !== null
+  // Null until the reader types. Then the field keeps its own text, so an
+  // empty field stays empty while the limit is the default.
+  const [typed, setTyped] = useState<string | null>(null)
+  const typedKm =
+    typed === null ? stationKm : (wholeKm(typed) ?? DEFAULT_STATION_KM)
+
+  const apply = useRef(() => {})
+  useEffect(() => {
+    apply.current = () => {
+      if (on && typedKm !== stationKm) {
+        onChange({ ...filter, stationKm: typedKm })
+      }
+    }
+  })
+  useEffect(() => {
+    if (typed === null) return
+    const timer = setTimeout(() => apply.current(), KM_SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [typed])
+  // The sheet can close before the wait ends, and the limit must still apply.
+  useEffect(() => () => apply.current(), [])
+
+  return (
+    <Column gap="sm">
+      <Legend
+        label="Railway station"
+        values={NEAR_STATION}
+        selected={on ? NEAR_STATION[0] : null}
+        onToggle={() => {
+          setTyped(null)
+          onChange({ ...filter, stationKm: on ? null : DEFAULT_STATION_KM })
+        }}
+        describe={(value) => value}
+      />
+      {on ? (
+        <>
+          <KmField
+            label="Within"
+            value={
+              typed ??
+              (stationKm === DEFAULT_STATION_KM ? '' : String(stationKm))
+            }
+            onChange={setTyped}
+            placeholder={String(DEFAULT_STATION_KM)}
+          />
+          <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>
+            In a straight line from the station to the base village. The road is
+            longer.
+          </Typography>
+        </>
+      ) : null}
+    </Column>
   )
 }
 

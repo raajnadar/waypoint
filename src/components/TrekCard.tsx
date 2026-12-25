@@ -42,6 +42,11 @@ interface TrekCardProps {
   seasonMark?: SeasonMark
   /** From the reader to the base village, in a straight line. */
   distanceKm?: number
+  /**
+   * From the railway station of the route to the base village. Only while the
+   * station filter is on.
+   */
+  stationKm?: number
   /** Called when the pointer enters or leaves the plate. Web only. */
   onHover?: (hovered: boolean) => void
   /**
@@ -68,7 +73,11 @@ const SEASON_MARK_LABEL: Record<SeasonMark, string> = {
 /** How many trail features a plate names. The others go into `+2`. */
 const PLATE_FEATURES = 3
 
-const FEATURE_ROW: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 6 }
+const FEATURE_ROW: ViewStyle = {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: 6,
+}
 
 /** Resting lift of a plate above the sheet, in points. */
 const LIFT = 3
@@ -106,6 +115,11 @@ export const PLATE_SHOWN = { opacity: 1, translateY: 0 }
 /** Where a leaving plate goes: up the same 12pt it settled through. */
 export const PLATE_EXIT = { opacity: 0, translateY: -12 }
 
+/** Under 0.5 km rounds to "0 KM", which looks like a fault. */
+function wholeKm(km: number) {
+  return Math.max(1, Math.round(km))
+}
+
 export function TrekCard({
   trek,
   route,
@@ -115,6 +129,7 @@ export function TrekCard({
   lit = false,
   seasonMark,
   distanceKm,
+  stationKm,
   onHover,
   animateLayout = true,
   onExitEnd,
@@ -128,14 +143,16 @@ export function TrekCard({
   const moreFeatures = features.length - PLATE_FEATURES
 
   const photo = trek.enrichment?.imageUrl
-  // Under 0.5 km rounds to "0 KM", which looks like a fault.
-  const km =
-    distanceKm === undefined ? undefined : Math.max(1, Math.round(distanceKm))
+  const km = distanceKm === undefined ? undefined : wholeKm(distanceKm)
+  const station =
+    route.station && stationKm !== undefined
+      ? { name: route.station.name, km: wholeKm(stationKm) }
+      : undefined
 
   return (
     <LinkPressable
       href={href}
-      accessibilityLabel={`${trek.name}, ${trek.subtitle}${km === undefined ? '' : `, ${km} kilometres away`}${seasonMark ? `, ${SEASON_MARK_LABEL[seasonMark].toLowerCase()} now` : ''}`}
+      accessibilityLabel={`${trek.name}, ${trek.subtitle}${km === undefined ? '' : `, ${km} kilometres away`}${station ? `, ${station.km} km from ${station.name} station` : ''}${seasonMark ? `, ${SEASON_MARK_LABEL[seasonMark].toLowerCase()} now` : ''}`}
       initial={PLATE_ENTER}
       animate={PLATE_SHOWN}
       // A filtered-out plate rises the same 12pt it settled through, so
@@ -295,6 +312,13 @@ export function TrekCard({
                 value={`${route.distanceKm} km`}
               />
             )}
+            {station ? (
+              <IconStat
+                icon="train"
+                name="Railway station"
+                value={`${station.name} · ${station.km} km`}
+              />
+            ) : null}
             {full ? (
               <IconStat
                 icon={STAT_ICON.height}
@@ -342,9 +366,7 @@ export function FeatureTag({ children }: { children: string }) {
         backgroundColor: theme.colors.surfaceVariant,
       }}
     >
-      <Typography variant="labelMedium">
-        {children}
-      </Typography>
+      <Typography variant="labelMedium">{children}</Typography>
     </View>
   )
 }

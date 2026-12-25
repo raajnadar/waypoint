@@ -22,6 +22,7 @@ import {
   routeForFilter,
   SORT_ORDER,
   sortTreks,
+  stationDistanceKm,
   type FilterParams,
   type SortKey,
   type TrekFilter,
@@ -204,7 +205,8 @@ export default function GalleryScreen() {
 
   // The URL holds the filter, so a reload keeps it and a link shares it. The
   // static export renders the full list, so the query waits for hydration.
-  const { grade, season, sort, q } = useLocalSearchParams<FilterParams>()
+  const { grade, season, station, sort, q } =
+    useLocalSearchParams<FilterParams>()
   const hydrated = useHydrated()
 
   // A controlled field must get its new text in the same update as the key
@@ -212,9 +214,20 @@ export default function GalleryScreen() {
   // its own text from the first key, and the URL only seeds it.
   const [typed, setTyped] = useState<string | null>(null)
 
+  // A hosted or saved copy from before the field has no stations. Then a link
+  // with a station limit shows every trek, not none.
+  const hasStations = useMemo(
+    () => treks.some((trek) => trek.routes.some((route) => route.station)),
+    [treks],
+  )
+  const stationParam = hasStations ? station : undefined
+
   const urlFilter = useMemo(
-    () => (hydrated ? filterFromParams({ grade, season, sort, q }) : NO_FILTER),
-    [hydrated, grade, season, sort, q],
+    () =>
+      hydrated
+        ? filterFromParams({ grade, season, station: stationParam, sort, q })
+        : NO_FILTER,
+    [hydrated, grade, season, stationParam, sort, q],
   )
   const query = typed ?? urlFilter.query
   const settledQuery = useSettledText(query, SEARCH_SETTLE_MS, typed === null)
@@ -269,7 +282,7 @@ export default function GalleryScreen() {
   }, [treks.length])
 
   function renderPlate(trek: EnrichedTrek, index: number) {
-    // A grade filter can pick a route other than the usual one. The link
+    // A grade or a station filter can pick a route other than the usual one. The link
     // carries it, so the detail opens on it.
     const route = routeForFilter(trek, filter)
     const href =
@@ -293,6 +306,9 @@ export default function GalleryScreen() {
           lit={trek.id === litId}
           seasonMark={marks?.get(trek.id)}
           distanceKm={at ? baseDistanceKm(at, route) : undefined}
+          stationKm={
+            filter.stationKm === null ? undefined : stationDistanceKm(route)
+          }
           onHover={(hovered) => setLitId(hovered ? trek.id : null)}
         />
       </Stagger>
@@ -359,6 +375,7 @@ export default function GalleryScreen() {
                   filter={fieldFilter}
                   onChange={handleFilter}
                   matches={visible.length}
+                  hasStations={hasStations}
                 />
 
                 {/*

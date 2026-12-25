@@ -27,6 +27,9 @@ You can install it from the browser as an app.
 
 - Find a trek by name, district or village. Filter the treks by grade and
   season.
+- Show only the treks near a railway station: within 10 km, or a limit that
+  you type. The distance is a straight line from the station to the base
+  village.
 - Sort the treks by height, climb, time up or distance from you.
 - Directions to a trek. The location button in the top bar uses your
   location, or a place that you type, such as your town or your station.
