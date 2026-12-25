@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import type { TrekEnrichment } from './types'
 
 const ENDPOINT = 'https://en.wikipedia.org/w/api.php'
@@ -17,6 +18,12 @@ export const USER_AGENT =
 export const WIKIMEDIA_HEADERS = { 'User-Agent': USER_AGENT }
 
 /**
+ * A browser sends its own agent. The image host doesn't allow ours in its CORS
+ * answer: Chromium ignores the header, but Firefox and Safari block the photo.
+ */
+const IMAGE_HEADERS = Platform.OS === 'web' ? undefined : WIKIMEDIA_HEADERS
+
+/**
  * Fetch a Wikimedia image and return it as a `data:` URI.
  *
  * `upload.wikimedia.org` refuses anonymous clients like the API does, and
@@ -34,7 +41,7 @@ export async function fetchImageAsDataUri(
   signal?: AbortSignal,
 ): Promise<string | undefined> {
   try {
-    const response = await fetch(url, { signal, headers: WIKIMEDIA_HEADERS })
+    const response = await fetch(url, { signal, headers: IMAGE_HEADERS })
     if (!response.ok) return undefined
 
     const blob = await response.blob()
