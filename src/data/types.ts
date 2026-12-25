@@ -32,6 +32,13 @@ export interface Transit {
   note?: string
 }
 
+/** A railway station and its position in decimal degrees. */
+export interface Station {
+  name: string
+  lat: number
+  lon: number
+}
+
 /** One way up a trek, from its base village to the top. */
 export interface Route {
   /** Unique within its trek. The detail URL carries it as `?route=`. */
@@ -42,6 +49,11 @@ export interface Route {
   baseLon: number
   /** From the Copernicus 90 m terrain model at the village, to 10 m. */
   baseElevationM: number
+  /**
+   * Where a traveller leaves the train, not always the nearest station on the
+   * map. Absent in a hosted or saved copy from before the field existed.
+   */
+  station?: Station
   /** One way. Absent when no source states it. */
   distanceKm?: number
   /** One way, as the range the sources give: `[min, max]`. */

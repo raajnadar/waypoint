@@ -130,6 +130,7 @@ minutes to reach a device.
 | `baseVillage`        | string                             | Where the ascent starts.                                         |
 | `baseLat`, `baseLon` | number                             | Position of the base village.                                    |
 | `baseElevationM`     | number                             | Base height, metres, from the terrain model. Below `elevationM`. |
+| `station`            | object, optional                   | Railway station for this route: `name`, `lat`, `lon`. See below. |
 | `distanceKm`         | number, optional                   | One way. Leave it out when no source gives it.                   |
 | `ascentHours`        | `[min, max]`                       | Time up, hours, as the sources give it.                          |
 | `difficulty`         | `easy` \| `moderate` \| `hard`     | Grade. The grade filter matches any route.                       |
@@ -137,6 +138,12 @@ minutes to reach a device.
 | `note`               | string, optional                   | A fact a hiker needs: ladders, a permit, a closure.              |
 | `transit`            | object, optional                   | How to reach the base village by train, bus or jeep. See below.  |
 | `verify`             | array of field names, optional     | Route fields with one source, sources that disagree, or none.    |
+
+`station` is where you leave the train, not always the nearest station on the
+map. It's the `to` of the last train leg in `transit`. A trip that starts with a
+bus gets the main station of that city: Pune, or Nashik Road for Nashik. The
+positions are from
+[OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
 `transit.legs` is the trip in order. Each leg has `modes` and `to`:
 
