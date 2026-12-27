@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "waypoint-reports",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Workers Logs keep the headers of each request, and it is on by default.
+  "observability": { "enabled": false },
+  "send_metrics": false,
+  "vars": { "SITE_URL": "https://waypoint.raajnadar.in" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "waypoint-reports",
+      // `wrangler d1 create waypoint-reports` prints this ID.
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}
