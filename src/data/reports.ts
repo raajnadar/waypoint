@@ -11,7 +11,8 @@ import { readDrafts, writeDrafts } from './savedDrafts'
  * The address of the Worker in `worker/`, which `wrangler deploy` prints. While
  * it is empty, the app hides the report button.
  */
-const LIVE_REPORTS_URL: string = ''
+const LIVE_REPORTS_URL: string =
+  'https://waypoint-reports.raajnadar.workers.dev'
 
 /** The web dev server sends to `wrangler dev`, so a test saves nothing live. */
 const REPORTS_URL =

@@ -14,7 +14,7 @@
       "binding": "DB",
       "database_name": "waypoint-reports",
       // `wrangler d1 create waypoint-reports` prints this ID.
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "fbd586d5-56d3-42f1-93b3-9df740348c97"
     }
   ]
 }
