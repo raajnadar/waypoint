@@ -201,6 +201,7 @@ add a field to the JSON, add it there too.
 1. Edit `public/api/v2/treks.json`.
 2. Keep the field names and types in the tables. Nothing checks them.
 3. Remove a field from `verify` only when a second source confirms the value.
+   The "Not confirmed" link beside that fact then goes away.
 4. Push to `main`. The deploy publishes the file with the site, and the app
    reads the new data on the next start. A native build needs no new release.
 
@@ -209,6 +210,9 @@ add a field to the JSON, add it there too.
 The "Report a wrong detail" button on a trek page opens a short form. The
 reader picks the detail, types the right one, and says how they know it.
 
+- A "Not confirmed" link shows beside each fact that `verify` lists, except the
+  Marathi name. It opens the form with that detail selected. The "It's right"
+  button there fills in the value that the page shows.
 - The report goes to a small Cloudflare Worker, which saves it in a private
   database. The code and the setup are in [`worker/`](worker/README.md).
 - The database holds the trek, the route, the text of the form and the date. It
@@ -218,7 +222,7 @@ reader picks the detail, types the right one, and says how they know it.
   [edit the record](#edit-a-record).
 - With no network, the text stays on the device until the reader sends it.
 
-The button shows only when `LIVE_REPORTS_URL` in `src/data/reports.ts` has the
+The button and the links show only when `LIVE_REPORTS_URL` in `src/data/reports.ts` has the
 address of the Worker.
 
 ## Offline

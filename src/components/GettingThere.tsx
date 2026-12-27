@@ -8,6 +8,7 @@ import {
   type TransitLeg,
   type TransitMode,
 } from '../data/types'
+import { NotConfirmed } from './NotConfirmed'
 
 const ICON_SIZE = 18
 
@@ -79,6 +80,10 @@ export function GettingThere({
         This information comes from trek sites. Buses and jeeps change, so ask
         at the bus stand before you go.
       </Typography>
+
+      <NotConfirmed field="transport">
+        Not confirmed. Do you know it?
+      </NotConfirmed>
     </Column>
   )
 }

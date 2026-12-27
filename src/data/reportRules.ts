@@ -7,6 +7,7 @@ export const REPORT_FIELDS = [
   'water',
   'distance',
   'time',
+  'height',
   'grade',
   'transport',
   'position',

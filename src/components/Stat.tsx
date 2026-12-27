@@ -43,6 +43,8 @@ export interface Fact {
   icon?: string
   /** Shown in place of the value, such as `GradePill`. */
   children?: ReactNode
+  /** Shown under the value. */
+  note?: ReactNode
 }
 
 const FACT_ROW: ViewStyle = {
@@ -55,7 +57,7 @@ const FACT_ROW: ViewStyle = {
 const FACT_ICON: ViewStyle = { paddingTop: 2 }
 
 /** One figure on the trek page: an icon, a caption and the value. */
-export function FactField({ label, value, icon, children }: Fact) {
+export function FactField({ label, value, icon, children, note }: Fact) {
   const theme = useTheme()
 
   return (
@@ -72,6 +74,7 @@ export function FactField({ label, value, icon, children }: Fact) {
         {children ?? (
           <Typography variant="labelLargeEmphasized">{value}</Typography>
         )}
+        {note}
       </Column>
     </View>
   )

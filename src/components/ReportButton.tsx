@@ -1,7 +1,7 @@
-import { Button, Column, Typography } from '@rootnative/components'
+import { Button, Column, Row, Typography } from '@rootnative/components'
 import { BottomSheet } from '@rootnative/components/bottom-sheet'
 import { useTheme } from '@rootnative/core'
-import { useState } from 'react'
+import { createContext, use, useMemo, useState, type ReactNode } from 'react'
 import {
   AccessibilityInfo,
   Keyboard,
@@ -18,6 +18,7 @@ import {
   type ReportField,
 } from '../data/reportRules'
 import {
+  CAN_REPORT,
   EMPTY_DRAFT,
   forgetDraft,
   loadDraft,
@@ -29,6 +30,7 @@ import {
 import {
   capitalise,
   formatHours,
+  unconfirmedFields,
   WATER_LABEL,
   type Route,
   type Trek,
@@ -38,10 +40,14 @@ import { OVERLAY_HOST } from './Tip'
 
 const TITLE = 'Report a wrong detail'
 
-const FIELD_LABEL: Record<ReportField, string> = {
+/** The title when the link beside an unconfirmed detail opened the form. */
+const ENTRY_TITLE = 'Do you know this detail?'
+
+export const FIELD_LABEL: Record<ReportField, string> = {
   water: 'Water',
   distance: 'Distance',
   time: 'Time up',
+  height: 'Summit height',
   grade: 'Grade',
   transport: 'Transport',
   position: 'Map position',
@@ -75,40 +81,57 @@ interface ReportProps {
   route: Route
 }
 
-/** Opens a form where the reader reports a wrong detail of this route. */
-export function ReportButton({ trek, route }: ReportProps) {
+interface ReportActions {
+  /** The details of this route that have no second source. */
+  unconfirmed: ReadonlySet<ReportField>
+  /** Opens the form, with `field` selected when a link beside it asks. */
+  open: (field?: ReportField) => void
+}
+
+const ReportContext = createContext<ReportActions | null>(null)
+
+/** `null` while the Worker has no address, so no link opens the form. */
+export function useReport() {
+  return use(ReportContext)
+}
+
+/** Holds the one form of a trek page, for its button and its links. */
+export function ReportProvider({
+  trek,
+  route,
+  children,
+}: ReportProps & { children: ReactNode }) {
   const theme = useTheme()
-  const [open, setOpen] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [entry, setEntry] = useState<ReportField>()
+  const report = useMemo<ReportActions>(
+    () => ({
+      unconfirmed: unconfirmedFields(trek, route),
+      open: (field) => {
+        setEntry(field)
+        setVisible(true)
+      },
+    }),
+    [trek, route],
+  )
+  if (!CAN_REPORT) return children
+
+  const title = entry ? ENTRY_TITLE : TITLE
 
   function close() {
     if (Platform.OS !== 'web') Keyboard.dismiss()
-    setOpen(false)
+    setVisible(false)
   }
 
   return (
-    <>
-      <Button
-        variant="outlined"
-        shape="square"
-        leadingIcon="flag-outline"
-        containerColor={theme.colors.surfaceContainerLow}
-        contentColor={theme.colors.primary}
-        // `containerColor` also sets the border, so state the outline back.
-        style={{
-          width: '100%',
-          borderWidth: 1,
-          borderColor: theme.colors.outline,
-        }}
-        onPress={() => setOpen(true)}
-      >
-        {TITLE}
-      </Button>
+    <ReportContext value={report}>
+      {children}
       <BottomSheet
-        visible={open}
+        visible={visible}
         onDismiss={close}
         snapPoints={SHEET_SNAP_POINTS}
         hostName={OVERLAY_HOST}
-        accessibilityLabel={TITLE}
+        accessibilityLabel={title}
       >
         <ScrollView
           style={{ flex: 1 }}
@@ -123,7 +146,7 @@ export function ReportButton({ trek, route }: ReportProps) {
         >
           <Column gap="xs">
             <Typography variant="titleLarge" level={2}>
-              {TITLE}
+              {title}
             </Typography>
             <Typography
               variant="bodyMedium"
@@ -132,15 +155,47 @@ export function ReportButton({ trek, route }: ReportProps) {
               {`${trek.name} · ${route.name}`}
             </Typography>
           </Column>
-          <ReportForm trek={trek} route={route} onDone={close} />
+          <ReportForm
+            key={entry}
+            trek={trek}
+            route={route}
+            entry={entry}
+            unconfirmed={report.unconfirmed}
+            onDone={close}
+          />
         </ScrollView>
       </BottomSheet>
-    </>
+    </ReportContext>
+  )
+}
+
+/** Opens the form with no detail selected. */
+export function ReportButton() {
+  const theme = useTheme()
+  const report = useReport()
+
+  return (
+    <Button
+      variant="outlined"
+      shape="square"
+      leadingIcon="flag-outline"
+      containerColor={theme.colors.surfaceContainerLow}
+      contentColor={theme.colors.primary}
+      // `containerColor` also sets the border, so state the outline back.
+      style={{
+        width: '100%',
+        borderWidth: 1,
+        borderColor: theme.colors.outline,
+      }}
+      onPress={() => report?.open()}
+    >
+      {TITLE}
+    </Button>
   )
 }
 
 /** What the page says now. The sheet covers it. */
-function shownValue(field: ReportField, route: Route) {
+function shownValue(field: ReportField, trek: Trek, route: Route) {
   switch (field) {
     case 'water':
       return WATER_LABEL[route.water]
@@ -150,6 +205,8 @@ function shownValue(field: ReportField, route: Route) {
         : `${route.distanceKm} km`
     case 'time':
       return formatHours(route.ascentHours)
+    case 'height':
+      return `${trek.elevationM} m`
     case 'grade':
       return capitalise(route.difficulty)
     default:
@@ -157,28 +214,38 @@ function shownValue(field: ReportField, route: Route) {
   }
 }
 
+interface ReportFormProps extends ReportProps {
+  entry?: ReportField
+  unconfirmed: ReadonlySet<ReportField>
+  onDone: () => void
+}
+
 /** Mounts with each opening, so it starts with the text that wasn't sent. */
 function ReportForm({
   trek,
   route,
+  entry,
+  unconfirmed,
   onDone,
-}: ReportProps & { onDone: () => void }) {
+}: ReportFormProps) {
   const theme = useTheme()
   const muted = theme.colors.onSurfaceVariant
   const of = { trek: trek.id, route: route.id }
-  const [draft, setDraft] = useState(() => loadDraft(of))
+  const draftOf = { ...of, entry }
+  const [draft, setDraft] = useState(() => loadDraft(draftOf))
   const [trap, setTrap] = useState('')
   const [status, setStatus] = useState<'editing' | 'sending' | SendResult>(
     'editing',
   )
   const { field, value, basis } = draft
-  const shown = field ? shownValue(field, route) : undefined
+  const shown = field ? shownValue(field, trek, route) : undefined
+  const isUnconfirmed = field !== null && unconfirmed.has(field)
 
   function change(part: Partial<ReportDraft>) {
     const next = { ...draft, ...part }
     setDraft(next)
     setStatus('editing')
-    saveDraft(of, next)
+    saveDraft(draftOf, next)
   }
 
   async function send() {
@@ -186,7 +253,7 @@ function ReportForm({
     setStatus('sending')
     const result = await sendReport({ ...of, field, value, basis, trap })
     if (result === 'sent') {
-      forgetDraft(of)
+      forgetDraft(draftOf)
       setDraft(EMPTY_DRAFT)
     }
     setStatus(result)
@@ -213,17 +280,31 @@ function ReportForm({
     <>
       <Column gap="sm">
         <Legend
-          label="What's wrong?"
+          label="Which detail?"
           values={REPORT_FIELDS}
           selected={field}
           onToggle={(next) => change({ field: next })}
           display={(entry) => FIELD_LABEL[entry]}
-          describe={(entry) => `Wrong detail: ${FIELD_LABEL[entry]}`}
+          describe={(entry) => `Detail: ${FIELD_LABEL[entry]}`}
         />
         {shown ? (
-          <Typography variant="bodySmall" color={muted}>
-            {`Waypoint shows: ${shown}`}
-          </Typography>
+          <Row gap="sm" align="center">
+            <Typography
+              variant="bodySmall"
+              color={muted}
+              style={{ flexShrink: 1 }}
+            >
+              {`Waypoint shows: ${shown}`}
+            </Typography>
+            {isUnconfirmed && value.trim() === '' ? (
+              <Button
+                variant="text"
+                onPress={() => change({ value: `It's right: ${shown}` })}
+              >
+                It's right
+              </Button>
+            ) : null}
+          </Row>
         ) : null}
       </Column>
 

@@ -1,3 +1,5 @@
+import type { ReportField } from './reportRules'
+
 export type Difficulty = 'easy' | 'moderate' | 'hard'
 export type Season = 'monsoon' | 'winter' | 'summer'
 
@@ -123,6 +125,24 @@ export interface SavedSheet extends TrekData {
   source: string
   /** ISO time of the fetch. */
   savedAt: string
+}
+
+/** The report field of each name that `verify` can hold. */
+const VERIFY_FIELD: Partial<Record<string, ReportField>> = {
+  water: 'water',
+  distanceKm: 'distance',
+  ascentHours: 'time',
+  elevationM: 'height',
+  difficulty: 'grade',
+  transit: 'transport',
+  lat: 'position',
+  lon: 'position',
+}
+
+/** The details of this route that have no second source. */
+export function unconfirmedFields(trek: Trek, route: Route) {
+  const names = [...(trek.verify ?? []), ...(route.verify ?? [])]
+  return new Set(names.flatMap((name) => VERIFY_FIELD[name] ?? []))
 }
 
 /** Where the summit sits. */

@@ -23,8 +23,9 @@ import { goBack } from '../../src/components/goBack'
 import { GradePill } from '../../src/components/GradeMark'
 import { LocationButton } from '../../src/components/LocationButton'
 import { ModalProbe } from '../../src/components/ModalProbe'
+import { NotConfirmed } from '../../src/components/NotConfirmed'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
-import { ReportButton } from '../../src/components/ReportButton'
+import { ReportButton, ReportProvider } from '../../src/components/ReportButton'
 import {
   SettingsMenu,
   SettingsMenuHost,
@@ -261,20 +262,22 @@ export default function TrekDetailScreen() {
             />
           }
         >
-          {wide ? (
-            <WideBody
-              trek={trek}
-              route={route}
-              onRoute={selectRoute}
-              hero={heroImage}
-              stickyTop={headerHeights.collapsed + contentStyle.padding}
-            />
-          ) : (
-            <>
-              {heroImage}
-              <CompactBody trek={trek} route={route} onRoute={selectRoute} />
-            </>
-          )}
+          <ReportProvider trek={trek} route={route}>
+            {wide ? (
+              <WideBody
+                trek={trek}
+                route={route}
+                onRoute={selectRoute}
+                hero={heroImage}
+                stickyTop={headerHeights.collapsed + contentStyle.padding}
+              />
+            ) : (
+              <>
+                {heroImage}
+                <CompactBody trek={trek} route={route} onRoute={selectRoute} />
+              </>
+            )}
+          </ReportProvider>
         </PageScroll>
       </SettingsMenuHost>
       <ModalProbe />
@@ -413,7 +416,7 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
 
       {CAN_REPORT ? (
         <Rise>
-          <ReportButton trek={trek} route={route} />
+          <ReportButton />
         </Rise>
       ) : null}
     </Stagger>
@@ -479,7 +482,7 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
 
           {CAN_REPORT ? (
             <Rise>
-              <ReportButton trek={trek} route={route} />
+              <ReportButton />
             </Rise>
           ) : null}
         </Stagger>
@@ -553,6 +556,7 @@ function SheetHeading({ trek, route }: { trek: EnrichedTrek; route: Route }) {
         <GradePill grade={route.difficulty} />
       </Row>
       <Typography variant="bodyLarge">{trek.subtitle}</Typography>
+      <NotConfirmed field="grade">Grade not confirmed</NotConfirmed>
     </Column>
   )
 }
@@ -755,6 +759,7 @@ function GridReference({ trek }: { trek: EnrichedTrek }) {
     <FactField
       label="Position"
       value={`${at.lat.toFixed(4)}° N  ${at.lon.toFixed(4)}° E`}
+      note={<NotConfirmed field="position" />}
     />
   )
 }
@@ -825,6 +830,7 @@ function plainFacts(trek: EnrichedTrek, route: Route): Fact[] {
   return [
     {
       label: 'Time up',
+      note: <NotConfirmed field="time" />,
       value: formatHours(route.ascentHours),
       icon: STAT_ICON.time,
     },
@@ -833,6 +839,7 @@ function plainFacts(trek: EnrichedTrek, route: Route): Fact[] {
       : [
           {
             label: 'Distance',
+            note: <NotConfirmed field="distance" />,
             value: `${route.distanceKm} km`,
             icon: STAT_ICON.distance,
           },
@@ -844,11 +851,13 @@ function plainFacts(trek: EnrichedTrek, route: Route): Fact[] {
     },
     {
       label: 'Summit height',
+      note: <NotConfirmed field="height" />,
       value: `${trek.elevationM} m`,
       icon: STAT_ICON.height,
     },
     {
       label: 'Water on the trail',
+      note: <NotConfirmed field="water" />,
       value: WATER_LABEL[route.water],
       icon: STAT_ICON.water,
     },
@@ -864,11 +873,13 @@ function facts(trek: EnrichedTrek, route: Route, full: boolean): Fact[] {
   return [
     {
       label: 'Time up',
+      note: <NotConfirmed field="time" />,
       value: formatHours(route.ascentHours),
       icon: STAT_ICON.time,
     },
     {
       label: 'Distance',
+      note: <NotConfirmed field="distance" />,
       value:
         route.distanceKm === undefined ? UNKNOWN : `${route.distanceKm} km`,
       icon: STAT_ICON.distance,
@@ -885,12 +896,14 @@ function facts(trek: EnrichedTrek, route: Route, full: boolean): Fact[] {
     },
     {
       label: 'Summit height',
+      note: <NotConfirmed field="height" />,
       value: `${trek.elevationM} m`,
       icon: STAT_ICON.height,
     },
     { label: 'Base village', value: route.baseVillage, icon: STAT_ICON.base },
     {
       label: 'Water on the trail',
+      note: <NotConfirmed field="water" />,
       value: WATER_LABEL[route.water],
       icon: STAT_ICON.water,
     },

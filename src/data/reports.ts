@@ -52,8 +52,17 @@ export interface ReportDraft {
 
 export const EMPTY_DRAFT: ReportDraft = { field: null, value: '', basis: null }
 
-function draftKey({ trek, route }: Pick<Report, 'trek' | 'route'>) {
-  return `${trek}/${route}`
+/**
+ * Each way into the form has a draft of its own, so a text about the water
+ * never shows in the form that the link beside the distance opens.
+ */
+export interface DraftOf extends Pick<Report, 'trek' | 'route'> {
+  /** The detail whose link opened the form. */
+  entry?: Report['field']
+}
+
+function draftKey({ trek, route, entry }: DraftOf) {
+  return [trek, route, entry].filter(Boolean).join('/')
 }
 
 function allDrafts(): Record<string, Partial<ReportDraft>> {
@@ -65,24 +74,22 @@ function allDrafts(): Record<string, Partial<ReportDraft>> {
   }
 }
 
-/** The unsent report for this route, kept on the device. */
-export function loadDraft(of: Pick<Report, 'trek' | 'route'>): ReportDraft {
+/** The unsent report, kept on the device. A new one has `entry` selected. */
+export function loadDraft(of: DraftOf): ReportDraft {
   const draft = allDrafts()[draftKey(of)]
   return {
-    field: REPORT_FIELDS.find((entry) => entry === draft?.field) ?? null,
+    field:
+      REPORT_FIELDS.find((entry) => entry === draft?.field) ?? of.entry ?? null,
     value: typeof draft?.value === 'string' ? draft.value : '',
     basis: REPORT_BASES.find((entry) => entry === draft?.basis) ?? null,
   }
 }
 
-export function saveDraft(
-  of: Pick<Report, 'trek' | 'route'>,
-  draft: ReportDraft,
-) {
+export function saveDraft(of: DraftOf, draft: ReportDraft) {
   writeDrafts(JSON.stringify({ ...allDrafts(), [draftKey(of)]: draft }))
 }
 
-export function forgetDraft(of: Pick<Report, 'trek' | 'route'>) {
+export function forgetDraft(of: DraftOf) {
   const { [draftKey(of)]: _sent, ...others } = allDrafts()
   writeDrafts(JSON.stringify(others))
 }
