@@ -817,12 +817,24 @@ function Note({ trek }: { trek: EnrichedTrek }) {
 /** Shown for a figure that no source gives. */
 const UNKNOWN = '—'
 
+/** `unknown` is the value when no source gives the distance. */
+function distanceFact({ distanceKm }: Route, unknown: string): Fact {
+  const missing = distanceKm === undefined
+
+  return {
+    label: 'Distance',
+    note: <NotConfirmed field="distance" missing={missing} />,
+    value: missing ? unknown : `${distanceKm} km`,
+    icon: STAT_ICON.distance,
+  }
+}
+
 function seasons(trek: EnrichedTrek) {
   return capitalise(trek.season.join(', '))
 }
 
 /**
- * The `simple` level uses plain words and leaves out a figure that no source
+ * The `simple` level uses plain words, also for a distance that no source
  * gives. A `—` there looks like a fault to a reader who doesn't know the data.
  * The grade isn't here: the heading shows it.
  */
@@ -834,16 +846,7 @@ function plainFacts(trek: EnrichedTrek, route: Route): Fact[] {
       value: formatHours(route.ascentHours),
       icon: STAT_ICON.time,
     },
-    ...(route.distanceKm === undefined
-      ? []
-      : [
-          {
-            label: 'Distance',
-            note: <NotConfirmed field="distance" />,
-            value: `${route.distanceKm} km`,
-            icon: STAT_ICON.distance,
-          },
-        ]),
+    distanceFact(route, 'Not known'),
     {
       label: 'Height gain',
       value: `${elevationGain(trek, route)} m`,
@@ -877,13 +880,7 @@ function facts(trek: EnrichedTrek, route: Route, full: boolean): Fact[] {
       value: formatHours(route.ascentHours),
       icon: STAT_ICON.time,
     },
-    {
-      label: 'Distance',
-      note: <NotConfirmed field="distance" />,
-      value:
-        route.distanceKm === undefined ? UNKNOWN : `${route.distanceKm} km`,
-      icon: STAT_ICON.distance,
-    },
+    distanceFact(route, UNKNOWN),
     {
       label: 'Height gain',
       value: `${elevationGain(trek, route)} m`,

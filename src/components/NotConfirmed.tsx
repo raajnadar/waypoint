@@ -8,6 +8,8 @@ interface NotConfirmedProps {
   field: ReportField
   /** The link text. A fact in a half-width cell has room for two words. */
   children?: string
+  /** True when no source gives the fact, so the page has no value for it. */
+  missing?: boolean
 }
 
 /**
@@ -28,7 +30,8 @@ const LINK: ViewStyle = {
  */
 export function NotConfirmed({
   field,
-  children = 'Not confirmed',
+  missing = false,
+  children = missing ? 'Do you know it?' : 'Not confirmed',
 }: NotConfirmedProps) {
   const theme = useTheme()
   const report = useReport()
@@ -37,7 +40,7 @@ export function NotConfirmed({
   return (
     <Pressable
       role="button"
-      aria-label={`${FIELD_LABEL[field]}: not confirmed. Do you know it?`}
+      aria-label={`${FIELD_LABEL[field]}: ${missing ? 'not known' : 'not confirmed'}. Do you know it?`}
       onPress={() => report.open(field)}
       hitSlop={8}
       style={LINK}

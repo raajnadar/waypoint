@@ -212,7 +212,8 @@ reader picks the detail, types the right one, and says how they know it.
 
 - A "Not confirmed" link shows beside each fact that `verify` lists, except the
   Marathi name. It opens the form with that detail selected. The "It's right"
-  button there fills in the value that the page shows.
+  button there fills in the value that the page shows. When no source gives the
+  distance, the link says "Do you know it?".
 - The report goes to a small Cloudflare Worker, which saves it in a private
   database. The code and the setup are in [`worker/`](worker/README.md).
 - The database holds the trek, the route, the text of the form and the date. It
