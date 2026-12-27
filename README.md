@@ -52,6 +52,8 @@ You can install it from the browser as an app.
 - Light and dark themes, or the theme of your device, in the settings menu.
 - Offline use: the web app installs from the browser, and the phone app keeps
   a saved copy on disk.
+- A form to report a wrong detail, on each trek page. It needs no account. See
+  [Reports of wrong details](#reports-of-wrong-details).
 - A tooltip on each icon button: hover on the web, long press on a phone.
 
 ## Built with
@@ -202,6 +204,23 @@ add a field to the JSON, add it there too.
 4. Push to `main`. The deploy publishes the file with the site, and the app
    reads the new data on the next start. A native build needs no new release.
 
+## Reports of wrong details
+
+The "Report a wrong detail" button on a trek page opens a short form. The
+reader picks the detail, types the right one, and says how they know it.
+
+- The report goes to a small Cloudflare Worker, which saves it in a private
+  database. The code and the setup are in [`worker/`](worker/README.md).
+- The database holds the trek, the route, the text of the form and the date. It
+  doesn't hold a name, a location or an IP address. Cloudflare handles the
+  connection, so it sees the IP address, as each web host does.
+- A report never changes the trek data. Check it with a second source, then
+  [edit the record](#edit-a-record).
+- With no network, the text stays on the device until the reader sends it.
+
+The button shows only when `LIVE_REPORTS_URL` in `src/data/reports.ts` has the
+address of the Worker.
+
 ## Offline
 
 The app works with no network after one visit on the web, or one launch on a
@@ -287,6 +306,7 @@ public/
 ├── manifest.webmanifest  # Lets a browser install the site
 └── sw.js               # The service worker, for offline use on the web
 scripts/pwa/            # precache.mjs writes the list of app files into the worker
+worker/                 # The Cloudflare Worker that saves the reports
 .github/
 ├── assets/             # The logo in this README
 └── workflows/          # deploy-web.yml publishes the web build

@@ -633,7 +633,7 @@ interface LegendProps<T extends string> {
 }
 
 /** One axis of the legend: its caption and its chips. */
-function Legend<T extends string>({
+export function Legend<T extends string>({
   label,
   values,
   selected,

@@ -24,6 +24,7 @@ import { GradePill } from '../../src/components/GradeMark'
 import { LocationButton } from '../../src/components/LocationButton'
 import { ModalProbe } from '../../src/components/ModalProbe'
 import { PageScroll, usePageScroll } from '../../src/components/pageScroll'
+import { ReportButton } from '../../src/components/ReportButton'
 import {
   SettingsMenu,
   SettingsMenuHost,
@@ -58,6 +59,7 @@ import {
 } from '../../src/data/daylight'
 import { useDetailLevel } from '../../src/data/detail'
 import { distanceKm, useHere } from '../../src/data/here'
+import { CAN_REPORT } from '../../src/data/reports'
 import {
   capitalise,
   elevationGain,
@@ -408,6 +410,12 @@ function CompactBody({ trek, route, onRoute }: BodyProps) {
           <Note trek={trek} />
         </Plate>
       </Rise>
+
+      {CAN_REPORT ? (
+        <Rise>
+          <ReportButton trek={trek} route={route} />
+        </Rise>
+      ) : null}
     </Stagger>
   )
 }
@@ -468,6 +476,12 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
               <Note trek={trek} />
             </Plate>
           </Rise>
+
+          {CAN_REPORT ? (
+            <Rise>
+              <ReportButton trek={trek} route={route} />
+            </Rise>
+          ) : null}
         </Stagger>
       </View>
 
