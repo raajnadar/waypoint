@@ -46,7 +46,9 @@
       "output": "static"
     },
     "extra": {
-      "router": {}
+      "router": {
+        "sitemap": false
+      }
     }
   }
 }

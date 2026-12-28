@@ -23,7 +23,9 @@ const SKIP = [
   /^sw\.js$/,
   /^404\.html$/,
   /^\+not-found\.html$/,
-  /^_sitemap\.html$/,
+  // Only a crawler reads them.
+  /^sitemap\.xml$/,
+  /^robots\.txt$/,
   // Only a link preview reads it.
   /^og-image\.png$/,
   // The template of a dynamic route. Each trek has its own page.

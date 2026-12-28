@@ -1485,6 +1485,11 @@
   resolved "https://registry.yarnpkg.com/@rootnative/loupe-probe/-/loupe-probe-0.0.3.tgz#580e2a5da6d52cd87be30175012ad570a4ed25d6"
   integrity sha512-EDgCiX7323UNjxI3xnl5jou+Cl6OLOPD+qZR5wM1e/xIiSE1NLVvEOc7MEfPPOYTT8RjFGAtmIm09RxGwkkipA==
 
+"@rootnative/seo@0.3.0":
+  version "0.3.0"
+  resolved "https://registry.yarnpkg.com/@rootnative/seo/-/seo-0.3.0.tgz#fc682b96826895494a4903b8d21f6400f2220071"
+  integrity sha512-FdcYqeX+5XHvsJYIjmCP18FCdeHr3GUQw0OKxw8bt0xcJMLmwc2Dted/RRhLL3GStUM0RJTj1c1ffzwOYemCqA==
+
 "@rootnative/web-expo@0.2.3":
   version "0.2.3"
   resolved "https://registry.yarnpkg.com/@rootnative/web-expo/-/web-expo-0.2.3.tgz#66d762aa389c7cb1a03a2170e13ead37584591bf"

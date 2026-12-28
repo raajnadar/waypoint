@@ -327,10 +327,13 @@ start it by hand. It runs these steps:
 
 1. `yarn install --frozen-lockfile`
 2. `npx expo export --platform web`
-3. `node scripts/pwa/precache.mjs dist` (see [Offline](#offline))
-4. Copy `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves
+3. `npx --no-install rootnative-seo dist` writes `sitemap.xml` and
+   `robots.txt`. Each page with a canonical link goes in the sitemap, so a new
+   trek needs no extra step.
+4. `node scripts/pwa/precache.mjs dist` (see [Offline](#offline))
+5. Copy `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves
    `404.html` for an unknown path.
-5. Upload `dist/` as the Pages artifact.
+6. Upload `dist/` as the Pages artifact.
 
 Two settings in [app.json](app.json) make this work:
 

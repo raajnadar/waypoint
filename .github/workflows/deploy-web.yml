@@ -29,6 +29,10 @@ jobs:
 
       - run: npx expo export --platform web
 
+      # Writes sitemap.xml and robots.txt from the canonical link of each page.
+      # It can change a page, so it runs before the precache hashes the files.
+      - run: npx --no-install rootnative-seo dist
+
       # Writes the list of app files into the service worker, for offline use
       - run: node scripts/pwa/precache.mjs dist
 
