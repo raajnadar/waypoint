@@ -27,6 +27,11 @@ export function trekUrl(trek: Trek, route: Route = trek.routes[0]) {
   return `${SITE_URL}/trek/${trek.id}${query}`
 }
 
+/** The tags of a page that a search engine must not list. */
+export function notFoundMetadata(name: string): Metadata {
+  return { title: pageTitle(name), robots: 'noindex' }
+}
+
 interface PageMetadataInput {
   name: string
   description: string

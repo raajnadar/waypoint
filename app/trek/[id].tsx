@@ -47,6 +47,7 @@ import { FactField, STAT_ICON, type Fact } from '../../src/components/Stat'
 import { FeatureTag, PHOTO_HEIGHT } from '../../src/components/TrekCard'
 import { useHydrated } from '../../src/components/useHydrated'
 import {
+  notFoundMetadata,
   pageMetadata,
   pageTitle,
   trekDescription,
@@ -79,6 +80,8 @@ import { SURFACE_ALPHA, withAlpha } from '../../src/theme/color'
 import { useCaution } from '../../src/theme/mode'
 import { plate } from '../../src/theme/motion'
 
+const NOT_FOUND_TITLE = 'Trek not found'
+
 /**
  * One HTML file per trek. Without it, GitHub Pages has no file for
  * `/trek/<id>` and answers a direct load with its 404 page.
@@ -98,7 +101,8 @@ export const generateMetadata: GenerateMetadataFunction = async (
   { id },
 ) => {
   const trek = BUNDLED_TREKS.find((entry) => entry.id === id)
-  if (!trek) return null
+  // The export also renders `[id]` itself, as the template of the route.
+  if (!trek) return notFoundMetadata(NOT_FOUND_TITLE)
 
   previewPhotos ??= fetchPhotoUrls(
     BUNDLED_TREKS.map((entry) => entry.wikiTitle),
@@ -148,7 +152,7 @@ export default function TrekDetailScreen() {
     return (
       <Layout immersive style={PAGE_FILL}>
         <Head>
-          <title>{pageTitle('Trek not found')}</title>
+          <title>{pageTitle(NOT_FOUND_TITLE)}</title>
         </Head>
         <PageScroll
           scroll={scroll}
@@ -157,7 +161,7 @@ export default function TrekDetailScreen() {
           header={
             <AppBar
               insetTop
-              title="Trek not found"
+              title={NOT_FOUND_TITLE}
               canGoBack
               onBackPress={goBack}
               style={[headerSurface, barInset]}

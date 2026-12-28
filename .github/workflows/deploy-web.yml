@@ -29,6 +29,9 @@ jobs:
 
       - run: npx expo export --platform web
 
+      # Writes the title and the noindex of the 404 page
+      - run: node scripts/seo/not-found-head.mjs dist
+
       # Writes sitemap.xml and robots.txt from the canonical link of each page.
       # It can change a page, so it runs before the precache hashes the files.
       - run: npx --no-install rootnative-seo dist
@@ -38,6 +41,9 @@ jobs:
 
       # GitHub Pages serves this file for unknown paths
       - run: cp dist/+not-found.html dist/404.html
+
+      # Fails on a page with no title, <h1> or <main>, and on a wrong sitemap
+      - run: npx --no-install rootnative-seo audit dist
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 

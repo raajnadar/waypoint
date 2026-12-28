@@ -180,7 +180,9 @@ export function PageScroll({
     return (
       <>
         {headerBox}
-        <View style={{ flexGrow: 1, minHeight }}>{column}</View>
+        <View role="main" style={{ flexGrow: 1, minHeight }}>
+          {column}
+        </View>
       </>
     )
   }

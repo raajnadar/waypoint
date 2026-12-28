@@ -293,6 +293,7 @@ The Home header draws the mark in `src/components/LogoMark.tsx`.
 ```
 app/
 ├── +html.tsx           # The web page shell: icons, the worker, search data
+├── +not-found.tsx      # The page of an unknown address
 ├── _layout.tsx         # Root layout with ThemeProvider
 ├── index.tsx           # Home: the trek list
 ├── map.tsx             # The map, for a phone
@@ -311,6 +312,7 @@ public/
 ├── manifest.webmanifest  # Lets a browser install the site
 └── sw.js               # The service worker, for offline use on the web
 scripts/pwa/            # precache.mjs writes the list of app files into the worker
+scripts/seo/            # not-found-head.mjs writes the head of the 404 page
 worker/                 # The Cloudflare Worker that saves the reports
 .github/
 ├── assets/             # The logo in this README
@@ -327,13 +329,18 @@ start it by hand. It runs these steps:
 
 1. `yarn install --frozen-lockfile`
 2. `npx expo export --platform web`
-3. `npx --no-install rootnative-seo dist` writes `sitemap.xml` and
+3. `node scripts/seo/not-found-head.mjs dist` writes the title of the 404 page
+   and a `noindex`. The export gives that page no head.
+4. `npx --no-install rootnative-seo dist` writes `sitemap.xml` and
    `robots.txt`. Each page with a canonical link goes in the sitemap, so a new
    trek needs no extra step.
-4. `node scripts/pwa/precache.mjs dist` (see [Offline](#offline))
-5. Copy `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves
+5. `node scripts/pwa/precache.mjs dist` (see [Offline](#offline))
+6. Copy `dist/+not-found.html` to `dist/404.html`, because GitHub Pages serves
    `404.html` for an unknown path.
-6. Upload `dist/` as the Pages artifact.
+7. `npx --no-install rootnative-seo audit dist` checks each page. The deploy
+   stops when a page has no title, `<h1>` or `<main>`, or when the sitemap and
+   the pages disagree.
+8. Upload `dist/` as the Pages artifact.
 
 Two settings in [app.json](app.json) make this work:
 
