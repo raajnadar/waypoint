@@ -6,20 +6,6 @@ import { Keyboard, Platform } from 'react-native'
 type PressableProps = ComponentProps<typeof Motion.Pressable>
 
 /**
- * The child of `<Link asChild>`. On web, `Link` gives its child one handler
- * two times: as `onPress` and as `onClick`. react-native-web drops the
- * `onClick` of a pressable, but `@rootnative/web` passes it to the element.
- * Then one click pushed the screen two times, and Back needed two presses.
- * This drops the `onClick`, so only `onPress` opens the screen.
- */
-function SinglePress({
-  onClick: _onClick,
-  ...props
-}: PressableProps & { onClick?: unknown }) {
-  return <Motion.Pressable {...props} />
-}
-
-/**
  * A page with `pressWithKeyboard` keeps the keyboard up on a press, and it
  * would stay over the next screen. Web has no `pressWithKeyboard`.
  */
@@ -30,6 +16,11 @@ const closeKeyboard =
  * A `Motion.Pressable` that opens `href`. On web it renders as an `<a href>`,
  * so Cmd-click, a new tab and Copy Link work.
  *
+ * Keep the `onPress` on `Link`, also when it is `undefined`. On web, `Link`
+ * gives its child one handler two times: as `onPress` and as `onClick`.
+ * `@rootnative/web` runs both, so one click pushes the screen two times. The
+ * `onPress` here replaces the first one, and only `onClick` opens the screen.
+ *
  * `Slot` under `Link asChild` throws on an array `style`, so `style` must stay
  * one object.
  */
@@ -39,7 +30,7 @@ export function LinkPressable({
 }: PressableProps & { href: Href }) {
   return (
     <Link href={href} push asChild onPress={closeKeyboard}>
-      <SinglePress {...props} />
+      <Motion.Pressable {...props} />
     </Link>
   )
 }
