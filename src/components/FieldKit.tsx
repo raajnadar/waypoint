@@ -39,6 +39,10 @@ export function mapsUrl({ lat, lon, label }: Place) {
  * fix. The fix of this app is approximate, and from a start far from the
  * reader a maps app gives only a preview, not turn-by-turn directions.
  * `geo:` has no route, so Android gets the Google Maps link.
+ *
+ * The link holds the reader's start. `src/data/analytics.ts` finds it by
+ * `origin=` and `saddr=` and sends no click event for it. Change the two
+ * together.
  */
 export function directionsUrl({ lat, lon }: Place, start?: Point) {
   const to = `${lat},${lon}`

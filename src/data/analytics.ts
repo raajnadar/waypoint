@@ -6,20 +6,46 @@ import { SITE_URL } from './site'
  */
 const POSTHOG_TOKEN = 'phc_zzqPB2s6iXzvtCVvUAR8MXUjtQWrYXtBdicx4QvWaY2h'
 
+/** The attributes that hold text for a person, not for the browser. */
+const TEXT_ATTRIBUTES = [
+  'aria-label',
+  'aria-description',
+  'aria-valuetext',
+  'title',
+  'alt',
+  'placeholder',
+]
+
 /**
  * PostHog keeps its ID in `localStorage`, with no cookie, so a reader who
  * comes back on another day counts once.
  *
- * Autocapture and session replay stay off. A trek card shows the distance
- * from the reader's position, and the two would send that text. The page
- * views are enough to count the readers.
+ * The reader's position must not leave the page. A trek card shows the
+ * distance from it, in its text and in its label, and the location button
+ * names the place. So a click event has no text and none of
+ * `TEXT_ATTRIBUTES`, and session replay stays off. The `href` of a link stays
+ * in the event: it tells which trek or which site the reader opened.
+ *
+ * The directions link is the exception. `directionsUrl` in `FieldKit` writes
+ * the reader's start into its `href`, as `origin=` or `saddr=`, so a click on
+ * it sends no event. Change the two together.
  */
 const POSTHOG_CONFIG = {
   api_host: 'https://eu.i.posthog.com',
   defaults: '2026-08-30',
   persistence: 'localStorage',
   capture_pageview: false,
-  autocapture: false,
+  autocapture: {
+    // A list here replaces the two defaults of the SDK, so they stay in it.
+    css_selector_ignorelist: [
+      '.ph-no-autocapture',
+      '[data-ph-no-autocapture]',
+      'a[href*="origin="]',
+      'a[href*="saddr="]',
+    ],
+    element_attribute_ignorelist: TEXT_ATTRIBUTES,
+  },
+  mask_all_text: true,
   disable_session_recording: true,
 }
 
