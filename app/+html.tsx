@@ -4,6 +4,7 @@ import {
 } from '@rootnative/inertia/static-export'
 import { useServerDocumentContext } from 'expo-router/html'
 import type { PropsWithChildren } from 'react'
+import { analyticsScript } from '../src/data/analytics'
 import { SITE_NAME, SITE_URL } from '../src/data/site'
 import { KEY, SHEET_PENDING } from '../src/theme/savedMode'
 import { CONTOUR } from '../src/theme/survey'
@@ -88,6 +89,7 @@ export default function Html({ children }: PropsWithChildren) {
           not hydrate.
         */}
         {headNodes}
+        <script dangerouslySetInnerHTML={{ __html: analyticsScript() }} />
       </head>
       <body {...bodyAttributes}>
         {children}
