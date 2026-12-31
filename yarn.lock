@@ -1475,10 +1475,10 @@
   resolved "https://registry.yarnpkg.com/@rootnative/inertia/-/inertia-0.1.4.tgz#704e6d57e6578f95fa936d6a4cf86460d33153db"
   integrity sha512-d5ufn46q8ADeyPrB1KzcQubXtgR9Ukdzr6P8ZKKbUCrgHNEaBThzpRImO6qKSD0oU168NAevX9qSDJPq6f7opA==
 
-"@rootnative/loupe-probe@0.0.3":
-  version "0.0.3"
-  resolved "https://registry.yarnpkg.com/@rootnative/loupe-probe/-/loupe-probe-0.0.3.tgz#580e2a5da6d52cd87be30175012ad570a4ed25d6"
-  integrity sha512-EDgCiX7323UNjxI3xnl5jou+Cl6OLOPD+qZR5wM1e/xIiSE1NLVvEOc7MEfPPOYTT8RjFGAtmIm09RxGwkkipA==
+"@rootnative/loupe-probe@0.1.6":
+  version "0.1.6"
+  resolved "https://registry.yarnpkg.com/@rootnative/loupe-probe/-/loupe-probe-0.1.6.tgz#ef80822129705b018611e15c29c2f1f61a9fa0ff"
+  integrity sha512-vCq+gVZ/iCSW1T04rG1pgzfjSkQaPmArf3KuKs7bj3oaliQFHl6+gYEZXCZ6bsVtVNOi6cMNSAHGiFm/WyafoA==
 
 "@rootnative/material3@0.3.0-next.0":
   version "0.3.0-next.0"
