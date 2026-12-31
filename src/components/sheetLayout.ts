@@ -1,12 +1,13 @@
 import {
   breakpoints,
-  defaultTopAppBarTokens,
   useBreakpointValue,
   useTheme,
   useWindowDimensions,
 } from '@rootnative/core'
 import { useColorTransition, useTransform } from '@rootnative/inertia'
 import type { SharedValue } from '@rootnative/inertia/reanimated'
+import { defaultTopAppBarTokens } from '@rootnative/material3/theme'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { useMemo } from 'react'
 import { HEADER_ALPHA, withAlpha } from '../theme/color'
 import {
@@ -184,7 +185,7 @@ export function useSheetBarInset(
   { padding, maxWidth }: SheetContentStyle,
   { leading = false }: { leading?: boolean } = {},
 ): ViewStyle {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const { width } = useWindowDimensions()
   const bar = theme.topAppBar ?? defaultTopAppBarTokens
   const gutter = Math.max((width - maxWidth) / 2, 0) + padding
@@ -251,7 +252,7 @@ export interface SheetHeaderHeights {
 export function useSheetHeaderHeights(
   variant: 'small' | 'large',
 ): SheetHeaderHeights {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const collapsed = theme.topAppBar?.smallContainerHeight ?? 64
   const expanded =
     variant === 'large'
@@ -332,7 +333,7 @@ const HEADER_SETTLED_AT = 56
  *    title.
  */
 export function useSheetHeaderSurface(scrollY: SharedValue<number>) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const container = theme.colors.surfaceContainer
   const clear = useMemo(() => withAlpha(container, 0), [container])
   const settled = useMemo(() => withAlpha(container, HEADER_ALPHA), [container])

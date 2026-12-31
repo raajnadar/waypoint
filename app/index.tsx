@@ -1,7 +1,8 @@
-import { AppBar, Column, Layout, Row, Typography } from '@rootnative/components'
-import { FAB } from '@rootnative/components/fab'
 import { useTheme, useWindowDimensions } from '@rootnative/core'
 import { Motion, Presence, Stagger, usePresence } from '@rootnative/inertia'
+import { AppBar, Column, Layout, Row, Typography } from '@rootnative/material3'
+import { FAB } from '@rootnative/material3/fab'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -160,7 +161,7 @@ export function generateMetadata() {
  * transition rather than mounting them again.
  */
 export default function GalleryScreen() {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const { treks, loading, savedAt } = useTreks()
   const scroll = usePageScroll()
   const wide = useWideSheet()
@@ -604,7 +605,7 @@ const FLOAT = {
  * at the bottom, so the bar keeps only the location and the settings.
  */
 function MapFab() {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const { bottom } = useSafeAreaInsets()
 
   return (
@@ -634,7 +635,7 @@ interface MapPanelProps {
 
 /** The index to sheets beside the plates, on a wide window. */
 function MapPanel({ treks, litId, onLight, top, maxHeight }: MapPanelProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <View

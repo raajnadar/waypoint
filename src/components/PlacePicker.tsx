@@ -1,8 +1,9 @@
-import { Column, IconButton, Row, Typography } from '@rootnative/components'
-import { BottomSheet } from '@rootnative/components/bottom-sheet'
-import { Icon } from '@rootnative/components/icon'
-import { List, ListItem } from '@rootnative/components/list'
 import { useTheme } from '@rootnative/core'
+import { Column, IconButton, Row, Typography } from '@rootnative/material3'
+import { BottomSheet } from '@rootnative/material3/bottom-sheet'
+import { Icon } from '@rootnative/material3/icon'
+import { List, ListItem } from '@rootnative/material3/list'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { Link } from 'expo-router'
 import {
   useEffect,
@@ -122,7 +123,7 @@ interface LocationPanelProps {
 
 /** Mounts with each opening, so each search starts empty. */
 function LocationPanel({ onDone, focusSearch = false }: LocationPanelProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const muted = theme.colors.onSurfaceVariant
   const [query, setQuery] = useState('')
   const settled = useSettledText(query.trim(), SEARCH_SETTLE_MS)
@@ -238,7 +239,7 @@ function useDeviceStart(onFound: () => void) {
 
 /** The start the app uses now. */
 function StartRow() {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const here = useHere()
   if (here.status !== 'found') return null
   const { primary } = theme.colors
@@ -271,7 +272,7 @@ interface ResultsProps {
 }
 
 function Results({ search, query, onChoose }: ResultsProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const muted = theme.colors.onSurfaceVariant
 
   if (search.status === 'idle') {
@@ -308,7 +309,7 @@ function Results({ search, query, onChoose }: ResultsProps) {
 }
 
 function Hint({ children }: { children: string }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <Typography variant="bodyMedium" color={theme.colors.onSurfaceVariant}>
@@ -318,7 +319,7 @@ function Hint({ children }: { children: string }) {
 }
 
 function SourceLink({ href, children }: { href: string; children: string }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <Link

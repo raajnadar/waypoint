@@ -1,4 +1,3 @@
-import { IconButton, Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import {
   GestureDetector,
@@ -18,6 +17,8 @@ import {
 } from '@rootnative/inertia'
 import { MotionLine } from '@rootnative/inertia-svg'
 import { Animated, useAnimatedStyle } from '@rootnative/inertia/reanimated'
+import { IconButton, Row, Typography } from '@rootnative/material3'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import type { Href } from 'expo-router'
 import {
   useCallback,
@@ -512,7 +513,7 @@ export function SheetIndex({
   onLight,
   footer,
 }: SheetIndexProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const contour = useContour()
   const animate = useAnimator()
   const [available, setAvailable] = useState(0)
@@ -1194,7 +1195,7 @@ function StationLabel({
   lit: boolean
   align?: LabelPlacement['align']
 }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const ground = lit
     ? theme.colors.secondaryContainer
     : theme.colors.surfaceContainer
@@ -1256,7 +1257,7 @@ const DOT = 14
 
 /** The map symbol for a trek: a dot in the colour of its usual route's grade. */
 function StationSymbol({ grade }: { grade: Difficulty }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const grades = useGradeColors()
 
   return (

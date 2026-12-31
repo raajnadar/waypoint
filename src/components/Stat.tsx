@@ -1,6 +1,7 @@
-import { Column, Row, Typography } from '@rootnative/components'
-import { Icon } from '@rootnative/components/icon'
 import { useTheme } from '@rootnative/core'
+import { Column, Row, Typography } from '@rootnative/material3'
+import { Icon } from '@rootnative/material3/icon'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import type { ReactNode } from 'react'
 import { View, type ViewStyle } from 'react-native'
 
@@ -27,7 +28,7 @@ interface IconStatProps {
 
 /** One figure on a card: an icon and its value, with no caption. */
 export function IconStat({ icon, value, name }: IconStatProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <Row gap="xs" align="center" accessible accessibilityLabel={`${name} ${value}`}>
@@ -58,7 +59,7 @@ const FACT_ICON: ViewStyle = { paddingTop: 2 }
 
 /** One figure on the trek page: an icon, a caption and the value. */
 export function FactField({ label, value, icon, children, note }: Fact) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <View style={FACT_ROW}>

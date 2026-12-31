@@ -1,5 +1,6 @@
-import { AppBar, Button, Layout, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
+import { AppBar, Button, Layout, Typography } from '@rootnative/material3'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { Link } from 'expo-router'
 import Head from 'expo-router/head'
 import { goBack } from '../src/components/goBack'
@@ -24,7 +25,7 @@ const TITLE = 'Page not found'
  * file. Change the title in both places.
  */
 export default function NotFoundScreen() {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const scroll = usePageScroll()
   const contentStyle = useSheetContentStyle(PLATE_GAP)
   const barInset = useSheetBarInset(contentStyle, { leading: true })

@@ -1,6 +1,7 @@
-import { IconButton } from '@rootnative/components'
-import { Icon } from '@rootnative/components/icon'
 import { useTheme } from '@rootnative/core'
+import { IconButton } from '@rootnative/material3'
+import { Icon } from '@rootnative/material3/icon'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { useState, type ComponentRef, type Ref } from 'react'
 import {
   Platform,
@@ -42,7 +43,7 @@ export function FindField({
   placeholder,
   ...inputProps
 }: FindFieldProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const [focused, setFocused] = useState(false)
   const body = theme.typography.bodyMedium
 

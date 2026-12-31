@@ -1,5 +1,6 @@
-import { Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
+import { Typography } from '@rootnative/material3'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { Pressable, type ViewStyle } from 'react-native'
 import type { ReportField } from '../data/reportRules'
 import { FIELD_LABEL, useReport } from './ReportButton'
@@ -33,7 +34,7 @@ export function NotConfirmed({
   missing = false,
   children = missing ? 'Do you know it?' : 'Not confirmed',
 }: NotConfirmedProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const report = useReport()
   if (!report?.unconfirmed.has(field)) return null
 

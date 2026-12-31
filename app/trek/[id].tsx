@@ -1,3 +1,5 @@
+import { useTheme } from '@rootnative/core'
+import { Motion, Stagger } from '@rootnative/inertia'
 import {
   AppBar,
   Card,
@@ -7,10 +9,9 @@ import {
   Row,
   Skeleton,
   Typography,
-} from '@rootnative/components'
-import { Icon } from '@rootnative/components/icon'
-import { useTheme } from '@rootnative/core'
-import { Motion, Stagger } from '@rootnative/inertia'
+} from '@rootnative/material3'
+import { Icon } from '@rootnative/material3/icon'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { router, useLocalSearchParams } from 'expo-router'
 import Head from 'expo-router/head'
 import type { GenerateMetadataFunction } from 'expo-server'
@@ -128,7 +129,7 @@ export const generateMetadata: GenerateMetadataFunction = async (
  * Everything under the hero rises in after it, in reading order — see `Rise`.
  */
 export default function TrekDetailScreen() {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const {
     id,
     via,
@@ -508,7 +509,7 @@ function WideBody({ trek, route, onRoute, hero, stickyTop }: WideBodyProps) {
  * is hard to read where a contour crosses it.
  */
 function Plate({ children }: { children: ReactNode }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <Card
@@ -543,7 +544,7 @@ function FactPanel({ trek, route, onRoute }: BodyProps) {
 }
 
 function SheetHeading({ trek, route }: { trek: EnrichedTrek; route: Route }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const full = useDetailLevel() === 'full'
 
   return (
@@ -590,7 +591,7 @@ function FactGrid({ trek, route }: { trek: EnrichedTrek; route: Route }) {
 
 /** What the reader meets on the trail, the hardest first. */
 function TrailFeatures({ trek }: { trek: EnrichedTrek }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const features = trailFeatures(trek)
   if (features.length === 0) return null
 
@@ -613,7 +614,7 @@ function TrailFeatures({ trek }: { trek: EnrichedTrek }) {
  * press on the selected part keeps it: a trek always shows one route.
  */
 function RoutePicker({ trek, route, onRoute }: BodyProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   if (trek.routes.length < 2) return null
 
   return (
@@ -698,7 +699,7 @@ function RouteNote({ route }: { route: Route }) {
  * The `simple` level shows only the latest start, and says why in one line.
  */
 function Daylight({ trek, route }: { trek: EnrichedTrek; route: Route }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const hydrated = useHydrated()
   const full = useDetailLevel() === 'full'
   const [today] = useState(() => new Date())
@@ -775,7 +776,7 @@ function GridReference({ trek }: { trek: EnrichedTrek }) {
  * place the reader chose is the start of the route: they may not be there.
  */
 function BaseInMaps({ route }: { route: Route }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const here = useHere()
   const place = {
     lat: route.baseLat,
@@ -809,7 +810,7 @@ function BaseInMaps({ route }: { route: Route }) {
 }
 
 function Note({ trek }: { trek: EnrichedTrek }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <Typography variant="bodySmall" color={theme.colors.onSurfaceVariant}>

@@ -1,6 +1,7 @@
-import { Card, Row, Skeleton, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { Motion, usePresence } from '@rootnative/inertia'
+import { Card, Row, Skeleton, Typography } from '@rootnative/material3'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import type { Href } from 'expo-router'
 import { View, type ViewStyle } from 'react-native'
 import { useDetailLevel } from '../data/detail'
@@ -134,7 +135,7 @@ export function TrekCard({
   animateLayout = true,
   onExitEnd,
 }: TrekCardProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const presence = usePresence()
   const full = useDetailLevel() === 'full'
   const leaving = presence?.isPresent === false
@@ -355,7 +356,7 @@ export function TrekCard({
 
 /** One trail feature, as a tag. Also on the trek page. */
 export function FeatureTag({ children }: { children: string }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <View

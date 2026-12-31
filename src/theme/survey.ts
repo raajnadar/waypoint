@@ -1,10 +1,11 @@
+import type { TypographyToken } from '@rootnative/core'
 import {
   applyRoundness,
   darkTheme,
   defaultTopAppBarTokens,
   lightTheme,
-} from '@rootnative/core'
-import type { MaterialTheme, TypographyToken } from '@rootnative/core'
+} from '@rootnative/material3/theme'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import type { Difficulty } from '../data/types'
 import { FACE } from './fonts'
 

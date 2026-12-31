@@ -1,6 +1,7 @@
-import { Button, IconButton, Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
 import { Motion, Presence } from '@rootnative/inertia'
+import { Button, IconButton, Row, Typography } from '@rootnative/material3'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { Link } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Platform, Share } from 'react-native'
@@ -109,7 +110,7 @@ interface ShareContent {
  * window, so the message would sit at the end of the page.
  */
 export function ShareButton({ title, message, url }: ShareContent) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const [copiedAt, setCopiedAt] = useState<number>()
   const barButton = useBarButton()
 

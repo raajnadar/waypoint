@@ -1,5 +1,6 @@
-import { IconButton } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
+import { IconButton } from '@rootnative/material3'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { useRef, useState, type ComponentRef } from 'react'
 import { View } from 'react-native'
 import { useHere, type Here } from '../data/here'
@@ -61,7 +62,7 @@ function faceOf(here: Here): Face {
  * and a trek page gives directions to it.
  */
 export function LocationButton() {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const barButton = useBarButton()
   const here = useHere()
   const face = faceOf(here)
