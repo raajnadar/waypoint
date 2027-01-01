@@ -1455,10 +1455,10 @@
     invariant "^2.2.4"
     nullthrows "^1.1.1"
 
-"@rootnative/core@0.3.0-next.0":
-  version "0.3.0-next.0"
-  resolved "https://registry.yarnpkg.com/@rootnative/core/-/core-0.3.0-next.0.tgz#dccf6ed992aa85039aed9ec98bf5ce56a4acf5c4"
-  integrity sha512-e67i2t60xqfcgJcVD+smrnr00KwIdsaOOBr84+IMHr3G5OK23KtKpC/TfOIWvAJ09r7hNxP1WUCzXS+wwAQhMw==
+"@rootnative/core@0.3.0":
+  version "0.3.0"
+  resolved "https://registry.yarnpkg.com/@rootnative/core/-/core-0.3.0.tgz#06d8c20aeb5b77834665029b1f30134904bdb5c2"
+  integrity sha512-lwTpQljR0NOh/ULstwX28aI/26O5qJ2wCVKTqPdlMFi2/LJbidUZ431rFRR91vvx6uBBWKT4C5BvzH3LGN6GIg==
 
 "@rootnative/impulse@0.0.4":
   version "0.0.4"
@@ -1480,10 +1480,10 @@
   resolved "https://registry.yarnpkg.com/@rootnative/loupe-probe/-/loupe-probe-0.1.6.tgz#ef80822129705b018611e15c29c2f1f61a9fa0ff"
   integrity sha512-vCq+gVZ/iCSW1T04rG1pgzfjSkQaPmArf3KuKs7bj3oaliQFHl6+gYEZXCZ6bsVtVNOi6cMNSAHGiFm/WyafoA==
 
-"@rootnative/material3@0.3.0-next.0":
-  version "0.3.0-next.0"
-  resolved "https://registry.yarnpkg.com/@rootnative/material3/-/material3-0.3.0-next.0.tgz#454b9aa038e288b045b4e6b63f09a54672ee7eb6"
-  integrity sha512-dzP7Dr5+Q+DNUBVuVAOj2UP4Dp0pmYacI02OPr5OLq7jU/9NUZo4fMHGIDfSM5xBpNZ7PcHGDgPWU9HX+5StUA==
+"@rootnative/material3@0.3.0":
+  version "0.3.0"
+  resolved "https://registry.yarnpkg.com/@rootnative/material3/-/material3-0.3.0.tgz#4e2ee51d5443e3176579a8c9c77ffbaefe56836c"
+  integrity sha512-JTmzsOWuHxCi/0VttRPNJ4FfCjW+yLZEtxrWccEY2qnUK3UFkXvB9HIgha00YTnspj84j1KspaenurEy8nexEA==
 
 "@rootnative/seo@0.3.0":
   version "0.3.0"
