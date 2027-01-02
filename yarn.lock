@@ -1442,7 +1442,7 @@
   resolved "https://registry.yarnpkg.com/@react-native/normalize-colors/-/normalize-colors-0.88.1.tgz#9c91cefe19a675b59c90216c8f77bc991c135a7a"
   integrity sha512-2SAKiLyZRf+peBLkhhJWGY5vC26w1Uj9QBgUZvjAnOxjgeEKUGBE5riPS0R7+YoqSrRL0w8ucwZB4M+vvy9HMg==
 
-"@react-native/normalize-colors@0.88.2":
+"@react-native/normalize-colors@0.88.2", "@react-native/normalize-colors@^0.88.1":
   version "0.88.2"
   resolved "https://registry.yarnpkg.com/@react-native/normalize-colors/-/normalize-colors-0.88.2.tgz#1eed501eebf49ebee0b4666297b22b7d14a65e2d"
   integrity sha512-mNyPIowOVF69TtapUamISRBdvUd5KHMlUhRz72837XoZyQkL/XM6X/oa7lMlSth+WyMlztPEiQtmWOiDK0UtlQ==
@@ -1455,10 +1455,10 @@
     invariant "^2.2.4"
     nullthrows "^1.1.1"
 
-"@rootnative/core@0.3.0":
-  version "0.3.0"
-  resolved "https://registry.yarnpkg.com/@rootnative/core/-/core-0.3.0.tgz#06d8c20aeb5b77834665029b1f30134904bdb5c2"
-  integrity sha512-lwTpQljR0NOh/ULstwX28aI/26O5qJ2wCVKTqPdlMFi2/LJbidUZ431rFRR91vvx6uBBWKT4C5BvzH3LGN6GIg==
+"@rootnative/core@0.3.1":
+  version "0.3.1"
+  resolved "https://registry.yarnpkg.com/@rootnative/core/-/core-0.3.1.tgz#acd5a96b4348b70c3e7f3427e8dc1224e20de5d1"
+  integrity sha512-1ZfUC5LcRO+aL+1CNkMAMMHSUfgcnNaTQuq6f6My2JQ5maatlfFMbrz6Nc1a4mU7UOxXzxFndoVVGCwJaHrAyw==
 
 "@rootnative/impulse@0.0.4":
   version "0.0.4"
@@ -1480,29 +1480,29 @@
   resolved "https://registry.yarnpkg.com/@rootnative/loupe-probe/-/loupe-probe-0.1.6.tgz#ef80822129705b018611e15c29c2f1f61a9fa0ff"
   integrity sha512-vCq+gVZ/iCSW1T04rG1pgzfjSkQaPmArf3KuKs7bj3oaliQFHl6+gYEZXCZ6bsVtVNOi6cMNSAHGiFm/WyafoA==
 
-"@rootnative/material3@0.3.0":
-  version "0.3.0"
-  resolved "https://registry.yarnpkg.com/@rootnative/material3/-/material3-0.3.0.tgz#4e2ee51d5443e3176579a8c9c77ffbaefe56836c"
-  integrity sha512-JTmzsOWuHxCi/0VttRPNJ4FfCjW+yLZEtxrWccEY2qnUK3UFkXvB9HIgha00YTnspj84j1KspaenurEy8nexEA==
+"@rootnative/material3@0.3.1":
+  version "0.3.1"
+  resolved "https://registry.yarnpkg.com/@rootnative/material3/-/material3-0.3.1.tgz#e96d8094d953fc9e5d4585870d744d919aee2f90"
+  integrity sha512-GRpsujrGhOfBWCu0WfqxjKFwAdH0mM2DJ/nGeqUmDjv4SSkEomYFg9Ym8GxrKLVi7QNvXlMuepqP9qwSmSWyLg==
 
-"@rootnative/seo@0.3.0":
-  version "0.3.0"
-  resolved "https://registry.yarnpkg.com/@rootnative/seo/-/seo-0.3.0.tgz#fc682b96826895494a4903b8d21f6400f2220071"
-  integrity sha512-FdcYqeX+5XHvsJYIjmCP18FCdeHr3GUQw0OKxw8bt0xcJMLmwc2Dted/RRhLL3GStUM0RJTj1c1ffzwOYemCqA==
+"@rootnative/seo@0.3.1":
+  version "0.3.1"
+  resolved "https://registry.yarnpkg.com/@rootnative/seo/-/seo-0.3.1.tgz#1a58857859ffe994bd62bc49ead9ec8e4c3a57bf"
+  integrity sha512-yAcDg4HuHSfXs5ihngg8oI17titnjG3Ug7jGHQWRXhhPSQ3Q1RIDhy+gS3346y0wKeQomKXWFfvlAm0zL+JCgg==
 
-"@rootnative/web-expo@0.2.3":
-  version "0.2.3"
-  resolved "https://registry.yarnpkg.com/@rootnative/web-expo/-/web-expo-0.2.3.tgz#66d762aa389c7cb1a03a2170e13ead37584591bf"
-  integrity sha512-OLIu2PuVfeUVHBpdncuiP638qE924bCXGKgojrQsg2m3Ji9wEnwGWivZAYy3NaNqjFCjUXq4mE7LaZtR6g8Mzw==
+"@rootnative/web-expo@0.3.4":
+  version "0.3.4"
+  resolved "https://registry.yarnpkg.com/@rootnative/web-expo/-/web-expo-0.3.4.tgz#12edf1cda4d55dc4807fcd7747054d0d34086084"
+  integrity sha512-L44mOR6nET9GyQ9mzduIRI0xGRXG8fzZ8Ww2mvct1lReMBQn6FgP+bnIlSmi+Vg9WM9rQXTESxD/el1Dg/VE4w==
   dependencies:
-    "@rootnative/web" "0.2.3"
+    "@rootnative/web" "0.3.4"
 
-"@rootnative/web@0.2.3":
-  version "0.2.3"
-  resolved "https://registry.yarnpkg.com/@rootnative/web/-/web-0.2.3.tgz#a9f5de3403a3fd57aa01dc5f38172cc7b00994e0"
-  integrity sha512-ce2RFQUAB+d2D3cC+yxG5xAROw5MJWMnrTzlugG8SjK9f4pshgEQv05NUyTDT1YI1MCY1XehlY+NC6aithNTpg==
+"@rootnative/web@0.3.4":
+  version "0.3.4"
+  resolved "https://registry.yarnpkg.com/@rootnative/web/-/web-0.3.4.tgz#884bf72fa182e416b67c63d743c6913b0bc04685"
+  integrity sha512-eR2PYvzpPq9hkQkmjnHUzZQ297U0wZnfiWX1FPWyrH3Xb1l/MNDot42Gbh4vwyA+WwjHy5lusndORcY5mBoZ+g==
   dependencies:
-    "@react-native/normalize-colors" "0.88.1"
+    "@react-native/normalize-colors" "^0.88.1"
 
 "@sinclair/typebox@^0.27.8":
   version "0.27.12"
