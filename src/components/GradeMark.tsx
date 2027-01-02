@@ -1,4 +1,4 @@
-import { Typography } from '@rootnative/components'
+import { Typography } from '@rootnative/material3'
 import { View } from 'react-native'
 import { capitalise, type Difficulty } from '../data/types'
 import { useGradeColors } from '../theme/mode'

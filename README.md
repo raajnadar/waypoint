@@ -59,9 +59,9 @@ You can install it from the browser as an app.
 ## Built with
 
 - Expo SDK 58 and Expo Router
-- `@rootnative/core`: the theme system, with Material Design 3 tokens
-- `@rootnative/components`: the UI components, such as `AppBar`, `Card` and
-  `Typography`
+- `@rootnative/core`: the theme engine
+- `@rootnative/material3`: the UI components, such as `AppBar`, `Card` and
+  `Typography`, and the Material Design 3 themes
 - `@rootnative/inertia`: the animation layer
 - `@rootnative/impulse`: the gestures that zoom the map
 

@@ -1,10 +1,11 @@
-import { mdiResolver } from '@rootnative/components/mdi'
 import {
   ThemeProvider,
   useTheme,
   useThemeMode,
   type ThemeMode,
 } from '@rootnative/core'
+import { mdiResolver } from '@rootnative/material3/mdi'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
@@ -72,7 +73,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
  * pinned `light` render must not paint over that.
  */
 function DocumentPaper({ modeRead }: { modeRead: boolean }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const surface = theme.colors.surface
 
   useEffect(() => {

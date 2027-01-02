@@ -1,6 +1,7 @@
-import { Column, Typography } from '@rootnative/components'
-import { Icon } from '@rootnative/components/icon'
 import { useTheme } from '@rootnative/core'
+import { Column, Typography } from '@rootnative/material3'
+import { Icon } from '@rootnative/material3/icon'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { Link } from 'expo-router'
 import { View, type TextStyle, type ViewStyle } from 'react-native'
 import {
@@ -60,7 +61,7 @@ const RAIN: ViewStyle = { width: RAIN_WIDTH, alignItems: 'flex-end' }
  * size and the page doesn't move when the figures arrive.
  */
 export function Forecast({ trek }: { trek: Trek }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const forecast = useForecast(trek)
   const full = useDetailLevel() === 'full'
   const muted = theme.colors.onSurfaceVariant
@@ -149,7 +150,7 @@ interface DayRowProps {
 }
 
 function DayRow({ day, today, showRainDepth }: DayRowProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const sky = skyOf(day.code)
   const max = Math.round(day.maxC)
   const min = Math.round(day.minC)
@@ -246,7 +247,7 @@ function Warning({
   /** The date of the first forecast day. */
   today: string
 }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>

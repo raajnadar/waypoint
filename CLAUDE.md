@@ -6,7 +6,7 @@ This project uses [RootNative UI](https://rootnative.github.io/ui/) (`@rootnativ
 
 Read these before writing code that uses RootNative components:
 
-- `node_modules/@rootnative/components/llms.txt` — all component props for the exact installed version (works offline)
+- `node_modules/@rootnative/material3/llms.txt` — all component props and the MD3 themes for the exact installed version (works offline)
 - `node_modules/@rootnative/core/llms.txt` — theme system API (`ThemeProvider`, `useTheme`, `defineTheme`)
 - `node_modules/@rootnative/inertia/llms.txt` — the animation layer: `Motion.*` primitives, `useScroll`, `Presence`, `MotionConfig`, and the value-layer hooks
 - https://rootnative.github.io/ui/llms.txt — hosted overview (latest release)
@@ -16,11 +16,11 @@ Prefer the `node_modules` copies — they match the installed version exactly.
 
 ### `@rootnative/inertia` is a separate package, and its docs are a separate file
 
-`@rootnative/components` depends on `@rootnative/inertia` for motion, so a
-component example can use a symbol that `components/llms.txt` never defines.
+`@rootnative/material3` depends on `@rootnative/inertia` for motion, so a
+component example can use a symbol that `material3/llms.txt` never defines.
 `AppBar`'s collapse-on-scroll recipe is the one that bites: it uses
 `Motion.ScrollView` and `useScroll`, and **both come from `@rootnative/inertia`,
-not from `@rootnative/components`**.
+not from `@rootnative/material3`**.
 
 ```tsx
 import { Motion, useScroll } from '@rootnative/inertia'

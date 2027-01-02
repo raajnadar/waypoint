@@ -1,3 +1,4 @@
+import { useTheme, useWindowDimensions } from '@rootnative/core'
 import {
   Badge,
   Button,
@@ -6,9 +7,9 @@ import {
   IconButton,
   Row,
   Typography,
-} from '@rootnative/components'
-import { BottomSheet } from '@rootnative/components/bottom-sheet'
-import { useTheme, useWindowDimensions } from '@rootnative/core'
+} from '@rootnative/material3'
+import { BottomSheet } from '@rootnative/material3/bottom-sheet'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import {
   useEffect,
   useRef,
@@ -327,7 +328,7 @@ export function FilterBar({
   matches,
   hasStations,
 }: FilterBarProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const { width } = useWindowDimensions()
   const [open, setOpen] = useState(false)
   const anchor = useRef<ComponentRef<typeof View>>(null)
@@ -526,7 +527,7 @@ function StationLegend({
   filter,
   onChange,
 }: Pick<FilterBarProps, 'filter' | 'onChange'>) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const { stationKm } = filter
   const on = stationKm !== null
   // Null until the reader types. Then the field keeps its own text, so an
@@ -592,7 +593,7 @@ interface FiltersButtonProps {
 }
 
 function FiltersButton({ open, count, onPress }: FiltersButtonProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const barButton = useBarButton()
 
   return (
@@ -642,7 +643,7 @@ export function Legend<T extends string>({
   describe = (value) => `${label.toLowerCase()} ${display(value)}`,
   mark,
 }: LegendProps<T>) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
 
   return (
     <Column gap="sm">

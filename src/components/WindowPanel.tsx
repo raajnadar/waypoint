@@ -1,7 +1,8 @@
-import { IconButton, Row, Typography } from '@rootnative/components'
-import { Portal } from '@rootnative/components/portal'
 import { useTheme } from '@rootnative/core'
 import { Motion } from '@rootnative/inertia'
+import { IconButton, Row, Typography } from '@rootnative/material3'
+import { Portal } from '@rootnative/material3/portal'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import {
   useEffect,
   useLayoutEffect,
@@ -107,7 +108,7 @@ function PanelSurface({
   children,
   place,
 }: PanelSurfaceProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const panel = useRef<ComponentRef<typeof View>>(null)
   const close = useRef(onClose)
   useEffect(() => {

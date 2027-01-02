@@ -1,6 +1,7 @@
-import { Column, Typography } from '@rootnative/components'
-import { Icon } from '@rootnative/components/icon'
 import { useTheme } from '@rootnative/core'
+import { Column, Typography } from '@rootnative/material3'
+import { Icon } from '@rootnative/material3/icon'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { View, type ViewStyle } from 'react-native'
 import {
   formatHours,
@@ -51,7 +52,7 @@ export function GettingThere({
   baseVillage: string
   transit: Transit
 }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const muted = theme.colors.onSurfaceVariant
 
   return (
@@ -95,7 +96,7 @@ function LegRow({
   leg: TransitLeg
   previous: TransitLeg | undefined
 }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const muted = theme.colors.onSurfaceVariant
   const title = legTitle(leg, previous)
   const hours = leg.hours ? formatHours(leg.hours) : undefined

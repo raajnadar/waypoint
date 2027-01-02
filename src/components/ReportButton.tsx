@@ -1,6 +1,7 @@
-import { Button, Column, Row, Typography } from '@rootnative/components'
-import { BottomSheet } from '@rootnative/components/bottom-sheet'
 import { useTheme } from '@rootnative/core'
+import { Button, Column, Row, Typography } from '@rootnative/material3'
+import { BottomSheet } from '@rootnative/material3/bottom-sheet'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { createContext, use, useMemo, useState, type ReactNode } from 'react'
 import {
   AccessibilityInfo,
@@ -101,7 +102,7 @@ export function ReportProvider({
   route,
   children,
 }: ReportProps & { children: ReactNode }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const [visible, setVisible] = useState(false)
   const [entry, setEntry] = useState<ReportField>()
   const report = useMemo<ReportActions>(
@@ -171,7 +172,7 @@ export function ReportProvider({
 
 /** Opens the form with no detail selected. */
 export function ReportButton() {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const report = useReport()
 
   return (
@@ -228,7 +229,7 @@ function ReportForm({
   unconfirmed,
   onDone,
 }: ReportFormProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const muted = theme.colors.onSurfaceVariant
   const of = { trek: trek.id, route: route.id }
   const draftOf = { ...of, entry }
@@ -366,7 +367,7 @@ function ValueField({
   value: string
   onChange: (value: string) => void
 }) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const [focused, setFocused] = useState(false)
 
   return (

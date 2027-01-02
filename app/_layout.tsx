@@ -1,6 +1,7 @@
 import { useTheme, useThemeMode } from '@rootnative/core'
 import { MotionConfig } from '@rootnative/inertia'
 import { LoupeProbe } from '@rootnative/loupe-probe'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { useFonts } from 'expo-font'
 import { Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -32,7 +33,7 @@ const DETAIL_OPTIONS =
 
 // Reads the active theme, so it must sit below ThemeModeProvider.
 function ThemedStack() {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const { scheme } = useThemeMode()
   const pathname = usePathname()
 

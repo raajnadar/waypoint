@@ -1,4 +1,4 @@
-import { Tooltip } from '@rootnative/components/tooltip'
+import { Tooltip } from '@rootnative/material3/tooltip'
 import { cloneElement, type ReactElement } from 'react'
 import { Platform, type FocusEvent } from 'react-native'
 

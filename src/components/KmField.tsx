@@ -1,5 +1,6 @@
-import { Row, Typography } from '@rootnative/components'
 import { useTheme } from '@rootnative/core'
+import { Row, Typography } from '@rootnative/material3'
+import type { MaterialTheme } from '@rootnative/material3/theme'
 import { useState } from 'react'
 import { Platform, TextInput, type TextStyle } from 'react-native'
 
@@ -17,7 +18,7 @@ interface KmFieldProps {
 
 /** A short field for a whole number of kilometres, from 1 to 999. */
 export function KmField({ value, onChange, label, placeholder }: KmFieldProps) {
-  const theme = useTheme()
+  const theme = useTheme<MaterialTheme>()
   const [focused, setFocused] = useState(false)
 
   return (
